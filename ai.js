@@ -67,7 +67,7 @@ function calledTarget(p,q,play){
 function getOpen(p,q){
   p.stance=p.hands=false
   const {free,lane,open}=passingOption(q,p)
-  if(q===human&&open&&!p.callWait&&grounded(p)&&!p.move&&distance(p)<1130){
+  if(controlled(q)&&open&&!p.callWait&&grounded(p)&&!p.move&&distance(p)<1130){
     p.call=1.15;p.callWait=2.6
     beep(590,.105,780,.025)
   }
@@ -78,7 +78,7 @@ function getOpen(p,q){
   // A trailing outlet cuts to the rim when the user's drive stalls.
   // Follow through the traffic rather than changing course mid-cut.
   if(p.routeTime>elapsed)return p.route
-  if(q===human&&q.blocked>.23&&q.hold>.9&&(q.x-p.x)*q.side>195&&
+  if(controlled(q)&&q.blocked>.23&&q.hold>.9&&(q.x-p.x)*q.side>195&&
     distance(q)>331&&!p.rest&&grounded(p)){
     p.route=inBounds(q.x+q.side*Math.min(535,distance(q)-56))
     p.routeAge=0
@@ -119,6 +119,29 @@ function getOpen(p,q){
   }
   return p.route
 }
+// Recent shots carry more weight. A make is a stronger signal than a miss.
+// Keep this read through halftime, including when the baskets swap.
+let tendency=0, adjustment=''
+function resetScouting(){
+  tendency=0
+  adjustment=''
+}
+function rememberShot(shooter,made){
+  if(!shooter?.shotZone||shooter.team!==0||practice||online||roundLevel===1)return
+  const zone=shooter.shotZone
+  shooter.shotZone=null
+  const direction=zone==='arc'?1:zone==='paint'?-1:0
+  tendency=tendency*.76+direction*(made?1:.43)
+  const threshold=[2.94,Infinity,2.5,2.05,1.6][roundLevel]
+  if(Math.abs(tendency)>=threshold)adjustment=tendency>0?'arc':'paint'
+  else if(Math.abs(tendency)<threshold*.53)adjustment=''
+}
+function defenseRead(){
+  if(adjustment==='arc')return 'CPU • GUARDING THE ARC'
+  if(adjustment==='paint')return 'CPU • PACKING THE PAINT'
+  return ''
+}
+
 // Keep one on-ball assignment through a drive. Switch only when the
 // other defender is substantially closer, not every time bodies cross.
 function coverage(p,q){
@@ -133,14 +156,29 @@ function coverage(p,q){
 function guardTarget(p,q){
   const onBall=coverage(p,q)
   const plan=practice?'full':coveragePlan[p.team]
-  const line=plan==='back'?375:plan==='half'?width/2-hoop:Infinity
+  const read=p.team===1&&!online&&!practice?adjustment:''
+  const chaseArc=read==='arc'
+  const pack=read==='paint'
+  const tight=chaseArc&&distance(q)>arc-55
+  const pickup=plan==='back'?375:plan==='half'?width/2-hoop:Infinity
+  const line=chaseArc?Math.max(pickup,arc+325):pickup
   if(distance(q)>line&&gap(p,q)>155){
     p.hands=p.stance=false
-    const depth=plan==='half'?(onBall?535:290):(onBall?265:95)
+    let depth=plan==='half'?(onBall?535:290):(onBall?265:95)
+    if(chaseArc)depth=onBall?arc+185:arc+12
+    if(pack)depth=onBall?300:85
     return q.target-q.side*depth
   }
   if(!onBall){
     p.hands=p.stance=false
+    if(pack&&distance(q)<650){
+      p.hands=gap(p,q)<230
+      return q.target-q.side*68
+    }
+    if(chaseArc&&distance(p.mark)>arc-50&&distance(p.mark)<arc+220){
+      p.hands=gap(p,p.mark)<150
+      return inBounds(p.mark.x+q.side*92)
+    }
     if(!practice&&plan==='full'&&distance(q)>450)
       return inBounds(p.mark.x+q.side*116)
     // Play help on the basket side of the receiver. Leave a real window
@@ -159,16 +197,23 @@ function guardTarget(p,q){
   const d=gap(p,q),level=oppositionLevel(p)
   const goalSide=(p.x-q.x)*q.side>0
   const driving=q.vx*q.side>50
+  if(pack&&distance(q)>340&&goalSide&&d>168){
+    p.hands=p.stance=false
+    return q.target-q.side*220
+  }
   p.stance=grounded(p)&&!p.evaded&&!p.move&&goalSide&&d<167&&
-    (driving||practice||q.blocked>0||distance(q)<350||level>=3)
-  p.hands=d<176&&!p.evaded&&(q.y<floor-25||q.hold>.85-.12*level||practice||distance(q)<260)
+    (pack||driving||practice||q.blocked>0||distance(q)<350||level>=3)
+  p.hands=d<176&&!p.evaded&&(q.y<floor-25||q.hold>.85-.12*level||tight||pack||practice||distance(q)<260)
   if(!p.evaded && !p.lock && !practice){
-    if(d<153&&(q.slam||q.y<floor-47)&&grounded(p)&&Math.random()<.36+.115*level){
+    const closeout=tight?184:153
+    const shot=q.slam||q.y<floor-(tight?26:47)
+    if(d<closeout&&shot&&grounded(p)&&Math.random()<.36+.115*level){
       jump(p);p.guard=.46;p.lock=.85
     }else if(d<=132&&q.hold>.8-.065*level&&Math.random()<.088+.021*level)steal(p)
   }
   if(!goalSide&&d<135&&!p.rest&&!practice&&grounded(p))skill(p,'dash',q.side)
-  return inBounds(q.x+q.side*(q.slam?55:111-2*level))
+  const cushion=tight?76:pack?125:111-2*level
+  return inBounds(q.x+q.side*(q.slam?55:cushion))
 }
 function runOffense(p){
   p.stance=p.hands=false
@@ -184,14 +229,14 @@ function runOffense(p){
   const stepBack=charged&&p.power==='Flare'&&dist>=arc
   const deep=!stepBack&&p.plan<(p.style==='bolt'?.61:.18)
   // Give the user a chance to call for a return pass or order a shot.
-  if(p.hold<.32&&p.from===human&&!suddenDeath&&clock>.8)return p.x
+  if(p.hold<.32&&controlled(p.from)&&!suddenDeath&&clock>.8)return p.x
   // Give a charged partner time to reach a useful spot for Solar Link.
   const linking=charged&&p.power==='Solar'&&p.hold<1.3&&playCall[p.team]==='auto'
   if(p.hold>.44&&partner&&!p.from&&!linking){
     const {open,lane}=passingOption(p,partner)
     const play=playCall[p.team]
     const lob=(play==='cut'||partner.rolling)&&inOopRange(partner)
-    if(p.team===1&&open&&(lob||play==='three'&&Math.abs(distance(partner)-arc-35)<50)){
+    if(!online&&p.team===1&&open&&(lob||play==='three'&&Math.abs(distance(partner)-arc-35)<50)){
       pass(p,lob)
       if(ball?.to)ball.shootOnCatch=true
       return p.x

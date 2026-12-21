@@ -1,0 +1,4 @@
+# Disposable browser profiles and local visual checks
+/check-*/
+/court-test-*/
+/review-*.png

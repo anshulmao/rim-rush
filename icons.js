@@ -1,6 +1,8 @@
 'use strict'
 // One stroke vocabulary for tactics, ratings and player abilities.
 const glyphs={
+  controls:'<rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/>',
+  flip:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M4 9c-5 4 1 7 8 7s13-3 8-7M6 13l-3 3 3 3"/>',
   auto:'<circle cx="12" cy="12" r="4"/><path d="M4 10A8 8 0 0 1 18 6L21 9m0-5v5h-5M20 14A8 8 0 0 1 6 18l-3-3m0 5v-5h5"/>',
   three:'<path d="M2 20V4h20v16M2 15c5-10 15-10 20 0M9 4v2h6V4M10 13h2a1.8 1.8 0 1 1 0 3.6h-1m1 0a1.8 1.8 0 0 1 0 3.6h-2"/>',
   cut:'<circle cx="5" cy="18" r="2.6"/><path d="M3 4h17M9 4v4h6V4M9 18q12-1 6-7m-.4 4V11h4"/>',

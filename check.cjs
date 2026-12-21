@@ -19,7 +19,12 @@ const layouts={
   cards:'chooseTeams();browse(7)',
   solo:'setSize(false);chooseTeams();browse(6)',
   stun:'begin();setup(1);cpu.x=551;cpu.hold=.7;cpu.from=mate(cpu);tap("KeyL");advance(.15)',
-  halftime:'begin();setup(1);clock=.1;advance(.31);draw()',
+  halftime:'begin();setup(1);clock=.1;advance(1.81);draw()',
+  whistle:'begin();setup(1);clock=.1;advance(.77);draw()',
+  controlPanel:'$("#settings").click();$("#controlsTab").click()',
+  defense:'$("#settings").click();$("#tacticTab").click();$("[data-page=defense]").click()',
+  protect:'begin(true);setup(0);down("ShiftLeft");down("KeyD");advance(.48)',
+  flip:'$("#teams").click();browse(3);$("#flipCard").click()',
   net:'begin();setup(0);human.charge=10;tap("KeyZ");advance(.61)',
   steal:'begin();setup(1);cpu.x=592;cpu.hold=.32;cpu.from=mate(cpu);tap("KeyL");advance(.13)',
   inbound:'begin();setup(0,true);advance(.15)',
@@ -99,7 +104,9 @@ try{
   console.log(modeName,result.error||report||result.stderr?.slice(-700)||result.status)
   if(result.status!==0||!report?.startsWith('PASS')||report.includes('FAIL'))process.exitCode=1
 }finally{
-  fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})
+  if(path.dirname(fs.realpathSync(dir))===fs.realpathSync('.')&&path.basename(dir).startsWith('check-')){
+    fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})
+  }
 }
 
 function tests(){
@@ -129,6 +136,12 @@ function tests(){
   for(const p of roster){
     browse(p.frame)
     const active=$('.collectible[data-distance="0"]')
+    active.click()
+    const reverse=active.querySelector('.cardBack')
+    check(flipped&&reverse.textContent.includes(powers[p.power].when)&&reverse.textContent.includes('10 charge'),'card instructions '+p.name)
+    check(reverse.scrollHeight<=reverse.clientHeight+1,'super text fits '+p.name)
+    click('#flipCard')
+    check(!flipped&&focusId===p.frame,'return to portrait '+p.name)
     check(active.textContent.includes(p.name)&&$('#signature').textContent.includes(powers[p.power].name),'player card '+p.name)
     check([...$('#scout').querySelectorAll('b')].map(el=>+el.textContent).join()===rating(p).join(),'visible stats '+p.name)
     check($('#lineup').scrollHeight<=$('#lineup').clientHeight+1&&$('#profile').scrollWidth<=$('#profile').clientWidth+1,'fit '+p.name)
@@ -397,6 +410,9 @@ function tests(){
   click('[data-team="1"][data-play="three"]')
   check(playCall[1]==='three','opponent offensive tactic')
   click('[data-team="1"][data-play="auto"]')
+  check(!$('#offenseGrid').hidden&&$('#defenseGrid').hidden,'offense page')
+  click('[data-page="defense"]')
+  check($('#offenseGrid').hidden&&!$('#defenseGrid').hidden,'defense page')
   for(const plan of ['back','full','half']){
     click('[data-team="1"][data-plan="'+plan+'"]')
     setup(0,true)
@@ -424,7 +440,7 @@ function tests(){
   check(half===1&&!interval&&ball.live,'wait for first half buzzer shot')
   advance(1.4);check(interval>0&&human.score===3,'half break')
   advance(9);check(mode==='halftime'&&info.open&&!$('[data-team="1"]'),'halftime is player only and waits')
-  click('[data-play="cut"]');click('[data-plan="full"]');click('#done')
+  click('[data-play="cut"]');click('[data-page="defense"]');click('[data-plan="full"]');click('#done')
   check(playCall[0]==='cut'&&defense[0]==='full'&&defense[1]==='half'&&offense[1]==='auto','halftime plans')
   check(half===2&&human.side===-1&&owner===cpu,'second half inbound')
   click('#settings');click('[data-time="30"]');click('[data-level="2"]');click('#done')
@@ -472,9 +488,9 @@ function tests(){
   }
   check(swipePoint(.13)[0]>swipePoint(.04)[0]+45&&swipePoint(.22)[1]>swipePoint(.04)[1]+70,'swipe arc')
   // Inspect the text actually drawn on the scoreboard, including the boundaries.
-  const words=[],paint=c.fillText
+  const words=[],sizes=[],paint=c.fillText
   c.fillText=function(label,x,y,...args){
-    if(x===mid&&y<120)words.push(String(label))
+    if(x===mid&&y<120){words.push(String(label));sizes.push(parseFloat(c.font))}
     return paint.call(this,label,x,y,...args)
   }
   for(const period of [1,2]){
@@ -488,10 +504,84 @@ function tests(){
     clock=1;suddenDeath=true;words.length=0;hud()
     check(words[0]==='OT','no countdown in sudden death')
   }
+  sizes.length=0;fresh();clock=4;hud();clock=3.5;hud()
+  check(reduceMotion?sizes[0]===sizes[2]:sizes[0]>sizes[2]+15,'countdown pulse or reduced motion')
   fresh(true,true);clock=2;words.length=0;hud()
   check(words[0]==='FREE','no countdown in practice')
   c.fillText=paint
 
+  // The last preview counts when proceeding, without an extra confirm click.
+  mainMenu();click('#teams');browse(7);click('#tipOff')
+  check(human.frame===7,'play highlighted card')
+  mainMenu();click('#teams');browse(5);click('#lineupDrill')
+  check(practice&&human.frame===5,'practice highlighted card')
+  mainMenu();click('#tournament');browse(8);click('#tipOff')
+  check(cup.team[0]===8,'draw highlighted card')
+  mainMenu();click('#settings');click('#controlsTab')
+  check(!$('#controlsPanel').hidden&&info.querySelectorAll('[data-key]').length===20,'binding panel')
+  const rebind=(i,code,alt=0)=>{click('[data-key="'+i+'"][data-alt="'+alt+'"]');tap(code)}
+  rebind(4,'KeyF');rebind(1,'KeyA');rebind(2,'KeyH',1);rebind(5,'Backspace',1)
+  check(keyFor('KeyL')==='F'&&$('footer [data-bind="KeyL"]').textContent==='F','HUD binding')
+  check(actionFor('KeyA')==='KeyD'&&actionFor('KeyD')==='KeyA','swap used binding')
+  check(actionFor('KeyH')==='Space'&&!actionFor('ArrowUp')&&!actionFor('KeyJ'),'edit secondary binding')
+  check(loadBindings()[4][0]==='KeyF','key preferences persisted')
+  rebind(5,'Escape');check(!bindingEdit&&info.open&&actionFor('KeyK')==='KeyK','cancel remap')
+  click('#done');click('#guide')
+  check($('#sheet').textContent.includes('F · Attack'),'guide uses bindings')
+  info.close()
+  fresh(false,true);down('KeyA');down('ArrowRight');advance(.12);up('KeyA')
+  check(human.vx>0&&horizontal()===1,'alternate still held after primary keyup')
+  up('ArrowRight');check(!horizontal(),'all bindings released')
+  tap('KeyH');advance(.23);check(!grounded(human),'jump alternate')
+  tap('KeyL');check(!ball,'old binding retired')
+  tap('KeyF');check(ball?.p===human,'new shoot binding')
+  mainMenu();click('#settings');click('#controlsTab');click('#restoreKeys');click('#done')
+  check(keyFor('KeyL')==='L'&&actionFor('KeyJ')==='KeyK','reset defaults')
+  fresh(false,true);down('ShiftLeft');down('KeyD');advance(.22)
+  check(human.covering&&human.coverPose===1&&pose(human).bx<0&&Math.abs(human.vx-human.speed*.48)<1,'protected dribble pose and speed')
+  up('KeyD');tap('KeyD');advance(.06)
+  check(!human.covering&&human.move?.name==='dash'&&human.vx>human.speed,'sprint out of protection')
+  tap('KeyA');check(human.move?.name==='cross','cross out of burst')
+  up('ShiftLeft')
+  for(const rating of [60,97]){
+    fresh()
+    human.hold=.6;cpu.x=human.x+91;cpu.steal=rating
+    down('ShiftLeft');userIntent()
+    let rolls=0
+    Math.random=()=>{rolls++;return .33}
+    steal(cpu);cpu.reach=.24
+    for(let i=0;i<6;i++)resolveSwipe(cpu)
+    check(rating===97?owner===cpu&&human.stunned===stunTime:owner===human&&rolls===1,'protected swipe '+rating)
+    up('ShiftLeft');Math.random=oldRand
+  }
+  quickLevel=4;fresh()
+  function shotAt(dist,made=true){
+    setup(0)
+    human.x=human.target-dist*human.side
+    shoot(human)
+    if(made)score(human,dist>=arc?3:2)
+    else rimOut(human)
+  }
+  shotAt(512);check(!adjustment,'one bucket does not change coverage')
+  shotAt(520);check(adjustment==='arc','made threes trigger arc defense')
+  setup(0);human.x=human.target-710
+  check(guardTarget(cpu,human)===human.x+76,'guard picks up outside the arc')
+  secondHalf();check(adjustment==='arc','scouting survives halftime')
+  for(let i=0;i<5;i++)shotAt(120)
+  setup(0);human.x=human.target+520;cpu.x=human.target+145
+  check(adjustment==='paint'&&guardTarget(cpu,human)===human.target+220,'paint help follows reversed side')
+  fresh();check(!adjustment&&!tendency,'fresh match forgets scouting')
+  shotAt(520,false);shotAt(530,false)
+  check(!adjustment&&tendency>0&&tendency<1,'misses carry less weight')
+  quickLevel=1;fresh()
+  for(let i=0;i<6;i++)shotAt(550)
+  check(!adjustment,'rookie stays on the chosen plan')
+  fresh(true);clock=.01;advance(.06)
+  const positions=players.map(p=>[p.x,p.y]).join(),atBreak=elapsed
+  tap('Space');tap('KeyL');advance(1.2)
+  check(interval>0&&!info.open&&elapsed===atBreak&&players.map(p=>[p.x,p.y]).join()===positions,'whistle freezes play')
+  advance(.35);check(mode==='halftime'&&info.open&&$('#offenseGrid').querySelector('.playDiagram svg'),'tactics after 1.5 seconds')
+  click('#done');quickLevel=0
   // Drive every power through the actual keyboard listener and render mid-action.
   for(const two of [false,true])for(const card of roster){
     const rest=roster.filter(a=>a!==card).map(a=>a.frame)

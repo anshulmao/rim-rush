@@ -2,40 +2,47 @@
 const $=s=>document.querySelector(s)
 const info=$('#info')
 const slotNames=['You','Opponent 1','Teammate','Opponent 2']
-let cupDraft=false,focusId=0
+let cupDraft=false,focusId=0,flipped=false
 const visibleSlots=()=>cupDraft?(doubles?[0,2]:[0]):doubles?[0,2,1,3]:[0,1]
+const mySlots=()=>visibleSlots().filter(i=>!online||i%2===localTeam)
+const localWon=()=>viewer().score>players[1-localTeam].score
 let activeSlot=0,returnMode='home',savedSetup
 function show(state){
   mode=state
+  physicalKeys.clear()
   resetKeys()
   for(const screen of ['home','lineup','draw','break']){
     $('#'+screen).hidden=screen==='break'?!['pause','end'].includes(mode):screen!==state
   }
-  $('#where').textContent=mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
+  $('#where').textContent=online?'Friend match':mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
     practice&&mode!=='lineup'?'Practice court':'Rim Rush'
   $('#pause').hidden=mode!=='play'
   if(mode==='lineup')renderTeams()
   if(mode==='draw')renderCup()
   if(mode==='pause'||mode==='end'){
     const end=mode==='end'
-    const won=human.score>cpu.score,champion=end&&cup&&won&&cup.index===3
-    const title=champion?'Champions!':cup&&!won?'Eliminated':human.score===cpu.score?'Draw':won?'You win!':'CPU wins'
+    const won=localWon(),champion=end&&cup&&won&&cup.index===3
+    const title=champion?'Champions!':cup&&!won?'Eliminated':human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
     $('#break h2').textContent=end?title:'Paused'
-    $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
-    $('#result').textContent=human.score+'  –  '+cpu.score
+    $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
+    $('#result').textContent=viewer().score+'  –  '+players[1-localTeam].score
     $('#medal').toggleAttribute('hidden',!champion)
-    $('#editTeams').hidden=!!cup
+    $('#editTeams').hidden=!!cup||online
     $('#outcome').hidden=!cup||!end
     if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:'Wins · '+cup.index+' / 4'
     $('#resume').textContent=!end?'Resume':!cup?'Rematch':won&&!champion?'Continue':'New cup'
   }
+  if(online)roomUI()
   if(document.activeElement instanceof HTMLButtonElement)document.activeElement.blur()
 }
-function begin(training=false){
+function enableAudio(){
   if(window.AudioContext){
     audio??=new AudioContext()
     audio.resume().catch(()=>{})
   }
+}
+function begin(training=false){
+  enableAudio()
   practice=training
   init()
   if(!practice)toss()
@@ -45,13 +52,17 @@ function begin(training=false){
 function finishMatch(){
   if(cup)cup.rounds[cup.index].result=human.score+'–'+cpu.score
   show('end')
-  beep(human.score>cpu.score?530:190,.6,human.score>cpu.score?1040:80)
+  beep(localWon()?530:190,.6,localWon()?1040:80)
+  if(online)syncPhase()
 }
-function mainMenu(){cup=null;practice=false;cupDraft=false;show('home')}
+function mainMenu(){
+  if(online)leaveRoom()
+  cup=null;practice=false;cupDraft=false;show('home')
+}
 function chooseTeams(forCup=false){
   savedSetup={lineup:[...lineup],doubles}
   returnMode=mode
-  activeSlot=0;focusId=lineup[0]
+  activeSlot=localTeam;focusId=lineup[activeSlot];flipped=false
   cupDraft=forCup
   show('lineup')
 }
@@ -99,11 +110,14 @@ function renderCup(){
 }
 
 function launch(){
+  if(online){readyForMatch();return}
+  applyPick(focusId)
   if(cupDraft)buildCup()
   else begin()
 }
 function resume(){
   if(mode==='pause'){togglePause();return}
+  if(online){readyForMatch();return}
   if(!cup){begin();return}
   if(human.score>cpu.score&&cup.index<3){
     cup.index++
@@ -125,6 +139,7 @@ function updateModes(){
   }
 }
 function setSize(two){
+  if(online)return
   doubles=two
   updateModes()
   if(mode==='lineup'){
@@ -142,7 +157,7 @@ const metrics=[
   ['dash','Speed','Movement across the court'],
   ['full','Jump','Height on shots and rebounds'],
   ['shield','Block','Shot pressure and dunk blocks'],
-  ['steal','Steal','Reach on a dribble swipe']
+  ['steal','Steal','Reach and beating a protected dribble']
 ]
 function scout(p){
   $('#profile').style.setProperty('--tint',p.color)
@@ -152,7 +167,7 @@ function scout(p){
       '<div class="track"><div style="width:'+v+'%"></div></div><span>'+help+'</span></div>'
   }).join('')
   const s=powers[p.power]
-  $('#signature').innerHTML=icon(s.icon)+'<div><h3>'+s.name+'<small> Z &nbsp; / &nbsp; '+s.role+'</small></h3><p>'+s.desc+'</p></div>'
+  $('#signature').innerHTML=icon(s.icon)+'<div><h3>'+s.name+'<small> '+keyFor('KeyZ')+' &nbsp; / &nbsp; '+s.role+'</small></h3><p>'+s.desc+'</p></div>'
 }
 function portrait(p,mirror){
   const pic=document.createElement('canvas')
@@ -164,7 +179,11 @@ function portrait(p,mirror){
 }
 
 const artPairs=['storm','rush','orbit','ice','crown']
-const roleName=slot=>slot===1&&!doubles?'Opponent':slotNames[slot]
+function roleName(slot){
+  if(!online)return slot===1&&!doubles?'Opponent':slotNames[slot]
+  if(slot%2===localTeam)return slot<2?'You':'Your teammate'
+  return slot<2?'Friend':'Friend’s CPU'
+}
 const wrap=i=>(i+roster.length)%roster.length
 const deck=$('#bench')
 function buildDeck(){
@@ -176,10 +195,14 @@ function buildDeck(){
     const pair=artPairs[Math.floor(p.frame/2)]
     if(pair)b.style.setProperty('--art','url("cards-'+pair+'.png")')
     b.style.setProperty('--crop',p.frame%2?'right':'left')
-    b.innerHTML='<span class="faceArt"></span><span class="foil"></span><span class="serial">#'+
-      p.number+'</span><span class="cardName">'+p.name+'<small>'+p.trait+'</small></span>'
-    if(!pair)b.firstElementChild.append(portrait(p,false))
-    b.onclick=()=>p.frame===focusId?draft(p.frame):browse(p.frame)
+    const s=powers[p.power]
+    b.innerHTML='<span class="cardSides"><span class="front"><span class="faceArt"></span><span class="foil"></span><span class="serial">#'+
+      p.number+'</span><span class="cardName">'+p.name+'<small>'+p.trait+'</small></span></span>'+
+      '<span class="cardBack"><span class="skillHead">'+icon(s.icon)+'<strong>'+p.name+' · '+s.role+'</strong></span>'+
+      '<b>'+s.name+'</b><span>'+s.desc+'</span><strong>When to use it</strong><span>'+s.when+'</span>'+
+      '<span class="cost"><kbd data-bind="KeyZ">'+keyFor('KeyZ')+'</kbd> 10 charge · 2 per team</span></span></span>'
+    if(!pair)b.querySelector('.faceArt').append(portrait(p,false))
+    b.onclick=()=>p.frame===focusId?flipCard():browse(p.frame)
     deck.append(b)
     const pip=document.createElement('button')
     pip.setAttribute('aria-label','View '+p.name)
@@ -188,7 +211,19 @@ function buildDeck(){
     $('#pips').append(pip)
   }
 }
+function flipCard(){
+  flipped=!flipped
+  displayFlip()
+}
+function displayFlip(){
+  const card=deck.children[focusId],p=roster[focusId]
+  card.classList.toggle('flipped',flipped)
+  card.setAttribute('aria-label',flipped?card.querySelector('.cardBack').textContent+' · Show portrait':'Show '+p.name+'’s super')
+  $('#flipCard').innerHTML=icon('flip')+(flipped?'Show portrait':'Flip for super')
+  $('#flipCard').setAttribute('aria-pressed',flipped)
+}
 function browse(id){
+  if(wrap(id)!==focusId)flipped=false
   focusId=wrap(id)
   const p=roster[focusId]
   for(const b of deck.children){
@@ -201,12 +236,14 @@ function browse(id){
     b.dataset.position=offset<0?'left':offset>0?'right':'center'
     b.tabIndex=level<2?0:-1
     b.setAttribute('aria-hidden',level>1)
-    b.setAttribute('aria-label',(primary?'Pick ':'View ')+roster[n].name)
+    b.classList.remove('flipped')
+    b.setAttribute('aria-label','View '+roster[n].name)
     $('#pips').children[n].setAttribute('aria-pressed',primary)
   }
-  const other=lineup.indexOf(focusId)
-  const swap=visibleSlots().includes(other)&&other!==activeSlot
-  $('#assign').textContent=(swap?'Swap in ':other===activeSlot?'Confirm ':'Pick ')+p.name
+  displayFlip()
+  const other=pickIndex(focusId)
+  const swap=mySlots().includes(other)&&other!==activeSlot
+  $('#assign').textContent=(swap?'Swap in ':'Select ')+p.name
   $('#assign').title=swap?'Swap with '+roleName(other):'Select for '+roleName(activeSlot)
   $('#selectTitle').textContent=roleName(activeSlot)
   $('#rosterReadout').textContent=roleName(activeSlot)+' · '+p.name+' · '+p.trait+
@@ -216,8 +253,12 @@ function browse(id){
 }
 function renderTeams(){
   const slots=$('#slots')
-  $('#lineup h2').textContent=cupDraft?'Pick your squad':'Choose teams'
-  $('#lineupDrill').hidden=cupDraft
+  $('#lineup .modes').hidden=online
+  $('#browseHint').hidden=online
+  $('#copyInvite').hidden=$('#roomStatus').hidden=!online
+  $('#tipOff').disabled=$('#assign').disabled=$('#shuffle').disabled=false
+  $('#lineup h2').textContent=online?'Friend match · '+(doubles?'2v2':'1v1'):cupDraft?'Pick your squad':'Choose teams'
+  $('#lineupDrill').hidden=cupDraft||online
   $('#tipOff').textContent=cupDraft?'View draw  ▶':'Play match  ▶'
   slots.replaceChildren()
   for(const slot of visibleSlots()){
@@ -234,7 +275,8 @@ function renderTeams(){
     const labels=document.createElement('span')
     labels.innerHTML='<small>'+roleName(slot)+'</small><b>'+p.name+'</b>'
     b.append(labels)
-    b.onclick=()=>{activeSlot=slot;focusId=p.frame;renderTeams()}
+    b.disabled=online&&slot%2!==localTeam
+    b.onclick=()=>{activeSlot=slot;focusId=p.frame;flipped=false;renderTeams()}
     slots.append(b)
   }
   if(cupDraft){
@@ -245,7 +287,9 @@ function renderTeams(){
   }
   if(!deck.children.length)buildDeck()
   browse(focusId)
+  if(online)roomUI()
 }
+$('#flipCard').onclick=flipCard
 $('#assign').onclick=()=>draft(focusId)
 $('#previous').onclick=()=>browse(focusId-1)
 $('#next').onclick=()=>browse(focusId+1)
@@ -279,39 +323,55 @@ deck.addEventListener('wheel',e=>{
   lastWheel=e.timeStamp
   browse(focusId+Math.sign(delta))
 },{passive:false})
-function draft(id){
-  const old=lineup.indexOf(id)
+function pickIndex(id){
+  return lineup.findIndex((selected,i)=>id===selected&&(!online||i%2===localTeam))
+}
+function applyPick(id){
+  const old=pickIndex(id)
   if(old>=0)lineup[old]=lineup[activeSlot]
   lineup[activeSlot]=id
-  const order=visibleSlots()
+}
+function draft(id){
+  if(online&&room.ready[localTeam])return
+  applyPick(id)
+  if(online)sendTeam()
+  const order=mySlots()
+  flipped=false
   activeSlot=order[(order.indexOf(activeSlot)+1)%order.length]
   focusId=lineup[activeSlot]
   renderTeams()
   beep(410,.08,610)
 }
 function cancelDraft(){
+  if(online){mainMenu();return}
   lineup=savedSetup.lineup
   setSize(savedSetup.doubles)
   show(returnMode)
 }
 function togglePause(){
+  if(mode==='play'&&interval)return
+  if(online){requestPause();return}
   if(mode==='play')show('pause')
   else if(mode==='pause')show('play')
 }
 $('#go').onclick=()=>begin()
+$('#friend').onclick=()=>openRoom()
+$('#copyInvite').onclick=copyInvitation
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
 $('#teams').onclick=$('#editTeams').onclick=()=>chooseTeams(false)
 $('#drawBack').onclick=leaveDraw
 $('#playRound').onclick=()=>begin()
-$('#practice').onclick=$('#lineupDrill').onclick=()=>begin(true)
+$('#practice').onclick=()=>begin(true)
+$('#lineupDrill').onclick=()=>{applyPick(focusId);begin(true)}
 $('#pause').onclick=togglePause
 $('#resume').onclick=resume
 $('#back').onclick=cancelDraft
 $('#quit').onclick=mainMenu
 $('#shuffle').onclick=()=>{
   const options=roster.map(p=>p.frame)
-  lineup=lineup.map(()=>options.splice(Math.floor(Math.random()*options.length),1)[0])
+  for(const slot of online?mySlots():lineup.keys())lineup[slot]=options.splice(Math.floor(Math.random()*options.length),1)[0]
+  if(online)sendTeam()
   focusId=lineup[activeSlot]
   renderTeams()
 }
@@ -324,12 +384,15 @@ $('#sound').onclick=()=>{
 }
 $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('main').requestFullscreen()
 function dialog(title,body){
-  if(mode==='play')show('pause')
+  if(mode==='play')togglePause()
+  bindingEdit=null
   $('#info h2').textContent=title
   $('#sheet').innerHTML=body
   info.showModal()
 }
 function closeDialog(){
+  if(mode==='halftime'&&online)return
+  bindingEdit=null
   info.close()
   if(mode==='halftime'){
     secondHalf()
@@ -338,6 +401,7 @@ function closeDialog(){
   }
 }
 $('#closeInfo').onclick=closeDialog
+info.addEventListener('close',()=>{bindingEdit=null})
 info.addEventListener('cancel',e=>{e.preventDefault();closeDialog()})
 info.addEventListener('click',e=>{
   if(e.target!==info)return
@@ -345,6 +409,7 @@ info.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()
 })
 function table(head,rows,cls=''){
+  if(cls==='rules')rows=rows.map(row=>row.map(keyText))
   const th=head.map(v=>'<th>'+v+'</th>').join('')
   const tr=rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
   return '<table class="'+cls+'"><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table>'
@@ -354,13 +419,17 @@ function courtChoices(){
     venues.map((v,i)=>'<button data-venue="'+i+'" aria-pressed="'+(venue===i)+'" style="--tint:'+v.accent+'">'+
       '<img alt="" src="'+v.file+'"><span>'+v.name+'</span></button>').join('')+'</div>'
 }
+function setCourt(index){
+  venue=index
+  const v=venues[index]
+  $('#venue span').textContent=v.name
+  document.documentElement.style.setProperty('--scene','url("'+v.file+'")')
+  const side=localTeam?'left':'right'
+  canvas.setAttribute('aria-label',v.name+' basketball court. Attack '+side+' first, then switch baskets.')
+}
 function bindCourts(close=false){
   for(const choice of info.querySelectorAll('[data-venue]'))choice.onclick=()=>{
-    venue=Number(choice.dataset.venue)
-    const v=venues[venue]
-    $('#venue span').textContent=v.name
-    document.documentElement.style.setProperty('--scene','url("'+v.file+'")')
-    canvas.setAttribute('aria-label',v.name+' basketball court. Attack right in the first half and left in the second.')
+    setCourt(Number(choice.dataset.venue))
     for(const b of choice.parentElement.children)b.setAttribute('aria-pressed',b===choice)
     if(mode==='pause'||mode==='end')draw()
     if(close)info.close()
@@ -375,35 +444,76 @@ $('#venue').onclick=()=>{
 const attackOptions=[
   ['auto','Auto','Find space and react to your drive.'],
   ['three','3PT line','Stay outside the arc for a catch-and-shoot three.'],
-  ['cut','Cut to rim','Cut to the hoop. Lob with W + K and tap L during the pass.'],
+  ['cut','Cut to rim','Lob with W + K and tap L in flight for an alley-oop.'],
   ['screen','Screen','Set a screen on the defender, then roll to the basket.'],
   ['random','Random','Choose a three, cut or screen each possession.']
 ]
 const guardOptions=[
   ['back','Stay back','Protect the paint and give up more outside shots.'],
   ['half','Half-court press','Pick up the ball handler at midcourt.'],
-  ['full','Full-court press','Challenge the ball handler from the baseline. Watch for cuts.'],
+  ['full','Full-court press','Pressure the ball all the way from the baseline.'],
   ['random','Random','Choose a defensive formation each possession.']
 ]
 function tacticRows(playerOnly=false){
-  const teams=playerOnly?['Your teammate']:['Your teammate','Opponents']
-  const rows=(options,selection,key)=>teams.map((title,team)=>
-    '<div class="strategy"><strong>'+title+'</strong><div class="choices" role="group" aria-label="'+title+' '+(key==='play'?'offense':'defense')+'">'+
-    options.map(([id,label,desc])=>'<button title="'+desc+'" data-team="'+team+'" data-'+key+'="'+id+'" aria-pressed="'+(selection[team]===id)+'">'+icon(id)+'<span>'+label+'</span></button>').join('')+
-    '</div></div>').join('')
-  return '<h3>Offense · 2v2</h3>'+rows(attackOptions,offense,'play')+
-    '<h3>Defense</h3>'+rows(guardOptions,defense,'plan')+
-    '<p id="planDetail" aria-live="polite">'+(playerOnly?'Adjust your teammate’s tactics before the second half.':'Choose a tactic to see how it works. Your teammate plays in 2v2.')+'</p>'
+  const teams=playerOnly?[localTeam]:[0,1]
+  function page(options,selection,key){
+    const phase=key==='play'?'offense':'defense'
+    const rows=teams.map(team=>{
+      const title=team===localTeam?'Your teammate':'Opponents'
+      return '<div class="strategy" role="group" aria-label="'+title+' '+phase+'"><strong>'+title+'</strong>'+
+        options.map(([id,label,desc])=>'<button data-team="'+team+'" data-'+key+'="'+id+'" aria-pressed="'+
+          (selection[team]===id)+'">'+icon(id)+'<span>'+label+'<small>'+keyText(desc)+'</small></span><i>✓</i></button>').join('')+
+        '</div>'
+    }).join('')
+    return '<div class="tacticGrid" id="'+phase+'Grid"'+(key==='plan'?' hidden':'')+'>'+rows+
+      (playerOnly?'<div class="playDiagram"></div>':'')+'</div>'
+  }
+  return '<div class="choices playTabs" role="group" aria-label="Tactics page">'+
+    '<button data-page="offense" aria-pressed="true" aria-controls="offenseGrid">'+icon('three')+'Offense</button>'+
+    '<button data-page="defense" aria-pressed="false" aria-controls="defenseGrid">'+icon('shield')+'Defense</button></div>'+
+    page(attackOptions,offense,'play')+page(guardOptions,defense,'plan')
+}
+function drawPlan(grid){
+  const diagram=grid.querySelector('.playDiagram')
+  if(!diagram)return
+  const active=grid.querySelector('[aria-pressed="true"]')
+  const key=active.dataset.play||active.dataset.plan
+  const paths={
+    auto:[50,102,'Q104 94 132 51'],three:[145,102,'L113 140'],cut:[82,132,'Q155 142 188 90'],
+    screen:[140,88,'L92 58L178 54'],back:[146,54,'Q99 60 60 79'],
+    half:[82,108,'L111 90'],full:[104,53,'L201 53'],random:[88,118,'L128 63L181 78']
+  }
+  const defending=!!active.dataset.plan
+  const [x,y,route]=paths[key]
+  const mirrored=(mode==='halftime'||mode==='pause'&&half===2)!==!!localTeam
+  diagram.innerHTML='<svg viewBox="0 0 240 170" aria-hidden="true"'+(mirrored?' style="transform:scaleX(-1)"':'')+'><defs><marker id="arrow-'+grid.id+
+    '" markerWidth="4" markerHeight="4" refX="3" refY="2" orient="auto"><path d="M0 0L4 2L0 4Z" stroke="none" fill="#59eaff"/></marker></defs>'+
+    '<g stroke="#ffffff38"><rect x="9" y="10" rx="6" width="222" height="150"/><circle cx="120" cy="85" r="20"/>'+
+    '<path d="M120 10V160M9 59H53V111H9M231 59H187V111H231M9 23Q152 85 9 147M231 23Q88 85 231 147"/>'+
+    '<circle cx="25" cy="85" r="5"/><circle cx="215" cy="85" r="5"/></g>'+
+    '<g fill="#ff9d51" stroke="#190f2d"><circle cx="'+(defending?211:145)+'" cy="67" r="8"/>'+
+    '<circle cx="'+(defending?146:175)+'" cy="111" r="8"/></g>'+
+    '<path d="M'+x+' '+y+route+'" stroke="#59eaff" stroke-dasharray="6 4" stroke-width="4" marker-end="url(#arrow-'+grid.id+')"/>'+
+    '<circle cx="65" cy="62" r="8" fill="#59eaff" stroke="#0d1531"/>'+
+    '<circle cx="'+x+'" cy="'+y+'" r="8" fill="#59eaff" stroke="#0d1531"/>'+
+    '</svg><b>'+active.querySelector('span').firstChild.textContent+'</b>'
 }
 function bindTactics(){
+  for(const grid of info.querySelectorAll('.tacticGrid'))drawPlan(grid)
+  for(const tab of info.querySelectorAll('[data-page]'))tab.onclick=()=>{
+    for(const item of tab.parentElement.children){
+      item.setAttribute('aria-pressed',item===tab)
+      document.getElementById(item.getAttribute('aria-controls')).hidden=item!==tab
+    }
+  }
   for(const b of info.querySelectorAll('[data-team]'))b.onclick=()=>{
     const {team,play,plan}=b.dataset
-    const choices=play?attackOptions:guardOptions
     const selected=play?offense:defense
     selected[team]=play||plan
     pickTactics(+team,play?'attack':'defense')
-    for(const other of b.parentElement.children)other.setAttribute('aria-pressed',other===b)
-    $('#planDetail').textContent=choices.find(([id])=>id===selected[team])[2]
+    for(const other of b.parentElement.querySelectorAll('button'))other.setAttribute('aria-pressed',other===b)
+    drawPlan(b.closest('.tacticGrid'))
+    if(online)sendTeam()
     for(const p of players){
       p.think=0;p.mark=null
       if(p.team===+team&&play){p.settingPick=p.rolling=false;p.route=null;p.routeTime=0}
@@ -412,28 +522,34 @@ function bindTactics(){
 }
 onHalftime=()=>{
   show('halftime')
-  dialog('Halftime','<div id="durations"><div class="halfScore"><b>'+human.score+' – '+cpu.score+
-    '</b> ← Attack left · '+(secondBall===0?'Your ball':'CPU ball')+'</div>'+tacticRows(true)+
-    '<button id="done">Start second half ▶</button></div>')
+  const possession=secondBall===localTeam?'Your ball':online?'Friend ball':'CPU ball'
+  dialog('Halftime','<div id="durations"><div class="halfScore"><b>'+viewer().score+' – '+players[1-localTeam].score+
+    '</b> '+(localTeam?'Attack right →':'← Attack left')+' · '+possession+'</div>'+tacticRows(true)+
+    '<button id="done">'+(online?'Ready for second half':'Start second half ▶')+'</button></div>')
   bindTactics()
-  $('#done').onclick=closeDialog
-  $('#done').focus()
+  $('#done').onclick=online?readyForHalf:closeDialog
+  $('#done').focus({preventScroll:true})
+  if(online)syncPhase()
 }
+const lengths=[30,60,90,120,180,300]
 $('#settings').onclick=()=>{
   const notice=mode==='draw'&&cup.index===0||(mode==='lineup'&&cupDraft)?'This applies to the upcoming cup.':
     cup?'Changes apply after this cup.':'Changes apply to your next match.'
   dialog('Settings','<div id="durations"><div class="settingsTabs" role="group" aria-label="Settings section">'+
     '<button id="matchTab" aria-pressed="true" aria-controls="matchPanel">'+icon('auto')+'Match</button>'+
-    '<button id="tacticTab" aria-pressed="false" aria-controls="tacticPanel">'+icon('screen')+'Tactics</button></div>'+
+    '<button id="tacticTab" aria-pressed="false" aria-controls="tacticPanel">'+icon('screen')+'Tactics</button>'+
+    '<button id="controlsTab" aria-pressed="false" aria-controls="controlsPanel">'+icon('controls')+'Controls</button></div>'+
     '<section id="matchPanel"><h3>Game length</h3><div class="choices">'+
-    [30,60,90,120,180,300].map(t=>'<button data-time="'+t+'">'+formatClock(t)+'</button>').join('')+
+    lengths.map(t=>'<button data-time="'+t+'">'+formatClock(t)+'</button>').join('')+
     '</div><p id="lengthDetail" aria-live="polite"></p><p>'+notice+'</p>'+
     '<h3 id="aiTitle">Quick Match difficulty</h3><div class="choices" role="group" aria-labelledby="aiTitle">'+
     quickLevels.map((name,i)=>'<button data-level="'+i+'">'+name+'</button>').join('')+
     '</div><p id="aiDetail" aria-live="polite"></p><h3>Court</h3>'+courtChoices()+'</section>'+
-    '<section id="tacticPanel" hidden>'+tacticRows()+'</section><button id="done">Done</button></div>')
-  const sections=[$('#matchTab'),$('#tacticTab')]
+    '<section id="tacticPanel" hidden>'+tacticRows(online)+'</section>'+controlsPanel()+'<button id="done">Done</button></div>')
+  bindControls()
+  const sections=[$('#matchTab'),$('#tacticTab'),$('#controlsTab')]
   for(const tab of sections)tab.onclick=()=>{
+    if(bindingEdit)showBindings()
     for(const b of sections){
       b.setAttribute('aria-pressed',tab===b)
       document.getElementById(b.getAttribute('aria-controls')).hidden=tab!==b
@@ -445,7 +561,7 @@ $('#settings').onclick=()=>{
     quickLevel=level
     for(const b of info.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',Number(b.dataset.level)===level)
     const description=level?'Rooftop Cup '+stages[level-1].toLowerCase()+' AI':'Original Quick Match AI'
-    $('#aiDetail').textContent=description+' · Applies to your next Quick Match or rematch.'
+    $('#aiDetail').textContent=description+(level>=2?' · Adjusts to outside shots and drives.':' · Applies to your next Quick Match or rematch.')
   }
   for(const b of info.querySelectorAll('[data-level]'))b.onclick=()=>selectLevel(Number(b.dataset.level))
   selectLevel(quickLevel)
@@ -461,7 +577,12 @@ $('#settings').onclick=()=>{
   }
   for(const b of info.querySelectorAll('[data-time]'))b.onclick=()=>selectLength(Number(b.dataset.time))
   selectLength(gameLength)
-  $('#done').onclick=()=>info.close()
+  if(online){
+    $('#matchPanel').innerHTML='<h3>Friend match · '+(doubles?'2v2':'1v1')+'</h3><p>'+venues[venue].name+
+      ' · Two '+formatClock(gameLength/2)+' halves.</p><p>The host picks the court, size and time before opening the room.</p>'
+    if(!doubles)$('#tacticTab').hidden=true
+  }
+  $('#done').onclick=closeDialog
 }
 $('#stats').onclick=()=>{
   const ratings=table(['Player',...metricNames,'Super'],roster.map(p=>[
@@ -473,14 +594,15 @@ $('#stats').onclick=()=>{
   dialog('Player stats',box+ratings+'<p>Ratings out of 100. Earn 10 charge per super. Each team can use two per game.</p>')
 }
 $('#guide').onclick=()=>dialog('How to play',table([],[
-  ['A / D  or  ← / →','Move. Double-tap either direction to sprint through a defender.'],
-  ['Space  or  ↑','Jump at tip-off. A jump with the ball triggers a shot on landing. Switch baskets at halftime.'],
+  ['A / D','Move. Double-tap either direction to sprint through a defender.'],
+  ['Space','Jump at tip-off. Land with the ball to shoot automatically. Switch baskets at halftime.'],
   ['L · Attack','Shoot near the peak. Tap L during or after a pass to tell your teammate to shoot.'],
   ['K · Attack','Pass or call for a return pass in 2v2. Use W + K to lob over traffic. Near the rim, tap L during the lob for an alley-oop.'],
   ['K · Defense','Hold for hands up. Space + K contests a shot in the air. Cover a receiver tightly to intercept.'],
   ['L · Defense','Strip a dribbler to stun them for half a second. Swipe near a receiver to intercept. Jump and tap L to block.'],
-  ['Shift','Stop drives. During a rebound, hold Shift and move into a grounded opponent with A or D to push them away.'],
-  ['S  or  ↓','Pump fake on offense. Try D D A S D for a step-through.'],
+  ['Shift · Attack','Shield the dribble at half speed. Double-tap a direction to burst out. Strong defenders can still strip you.'],
+  ['Shift · Defense','Stop drives. During a rebound, hold Shift and move into a grounded opponent with A or D to push them away.'],
+  ['S','Pump fake on offense. Try D D A S D for a step-through.'],
   ['Z','Spend 10 charge for a super. Use the ball handler on offense or an eligible defender. Two per team each game.'],
   ['Esc','Pause or resume. In practice, press R to reset the play.']
 ],'rules')+'<p><strong>Charge</strong> &nbsp; +1 for a two, +2 for a dunk or three, +3 for a three after a move. Add 1 for an assist, steal, steal leading to a basket, block or defensive rebound.</p>')
@@ -489,13 +611,13 @@ $('#moves').onclick=()=>dialog('Skill moves',table([],[
   ['D D A','Crossover. Sprint right, then snap back left with a low dribble.'],
   ['D D A S D','Step-through. Cross back, sell the fake with S, then push right through the opening.'],
   ['W + D  or  W + A','Spin. Hold W and tap the direction you want to exit.'],
-  ['Space + A, then L','Fadeaway. Jump away from the hoop and shoot at the peak. Use D after halftime.'],
+  ['Space + '+(localTeam?'D':'A')+', then L','Fadeaway. Jump away from the hoop and shoot at the peak. Use '+(localTeam?'A':'D')+' after halftime.'],
+  ['Shift + D or A','Protect the ball as you move, then double-tap to sprint. Moves also work without Shift.'],
   ['W + K','Lob or call for a lob. When your teammate is near the rim, press L during the lob to finish an alley-oop.']
-],'rules')+'<p>Chain taps less than 0.38 seconds apart while dribbling. Swap A and D to mirror a crossover or step-through. Try them on the practice court.</p>')
+],'rules')+keyText('<p>Chain taps less than 0.38 seconds apart while dribbling. Swap A and D to mirror a crossover or step-through. Try them on the practice court.</p>'))
 
-const playKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown',
-  'KeyK','KeyL','KeyJ','KeyX','KeyZ','Space','ShiftLeft','ShiftRight','KeyR'])
 window.addEventListener('keydown',e=>{
+  if(info.open&&bindingEdit){captureKey(e);return}
   if(info.open||e.ctrlKey||e.metaKey||e.altKey)return
   const code=e.code
   if(code==='Escape'){
@@ -507,7 +629,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(mode!=='play'){
-    if(e.repeat)return
+    if(e.repeat||mode==='halftime')return
     if(mode==='lineup'&&code==='Space'&&e.target instanceof HTMLButtonElement&&
       e.target.matches(':focus-visible')&&!e.target.closest('#carousel'))return
     if(mode==='lineup'&&['ArrowLeft','ArrowRight','Space'].includes(code)){
@@ -524,21 +646,38 @@ window.addEventListener('keydown',e=>{
     if(mode==='lineup'&&/^Digit[0-9]$/.test(code))draft((Number(code.at(-1))||10)-1)
     return
   }
-  if(!playKeys.has(code))return
+  if(!actionFor(code))return
   e.preventDefault()
-  if(e.repeat)return
-  if(code==='KeyR'&&practice){
-    init();announce('READY!',colors[0]);return
+  if(e.repeat||interval)return
+  const action=pressKey(code)
+  if(!action)return
+  if(action==='KeyR'){
+    if(practice){init();physicalKeys.clear();announce('READY!',colors[0])}
+    return
   }
-  control(code)
+  if(online&&localTeam)sendKey(action,true)
+  else control(action)
 })
-window.addEventListener('keyup',e=>keys.delete(e.code))
-window.addEventListener('blur',()=>{if(mode==='play')show('pause')})
+window.addEventListener('keyup',e=>{
+  const action=releaseKey(e.code)
+  if(!action||mode!=='play')return
+  if(online&&localTeam)sendKey(action,false)
+  else keys.delete(action)
+})
+window.addEventListener('blur',()=>{
+  if(mode!=='play')return
+  if(online)releaseOnlineKeys()
+  else if(!interval)show('pause')
+})
 let last=0,lag=0
 function loop(now){
   if(mode==='play'){
-    lag+=Math.min(.1,(now-last)/1000)
-    while(lag>=step){tick(step);lag-=step}
+    if(online&&localTeam)renderRemote(now)
+    else{
+      lag+=Math.min(.1,(now-last)/1000)
+      while(lag>=step){tick(step);lag-=step}
+      if(online&&mode==='play')sendFrame(now)
+    }
     draw()
   }else lag=0
   last=now
@@ -546,5 +685,7 @@ function loop(now){
 }
 for(const sheet of sheets)sheet.onload=()=>{if(mode==='lineup')renderTeams()}
 updateModes()
+updateLabels()
 show('home')
+checkInvitation()
 requestAnimationFrame(loop)

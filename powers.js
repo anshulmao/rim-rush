@@ -23,14 +23,17 @@ function rewardBasket(p,n,dunk,assisted,created){
 // Each ability has a context, so an invalid Z press never costs charge.
 const powers={
   Lightning:{name:'Lightning',icon:'bolt',role:'Shoot',hint:'Move up from the baseline',
+    when:'Shoot from your own three-point line or closer. Wait for any rim shield to expire.',
     desc:'Shoot from deep, even through a defender’s hands. Only Rim Lock can stop it.',
     ready:p=>p===owner&&distance(p)<=865,
     cast:p=>shoot(p,'Lightning')},
   Meteor:{name:'Meteor Jam',icon:'meteor',role:'Drive',hint:'Cross midcourt with the ball',
+    when:'Carry the ball over halfway and attack just after the defender jumps.',
     desc:'Launch a flaming dunk from the attacking half. Only a timed swat or rim shield can stop it.',
     ready:p=>p===owner&&distance(p)<=mid-hoop,
     cast:p=>shoot(p,'Meteor')},
   Flash:{name:'Flash Swipe',icon:'dash',role:'Steal',hint:'Close in on an exposed dribble',
+    when:'Get within a few steps of a grounded handler. Wait for their sprint or fake to end.',
     desc:'Dash to a nearby dribbler and strip the ball. A sprint, fake or jump beats it.',
     ready:p=>owner&&p.team!==owner.team&&grounded(p)&&grounded(owner)&&!owner.move&&
       !owner.fake&&!owner.slam&&!owner.launch&&!owner.protected&&owner.hold>.28&&gap(p,owner)<330,
@@ -42,10 +45,12 @@ const powers={
       p.rest=0
     }},
   Quake:{name:'Rim Lock',icon:'shield',role:'Defend',hint:'Use on defense',
+    when:'Activate on defense as a shot goes up or a dunk starts. Save it for a charged rival.',
     desc:'Seal your hoop for 4 seconds. The next shot or dunk to reach the rim bounces out, even a super.',
     ready:p=>!p.shield&&(owner&&p.team!==owner.team||ball&&(ball.live||ball.to)&&ball.p.team!==p.team),
     cast:p=>{p.shield=4}},
   Solar:{name:'Solar Link',icon:'sun',role:'Create',hint:'Get into scoring range',
+    when:'With the ball, wait for your partner to cross near halfway. Solo, cross halfway first.',
     desc:'Send an unpickable pass for a pinpoint finish. Solo, throw a self-lob and dunk.',
     ready:p=>owner===p&&(doubles?distance(mate(p))<805:distance(p)<605),
     cast:p=>{
@@ -54,10 +59,12 @@ const powers={
       ball.solar=true;ball.shootOnCatch=true;ball.duration*=.74
     }},
   Eclipse:{name:'Skywalk',icon:'orbit',role:'Float',hint:'Cross midcourt with the ball',
+    when:'Dribble into the attacking half. Use it over a crowded lane or a late block.',
     desc:'Soar over traffic and drop in a two-point sky hook, above the reach of normal blocks.',
     ready:p=>p===owner&&distance(p)<=mid-hoop,
     cast:p=>launchAerial(p,145,255,.52)},
   Blizzard:{name:'Blizzard',icon:'frost',role:'Control',hint:'Use while dribbling',
+    when:'Activate on the dribble. Drive through pressure or pull up before the frost fades.',
     desc:'Slow defenders and shield your dribble for 4 seconds. Take a more accurate shot.',
     ready:p=>p===owner&&!p.protected,
     cast:p=>{
@@ -65,10 +72,12 @@ const powers={
       p.protected=4
     }},
   Flare:{name:'Ruby Step',icon:'step',role:'Step back',hint:'Take the ball inside the arc',
+    when:'Start inside the arc. Bait a close defender into moving toward the basket first.',
     desc:'Leap backward from inside the arc for a three. A defender can still block the release.',
     ready:p=>p===owner&&distance(p)<arc,
     cast:p=>launchAerial(p,arc+46,165,.4)},
   Tempest:{name:'Tempest',icon:'wind',role:'Intercept',hint:'Catch a pass or normal shot in flight',
+    when:'On defense, wait for a normal pass or shot to leave the opponent’s hand.',
     desc:'Pull an opposing pass or jumper into your hands. Cannot catch dunks or super shots.',
     ready:p=>ball&&(ball.to||ball.live)&&ball.p.team!==p.team&&!ball.special&&!ball.solar&&ball.age>.055,
     cast:p=>{
@@ -77,6 +86,7 @@ const powers={
       else{p.blocks++;receive(p);p.move=null;p.recover=recoveryTime}
     }},
   Thunder:{name:'Gravity',icon:'gravity',role:'Rebound',hint:'Use as a shot flies or comes loose',
+    when:'Arm while the ball is in flight or trigger on a loose rebound. Get close for a putback.',
     desc:'Pull in a loose ball and dunk close offensive boards. Arm during a shot and spend only on a miss.',
     ready:p=>isRebound()&&!ball.swish&&!ball.live,
     cast:p=>{
@@ -107,14 +117,14 @@ function activate(p){
   return true
 }
 const defensivePower=p=>['Flash','Quake','Tempest'].includes(p.power)
-function gravityOption(){
-  return ball?.live&&players.find(p=>p.team===0&&p.power==='Thunder'&&!p.stunned)
+function gravityOption(leader=human){
+  return ball?.live&&players.find(p=>p.team===leader.team&&p.power==='Thunder'&&!p.stunned)
 }
-function superHint(){
-  if(human.armed)return 'GRAVITY ARMED'
-  if(gravityOption())return 'Z   ATLAS  /  ARM GRAVITY'
-  const team=players.filter(p=>p.team===0)
-  if(owner?.team===0){
+function superHint(leader=human){
+  if(leader.armed)return 'GRAVITY ARMED'
+  if(gravityOption(leader))return 'Z   ATLAS  /  ARM GRAVITY'
+  const team=players.filter(p=>p.team===leader.team)
+  if(owner?.team===leader.team){
     if(owner.power==='Solar'&&doubles)return 'GET '+mate(owner).name.toUpperCase()+' INTO RANGE'
     if(!defensivePower(owner))return powers[owner.power].hint.toUpperCase()
     const target=mate(owner)
@@ -126,18 +136,18 @@ function superHint(){
   if(team.some(p=>p.power==='Thunder'))return 'ARM GRAVITY DURING A SHOT'
   return 'USE ON OFFENSE'
 }
-function callSuper(){
-  if(!human.uses)return announce('NO SUPERS LEFT',colors[0],.5)
-  if(!superReady(human))return announce('CHARGE  '+human.charge+' / '+chargeMax,colors[0],.52)
-  const p=availablePower(0)
+function callSuper(leader=human){
+  if(!leader.uses)return announce('NO SUPERS LEFT',teamColor(leader),.5)
+  if(!superReady(leader))return announce('CHARGE  '+leader.charge+' / '+chargeMax,teamColor(leader),.52)
+  const p=availablePower(leader.team)
   if(p){activate(p);return}
-  const atlas=gravityOption()
+  const atlas=gravityOption(leader)
   if(atlas){
-    human.armed=atlas
+    leader.armed=atlas
     announce('GRAVITY ARMED',atlas.color,.55)
     return
   }
-  announce(superHint(),colors[0],.62)
+  announce(superHint(leader),teamColor(leader),.62)
 }
 function autoSuper(team){
   const leader=players[team]
