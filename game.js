@@ -1,0 +1,667 @@
+'use strict'
+
+// Ratings are arcade values. A frame indexes a portrait in art.js.
+const roster = [
+  {name:'Volt',trait:'Deep range',power:'Lightning',color:'#46e6ff',kit:'#1647db',skin:'#ee8741',number:7,frame:0,three:96,block:59,steal:80,dunk:110,jump:819,speed:410,style:'bolt'},
+  {name:'Blaze',trait:'Power dunks',power:'Meteor',color:'#ff9135',kit:'#d63e1c',skin:'#964328',number:34,frame:1,three:52,block:84,steal:60,dunk:185,jump:885,speed:355,style:'meteor'},
+  {name:'Jet',trait:'Quick hands',power:'Flash',color:'#ff76bf',kit:'#c6176b',skin:'#b25430',number:11,frame:2,three:83,block:62,steal:97,dunk:120,jump:810,speed:440,style:'bolt'},
+  {name:'Onyx',trait:'Rim guard',power:'Quake',color:'#65ffc7',kit:'#047459',skin:'#e89153',number:22,frame:3,three:71,block:98,steal:77,dunk:155,jump:910,speed:366,style:'meteor'},
+  {name:'Sunny',trait:'Playmaker',power:'Solar',color:'#ffdf47',kit:'#d88609',skin:'#f59250',number:3,frame:4,three:90,block:65,steal:84,dunk:123,jump:834,speed:414,style:'bolt'},
+  {name:'Echo',trait:'High flyer',power:'Eclipse',color:'#c2a4ff',kit:'#7339d4',skin:'#ad492b',number:8,frame:5,three:71,block:77,steal:72,dunk:172,jump:930,speed:368,style:'meteor'},
+  {name:'Frost',trait:'Floor general',power:'Blizzard',color:'#8bfbef',kit:'#008392',skin:'#c36a38',number:4,frame:6,three:83,block:71,steal:89,dunk:132,jump:826,speed:406,style:'bolt'},
+  {name:'Ruby',trait:'Pull-up ace',power:'Flare',color:'#ff7189',kit:'#c61e3a',skin:'#ffae70',number:17,frame:7,three:93,block:69,steal:81,dunk:130,jump:809,speed:398,style:'bolt'},
+  {name:'Vex',trait:'Two-way ace',power:'Tempest',color:'#c9a2ff',kit:'#5527c7',skin:'#f6915c',number:9,frame:8,three:87,block:76,steal:83,dunk:138,jump:843,speed:394,style:'bolt'},
+  {name:'Atlas',trait:'Paint boss',power:'Thunder',color:'#ffd24e',kit:'#303043',skin:'#8b4124',number:50,frame:9,three:56,block:96,steal:70,dunk:190,jump:903,speed:350,style:'meteor'}
+]
+const width=1480, mid=width/2, floor=655, rim=331, hoop=135, edge=105, arc=460
+const step=1/120, gravity=1900
+const clamp=(x,a,b)=>Math.max(a,Math.min(x,b))
+const inBounds=x=>clamp(x,edge,width-edge)
+const mix=(a,b,t)=>a+(b-a)*t
+const distance=p=>Math.abs(p.target-p.x)
+const gap=(a,b)=>Math.abs(a.x-b.x)
+const grounded=p=>p.y===floor && !p.v
+const attackSide=()=>owner?.side ?? ball?.to?.side
+const mate=p=>players.find(q=>q!==p && q.side===p.side)
+const rivals=p=>players.filter(q=>q.side!==p.side)
+const colors=['#59eaff','#ff9d51']
+const teamColor=p=>colors[p.team]
+const captain=p=>players[p.team]
+const recoveryTime=.38
+const formatClock=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0')
+let gameLength=60, halfLength=30, half=1, interval=0, secondBall=0, suddenDeath=false
+let cup=null, roundLevel=0, quickLevel=0
+const defense=['half','half'], offense=['auto','auto']
+const coveragePlan=[...defense], playCall=[...offense]
+const offensivePlays=['three','cut','screen']
+const choose=items=>items[Math.floor(Math.random()*items.length)]
+let onHalftime=null
+function pickTactics(team,change='both'){
+  if(change!=='attack')coveragePlan[team]=defense[team]==='random'?choose(['back','half','full']):defense[team]
+  if(change!=='defense')playCall[team]=offense[team]==='random'?choose(offensivePlays):offense[team]
+}
+const oppositionLevel=p=>p.team===1?roundLevel:0
+const isRebound=()=>!!ball&&!ball.to&&!tip&&!resetTime
+const attacking=()=>human.side===1?'ATTACK  →':'←  ATTACK'
+
+// Slots are ordered by captain pair first, then their partners.
+let lineup=[0,1,2,3], doubles=true, practice=false, mode='home'
+let players=[], human, cpu, owner, ball, clock, elapsed=0, tip=0, banner, resetTime, next
+let keys=new Set(), combo='', lastInput=-1, particles=[], drillReset=0
+let muted=false, audio
+function beep(freq,duration=.12,end=freq,volume=.07){
+  if(!audio||muted)return
+  const osc=audio.createOscillator(),gain=audio.createGain(),t=audio.currentTime
+  osc.frequency.value=freq
+  osc.frequency.exponentialRampToValueAtTime(end,t+duration)
+  gain.gain.setValueAtTime(volume,t)
+  gain.gain.exponentialRampToValueAtTime(.001,t+duration)
+  osc.connect(gain).connect(audio.destination)
+  osc.start();osc.stop(t+duration)
+}
+function announce(label,color,time=.65){
+  banner={label,color,time,age:0}
+}
+function resetKeys(){
+  keys.clear()
+  combo=''
+  lastInput=-1
+}
+function init(){
+  const round=cup?.rounds[cup.index]
+  const ids=round?[lineup[0],round.ids[0],lineup[2],round.ids[1]]:lineup
+  roundLevel=round?cup.index+1:practice?0:quickLevel
+  players=ids.slice(0,doubles?4:2).map((id,i)=>({
+    ...roster[id],slot:i,team:i%2,score:0,uses:superLimit,charge:0,gain:null,
+    points:0,assists:0,steals:0,blocks:0,rebounds:0
+  }))
+  ;[human,cpu]=players
+  half=1;interval=0;secondBall=0;suddenDeath=false
+  halfLength=(round?.seconds??gameLength)/2
+  clock=practice?60:halfLength
+  particles=[];banner=null
+  resetKeys()
+  setup(0)
+}
+function finishPeriod(){
+  if(half===1){
+    interval=2.6
+    resetKeys()
+    banner=null
+    beep(285,.45,150)
+    if(doubles)onHalftime?.()
+  }else if(cup&&human.score===cpu.score){
+    suddenDeath=true
+    clock=1
+    resetKeys()
+    setup(0);toss()
+    announce('NEXT BASKET WINS','#fff9eb',1.5)
+  }else finishMatch()
+}
+function secondHalf(){
+  half=2;interval=0;clock=halfLength
+  resetKeys()
+  setup(secondBall,true)
+  announce(attacking(),colors[0],1.4)
+  beep(300,.18,740)
+}
+function setup(side,baseline=false){
+  pickTactics(0);pickTactics(1)
+  const spawn=[485,width-485,216,width-216]
+  if(baseline){
+    // Positions measured from the inbound team's baseline, then mirrored at halftime.
+    const other=1-side
+    const plan=other===0&&!doubles?'half':coveragePlan[other]
+    const [first,help]={full:[365,675],half:[805,1080],back:[1080,1250]}[plan]
+    spawn[side]=hoop
+    spawn[side+2]=505
+    spawn[other]=first
+    spawn[other+2]=help
+    if(side===1)spawn.forEach((x,i)=>spawn[i]=width-x)
+  }
+  if(half===2)spawn.forEach((x,i)=>spawn[i]=width-x)
+  players.forEach((p,i)=>{
+    p.side=(p.team===0?1:-1)*(half===1?1:-1)
+    p.target=p.side===1?width-hoop:hoop
+    Object.assign(p,{
+    x:spawn[i],y:floor,v:0,vx:0,dir:p.side,run:0,stride:i*.91,dribble:0,
+    guard:0,contestTime:0,reach:0,swipeDir:1,swipeTarget:null,lock:0,fake:0,throwing:0,passPose:0,catchPose:0,slam:null,
+    stance:false,hands:false,plant:0,raised:0,landing:0,fade:0,move:null,rest:0,
+    shield:0,chilled:0,protected:0,burst:null,launch:null,armed:null,
+    stunned:0,evaded:0,blocked:0,posture:0,moveLabel:'',moveTime:0,recover:0,boxing:false,pinned:false,
+    call:0,callWait:0,ordered:false,
+    route:null,routeAge:0,mark:null,think:0,aim:spawn[i],intent:0
+    })
+  })
+  receive(players[side],null,true)
+  resetTime=0;drillReset=0;combo=''
+}
+function receive(p,from=null,prepared=false){
+  if(!prepared&&!from){pickTactics(0);pickTactics(1)}
+  if(!from){
+    for(const team of [human,cpu]){team.transition=false;team.armed=null}
+  }
+  owner=p;ball=null;tip=0;combo=''
+  for(const a of players){
+    a.skillAt=-Infinity
+    a.release=null;a.mustShoot=false;a.mark=null;a.route=null;a.routeTime=0;a.think=0
+    a.hands=false;a.stance=false;a.guard=0;a.contestTime=0;a.swipeTarget=null;a.ordered=false;a.boxing=false;a.pinned=false
+    a.screened=0;a.settingPick=false;a.rolling=false;a.putback=false;a.push=0
+    a.call=0;a.callWait=.38;a.recover=0;a.retreat=false
+  }
+  p.from=from;p.hold=0;p.plan=Math.random();p.delay=.43+Math.random()*.38
+  p.catchPose=.17;p.dir=p.side;p.fake=0;p.reach=0
+  if(practice&&p.team===1)drillReset=.85
+}
+
+function toss(){
+  human.x=mid-68*human.side;cpu.x=mid+68*human.side;owner=null
+  ball={x:mid,y:floor-118,vy:-730,vx:0,trail:[]}
+  tip=-.85
+}
+function jumpBall(dt){
+  if(tip<0){
+    tip+=dt
+    if(tip>=0)tip=dt
+    return
+  }
+  tip+=dt
+  if(tip>.34 && tip<.5 && grounded(cpu))jump(cpu)
+  ball.vy+=1400*dt;ball.y+=ball.vy*dt
+  if(ball.vy<0)return
+  const winner=[human,cpu].filter(p=>p.y-155<=ball.y).sort((a,b)=>a.y-b.y)[0]
+  if(winner){
+    if(!suddenDeath)secondBall=1-winner.team
+    receive(winner)
+    announce(winner===human?attacking():'DEFEND!',teamColor(winner))
+    beep(360,.13,680)
+  }
+}
+function jump(p){
+  if(!grounded(p)||p.slam||p.launch||p.pinned||p.screened||p.stunned)return
+  if(tip<0)tip=.09
+  p.v=-p.jump;p.mustShoot=owner===p;p.fake=0
+  p.stance=false;p.move=null
+  if(p===human)beep(150,.09,350)
+}
+
+function pass(p,lob=false){
+  const to=mate(p)
+  if(!to || owner!==p || p.slam || p.launch || resetTime)return
+  const dir=Math.sign(to.x-p.x)||p.side
+  const startX=p.x+dir*45,startY=p.y-(lob?142:92)
+  const duration=clamp(.12+gap(p,to)/1650,.23,.67)*(lob?1.5:1)*(p.name==='Sunny'?.84:1)
+  ball={x:startX,y:startY,startX,startY,to,p,lob,duration,age:0,vx:0,trail:[]}
+  owner=null;p.mustShoot=false;p.release=null;p.fake=0;p.move=null
+  p.passPose=.26;p.dir=dir;p.throwing=lob?.19:0
+  combo=''
+  beep(lob?340:225,.12,lob?650:445)
+}
+const swipeTime=.34
+const swiping=p=>p.reach>0&&p.reach<=swipeTime-.055&&p.reach>=swipeTime-.21
+const inOopRange=p=>distance(p)<=p.dunk+55
+function passFlight(b,dt){
+  const t=Math.min(1,b.age/b.duration),q=b.to
+  if(b.lob&&b.shootOnCatch&&!b.oop&&inOopRange(q)&&grounded(q)&&
+     b.duration-b.age<=.34&&b.duration-b.age>.09){
+    jump(q);b.oop=true
+  }
+  const x=mix(b.startX,q.x,t)
+  b.vx=(x-b.x)/dt;b.x=x
+  b.y=mix(b.startY,q.y-(b.oop?146:105),t)-(b.lob?201:23)*4*t*(1-t)
+  // Judge coverage at the catch. A defender farther out must time a swipe.
+  for(const d of rivals(q)){
+    if(b.solar||d.evaded||d.pinned)continue
+    const covered=t===1&&gap(d,q)<=68&&Math.abs(d.y-q.y)<84
+    const swipe=d.swipeTarget===b&&swiping(d)&&gap(d,q)<145&&
+      gap(d,b)<92&&b.y>d.y-(grounded(d)?140:188)&&b.y<d.y-30
+    if(!covered&&!swipe)continue
+    recoverBall(d,true)
+    announce('INTERCEPTED!',teamColor(d))
+    beep(645,.19,130)
+    return
+  }
+  if(t===1){
+    receive(q,b.p)
+    if(b.solar)shoot(q,'Solar',!!b.oop)
+    else if(b.oop&&inOopRange(q)&&q.y<floor-28){
+      shoot(q,false,true)
+      announce('ALLEY-OOP!',teamColor(q),.4)
+    }else if(b.shootOnCatch)orderShot(q)
+    beep(225,.07,105)
+  }
+}
+const stunTime=.5
+function stunHandler(victim){
+  victim.stunned=stunTime
+  victim.evaded=Math.max(victim.evaded,stunTime)
+  victim.move=null
+  victim.run=victim.vx=victim.guard=victim.reach=victim.moveTime=0
+  victim.hands=victim.stance=false
+}
+function recoverBall(p,stolen=false,powered=false){
+  const board=!stolen&&ball?.lastTeam!=null&&ball.lastTeam!==p.team
+  // On-ball steals stagger the dribbler. A pass already has no owner.
+  if(stolen&&owner&&owner.team!==p.team)stunHandler(owner)
+  if(stolen)p.steals++
+  else p.rebounds++
+  const followThrough=stolen?p.reach:0
+  receive(p)
+  if(!powered){
+    if(stolen){earn(p,1,'STEAL');captain(p).transition=true}
+    else if(board)earn(p,1,'D-REB')
+  }
+  p.reach=followThrough
+  // Take a close offensive board back up during this jump, near the apex.
+  if(!stolen&&p!==human&&!grounded(p)&&distance(p)<315){
+    p.putback=true
+    p.release=p.y>floor-35&&p.v>0?-Infinity:-85
+  }
+  p.recover=recoveryTime
+  p.move=null
+}
+function canStrip(p,q){
+  if(p.stunned||p.evaded||p.pinned||q.slam||q.launch||q.protected||q.move||q.fake||
+      q.hold<.28||Math.abs(q.y-p.y)>75)return false
+  return gap(p,q)<=94+.32*p.steal
+}
+function steal(p){
+  if(p.lock>0||attackSide()===p.side||p.evaded||p.pinned)return
+  p.lock=.44
+  if(!grounded(p))p.guard=.37
+  if(!grounded(p)&&!ball?.to)return
+  p.swipeDir=Math.sign((owner||ball).x-p.x)||p.dir
+  p.swipeTarget=owner||ball
+  p.reach=swipeTime
+  if(p===human)beep(410,.105,115,.027)
+}
+function resolveSwipe(p){
+  if(!swiping(p)||!owner||owner!==p.swipeTarget||
+     !grounded(p)||!canStrip(p,owner))return
+  recoverBall(p,true)
+  announce('STEAL!',teamColor(p));beep(600,.15,160)
+}
+function orderShot(p){
+  if(p.slam||p.launch||p.ordered)return
+  // One tap asks for a catch-and-shoot. Don't wait for a second tap.
+  if(!grounded(p)||clock<.35){shoot(p);return}
+  p.ordered=true
+  jump(p)
+  p.release=-90
+}
+// Count the defender in the drive lane as well as help waiting at the rim.
+// A beaten defender can't contest from behind after a successful skill move.
+function paintPressure(p){
+  if(distance(p)>300)return 0
+  let pressure=0
+  for(const q of rivals(p)){
+    if(q.evaded||q.pinned)continue
+    const ahead=(q.x-p.x)*p.side
+    const help=Math.abs(p.target-q.x)<98&&ahead>=-32
+    const proximity=clamp((198-gap(p,q))/90,0,1)
+    const weight=help?1:proximity*(ahead< -55?.45:1)
+    const active=q.guard?.32:q.hands?.26:q.stance?.18:0
+    pressure+=weight*(.29+q.block*.0034+active)
+  }
+  return Math.min(1,pressure)
+}
+function jumpContest(p,x=p.x,y=p.y){
+  return rivals(p).some(q=>q.contestTime>0&&!q.evaded&&!grounded(q)&&
+    Math.abs(q.x-x)<175&&q.y<=y+175)
+}
+function accuracy(p){
+  const d=distance(p),deep=d>=arc
+  const timing=p.y===floor?0:Math.max(0,1-Math.abs(p.v)/p.jump)
+  let pressure=0
+  for(const q of rivals(p)){
+    if(q.evaded)continue
+    const nearby=gap(p,q)
+    if(nearby<139&&q.y<=p.y+100)pressure=Math.max(pressure,.15)
+    if((q.hands||q.guard)&&nearby<192&&q.y<=p.y+232){
+      pressure=Math.max(pressure,(.25+.0018*q.block)*(1-.32*nearby/192))
+    }
+  }
+  if(d<260)pressure=Math.max(pressure,.71*paintPressure(p))
+  if(jumpContest(p))pressure=Math.max(pressure,.58)
+  const base=deep?.04+p.three*.005:.62
+  return clamp(base+timing*.38+(p.protected?.25:0)-Math.max(0,d-680)*.00145-pressure,.035,.98)
+}
+function dunkChance(p,pressure,special){
+  const toughness=1.04-(p.dunk-110)*.0026
+  return clamp(1-pressure*toughness*(special?.45:.88),.13,1)
+}
+function shoot(p,special=false,oop=false){
+  if(p!==owner||p.slam||p.launch||resetTime)return
+  const d=distance(p),points=d>=arc?3:2
+  const fade=!special&&p.y<floor-25&&
+    (p.vx*p.side< -50||p===human&&horizontal()*p.side<0)
+  if(p.putback)announce('PUTBACK!',teamColor(p),.42)
+  p.putback=false
+  p.mustShoot=false;p.release=null;p.fake=0;p.dir=p.side;p.move=null;combo=''
+  const created=elapsed-p.skillAt<=2
+  const forceDunk=special==='Meteor'||special==='Thunder'||special==='Solar'&&!doubles
+  if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade)){
+    p.slam={x:p.x,y:p.y,t:0,duration:special?.68:.39,special,oop,tried:new Set(),pressure:paintPressure(p)}
+    return
+  }
+  const roll=special?0:Math.random()
+  const odds=accuracy(p)
+  const made=special||roll<odds
+  const miss=made?0:(Math.random()<.5?-1:1)*(37+Math.random()*29)
+  const x=p.x+p.side*(fade?40:60),y=p.y-148,T=special==='Lightning'?.5:special==='Eclipse'?.69:special?.64:.61+d*.00034
+  const rise=Math.sqrt(Math.max(0,2*(y-175)))+Math.sqrt(2*(rim-175))
+  const g=Math.min(special?5450:gravity,(rise/T)**2)
+  ball={x,y,vx:(p.target+p.side*miss-x)/T,vy:(rim-y)/T-g*T/2,g,p,points,special,fade,created,
+    layup:d<260&&!special,age:0,live:true,trail:[],duration:T,
+    releaseX:p.x,releaseY:p.y,lateContest:made&&!special&&!jumpContest(p)&&roll>odds-.32}
+  owner=null;p.throwing=.3;p.fade=fade?.39:0
+  beep(245,.1,490)
+}
+
+// The same accelerations and defensive contact rules apply to all players.
+const moves={
+  dash: {duration:.22,speed:1040,rest:.74,label:'SPRINT'},
+  cross:{duration:.25,speed:795,rest:.58,label:'CROSSOVER'},
+  step: {duration:.36,speed:913,rest:.9,label:'STEP THROUGH'},
+  spin: {duration:.34,speed:815,rest:1.05,label:'SPIN'}
+}
+function skill(p,name,dir){
+  const spec=moves[name]
+  if(!grounded(p)||p.slam||p.evaded)return
+  if(p.rest>0 && name!=='cross' && name!=='step')return
+  if(name!=='dash'&&owner!==p)return
+  if(owner===p&&name!=='dash')p.skillAt=elapsed
+  p.move={...spec,name,dir,t:0}
+  p.rest=spec.rest;p.fake=0;p.stance=false
+  p.moveLabel=spec.label;p.moveTime=name==='dash'?.29:.5
+  if(p===human)beep(name==='step'?570:375,.13,86)
+}
+function fake(p){
+  if(!grounded(p)||p.fake||p.slam)return
+  p.fake=.36;p.move=null
+  for(const q of rivals(p)){
+    if(q!==human&&gap(q,p)<185&&grounded(q)&&!q.lock&&!q.evaded){
+      jump(q);q.lock=.67;q.guard=.26
+    }
+  }
+}
+const horizontal=()=>Number(keys.has('KeyD')||keys.has('ArrowRight'))-
+  Number(keys.has('KeyA')||keys.has('ArrowLeft'))
+function handleMove(p,letter){
+  if(elapsed-lastInput>.38)combo=''
+  lastInput=elapsed
+  combo=(combo+letter).slice(-5)
+  if(letter==='s'){
+    if(p===owner)fake(p)
+    return
+  }
+  const dir=letter==='d'?1:-1
+  if(p===owner&&(combo==='ddasd'||combo==='aadsa')){
+    skill(p,'step',dir);combo=''
+  }else if(p===owner&&(combo.endsWith('dda')||combo.endsWith('aad'))){
+    skill(p,'cross',dir)
+  }else if(p===owner&&keys.has('KeyW')){
+    skill(p,'spin',dir)
+  }else if(combo.endsWith(letter+letter)){
+    skill(p,'dash',dir)
+  }
+}
+
+function control(code){
+  keys.add(code)
+  const p=human
+  if(resetTime||p.slam||p.launch||clock<=0||drillReset||interval||p.screened||p.stunned)return
+  if(code==='Space'||code==='ArrowUp')jump(p)
+  if(tip)return
+  if(!grounded(p)&&keys.has('KeyK')&&attackSide()!==p.side&&!p.evaded&&
+     (code==='KeyK'||code==='Space'||code==='ArrowUp')){
+    p.contestTime=.65;p.hands=true
+  }
+  const letter={KeyA:'a',KeyD:'d',KeyS:'s',ArrowLeft:'a',ArrowRight:'d',ArrowDown:'s'}[code]
+  if(letter&&!(isRebound()&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))))handleMove(p,letter)
+  if(code==='KeyL'||code==='KeyX'){
+    if(owner?.team===0&&owner.recover>0){
+      // Repeated defensive taps must go quiet before they count as a shot.
+      owner.recover=Math.max(owner.recover,.225)
+    }else if(owner===p)shoot(p)
+    else if(owner?.team===0)orderShot(owner)
+    else if(ball?.p===p&&ball.to)ball.shootOnCatch=true
+    else steal(p)
+  }
+  if(code==='KeyK'||code==='KeyJ'){
+    if(owner?.side===p.side)pass(owner,keys.has('KeyW'))
+  }
+  if(code==='KeyZ')callSuper()
+}
+function userIntent(){
+  const p=human,defends=attackSide()!==p.side
+  if(p.screened||p.stunned){p.stance=p.hands=false;return 0}
+  p.stance=defends&&grounded(p)&&!p.move&&(keys.has('ShiftLeft')||keys.has('ShiftRight'))
+  p.hands=defends&&(keys.has('KeyK')||p.contestTime>0)
+  return horizontal()
+}
+
+function deflect(q,x,y,powered=false){
+  // No ownership is awarded. Direction is independent of the blocker's team.
+  q.blocks++
+  if(!powered)earn(q,1,'BLOCK')
+  const dir=Math.random()<.5?-1:1
+  ball={x:clamp(x,85,width-85),y,vx:dir*(220+Math.random()*176),vy:-190,
+    g:gravity,live:false,age:0,catchAfter:.24,trail:[],blocked:true,lastTeam:1-q.team}
+  owner=null
+  announce('BLOCK!',teamColor(q),.48)
+  beep(120,.2,45)
+}
+function rimOut(p){
+  ball={x:p.target-p.side*48,y:rim,vx:-p.side*(215+Math.random()*235),vy:-310,
+    age:0,g:gravity,live:false,catchAfter:.27,lastTeam:p.team,trail:[]}
+  beep(170,.16,80)
+}
+function throughHoop(p){
+  ball={x:p.target,y:rim,vx:0,vy:218,g:560,p,age:0,trail:[],live:false,swish:true}
+}
+function contest(p,a){
+  for(const q of rivals(p)){
+    if(!q.guard||q.y>=floor||a.tried.has(q)||gap(p,q)>106||Math.abs(p.y-q.y)>115)continue
+    a.tried.add(q)
+    const odds=clamp(.52+(q.block-p.dunk/1.9)*.007+(p.y-q.y)*.002-(a.special?.25:0),.1,.91)
+    if(Math.random()>=odds)continue
+    p.slam=null;p.v=90
+    deflect(q,p.x,p.y-130)
+    announce('DENIED!',teamColor(q));beep(150,.18,45)
+    return true
+  }
+  return false
+}
+function score(p,n,dunk=false,fade=false,oop=false,powered=false,created=false){
+  captain(p).score+=n;p.points+=n
+  const assisted=!!p.from&&p.hold<=3
+  if(assisted)p.from.assists++
+  if(!powered)rewardBasket(p,n,dunk,assisted,created)
+  next=p.team===0&&!practice?1:0;resetTime=1.05
+  const call=oop?'ALLEY-OOP!':dunk?'SLAM!':fade?'FADEAWAY!':n===3?'SPLASH!':'BUCKET!'
+  announce(call+'  +'+n,p.color,1)
+  beep(510,.28,1040)
+  for(let i=0;i<46;i++)particles.push({x:p.target,y:rim,vx:Math.random()*620-310,vy:-Math.random()*450,c:i%2?p.color:'#fff494'})
+}
+function flight(dt){
+  const b=ball,old=b.y
+  b.age+=dt;b.trail.unshift([b.x,b.y]);b.trail.length=Math.min(b.trail.length,b.special?21:7)
+  if(b.to){passFlight(b,dt);return}
+  b.x+=b.vx*dt;b.y+=dt*(b.vy+b.g*dt/2);b.vy+=b.g*dt
+  if(b.live){
+    // A well-timed closeout can still disrupt the first few frames of a release.
+    if(b.lateContest&&b.age<.14&&jumpContest(b.p,b.releaseX,b.releaseY)){
+      b.lateContest=false
+      b.vx-=b.p.side*50/(b.duration-b.age)
+      announce('CONTESTED!',teamColor(rivals(b.p)[0]),.4)
+    }
+    const q=rivals(b.p).find(q=>q.guard&&gap(q,b)<84&&b.y>q.y-174&&b.y<q.y-40)
+    if((!b.special||b.special==='Flare'||b.special==='Solar')&&q){
+      deflect(q,b.x,b.y)
+      return
+    }else if(old<rim&&b.y>=rim){
+      if(sealed(b.p))return
+      if(Math.abs(b.x-b.p.target)<29){
+        score(b.p,b.points,false,b.fade,false,b.special,b.created)
+        throughHoop(b.p)
+      }else rimOut(b.p)
+      return
+    }
+  }
+  if(b.live)return
+  if(human.armed&&usablePower(human.armed)&&activate(human.armed))return
+  if(b.x<80||b.x>width-80){b.x=clamp(b.x,80,width-80);b.vx*=-.66}
+  if(b.y>=floor-20){
+    b.y=floor-20;b.vy*=-.58;b.vx*=.82
+    if(b.vy< -50)beep(110,.08,45)
+  }
+  if(resetTime||b.age<b.catchAfter)return
+  const eligible=players.filter(p=>!p.pinned&&!p.stunned&&b.y>p.y-178&&b.y<p.y+15&&gap(p,b)<76)
+  if(!eligible.length)return
+  const nearest=Math.min(...eligible.map(p=>gap(p,b)))
+  const tied=eligible.filter(p=>gap(p,b)<=nearest+6)
+  const winner=tied[Math.floor(Math.random()*tied.length)]
+  recoverBall(winner)
+  announce('REBOUND',teamColor(winner),.38)
+}
+
+function boxOut(dt){
+  for(const p of players){p.pinned=false;p.boxing=false;p.push=0}
+  if(!isRebound())return
+  for(const p of players){
+    if(!p.stance||!grounded(p)||p.pinned)continue
+    const q=rivals(p).filter(q=>!q.pinned&&!q.boxing&&grounded(q)&&gap(p,q)<=125)
+      .sort((a,b)=>gap(p,a)-gap(p,b))[0]
+    if(!q)continue
+    p.boxing=true;q.pinned=true
+    q.move=null;q.vx=0
+    const dir=p===human?horizontal():0
+    p.dir=Math.sign(p.x-q.x)||-dir||p.side
+    if(dir&&dir===-p.dir){
+      const displacement=dir*225*dt
+      const before=q.x
+      q.x=inBounds(q.x+displacement)
+      p.push=dir
+      p.vx=(q.x-before)/dt
+    }
+  }
+}
+
+function drive(p,dir,dt){
+  if(p.pinned||p.screened){p.vx=0;p.run=0;return}
+  const move=p.move
+  if(p.stunned){p.vx=0}
+  else if(move){
+    move.t+=dt
+    dir=move.dir
+    p.vx=dir*move.speed*(p.chilled?.45:1)*(.7+.48*Math.sin(Math.PI*move.t/move.duration))
+  }else if(!p.push){
+    const scale=p.boxing?.28:p.stance?.45:p.hands?.67:p.fake?.26:p===human?1:.88+.027*oppositionLevel(p)
+    const cutting=doubles&&p!==human&&p!==owner&&players.some(q=>
+      q!==p && gap(p,q)<152 && dir*(p.aim-q.x)>120)
+    const speed=p.speed*scale*(p.chilled?.4:1)*(cutting?1.42:1)
+    const accel=grounded(p)?4900:3150
+    p.vx+=clamp(dir*speed-p.vx,-accel*dt,accel*dt)
+  }
+  let dest=inBounds(p.x+p.vx*dt)
+  if(p.stance&&owner&&owner.side!==p.side&&!owner.move&&
+    Math.abs(owner.x-dest)<103&&Math.abs(owner.x-dest)<gap(owner,p)){
+    dest=p.x;p.vx=0
+  }
+  if(p===owner){
+    for(const q of rivals(p)){
+      if(!q.stance||q.evaded||!grounded(q))continue
+      const toward=Math.sign(q.x-p.x)||p.side
+      if((dest-p.x)*toward<=0||Math.abs(dest-q.x)>=103)continue
+      if(move){
+        p.skillAt=elapsed
+        q.evaded=.54;q.stance=false;q.lock=.4
+        if(q===human||p===human)beep(260,.13,460)
+      }else{
+        dest=p.x;p.vx=0;p.blocked+=dt;q.posture=.14
+      }
+    }
+  }
+  if(move&&move.t>=move.duration){
+    p.move=null
+    p.vx*=.3
+  }
+  const travel=dest-p.x
+  p.x=dest;p.run=travel/dt
+  p.stride+=travel*.038*p.dir
+  p.dribble+=dt*(9+Math.abs(p.run)*.009)
+  if(Math.abs(travel)>.1||!dir)p.blocked=0
+  if(!p.passPose&&!p.throwing&&!p.fade&&!p.boxing){
+    p.dir=p===owner?p.side:Math.sign((owner||ball).x-p.x)||p.side
+  }
+  const wasAir=p.y<floor
+  p.v+=gravity*dt
+  p.y=Math.min(floor,p.y+p.v*dt)
+  if(p.y===floor){
+    if(wasAir)p.landing=.15
+    if(p.mustShoot&&p===owner&&clock>0)shoot(p)
+    p.v=0
+  }
+}
+
+function animatePlayer(p,dir,dt){
+  for(const k of ['shield','protected','chilled','rest','stunned','screened','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
+    p[k]=Math.max(0,p[k]-dt)
+  }
+  if(owner===p)p.hold+=dt
+  p.plant+=clamp(Number(p.stance||p.settingPick)-p.plant,-dt*8,dt*8)
+  p.raised+=clamp(Number(!!(p.hands||p.guard))-p.raised,-dt*10,dt*10)
+  if(p.launch){aerialMove(p,dt);return}
+  if(p.slam){
+    const a=p.slam,t=Math.min(1,(a.t+=dt)/a.duration)
+    p.x=mix(a.x,p.target-p.side*55,t)
+    p.y=mix(a.y,rim+151,t)-Math.sin(t*Math.PI)*(a.special?146:65)
+    a.pressure=Math.max(a.pressure,paintPressure(p))
+    if(contest(p,a))return
+    if(t===1){
+      p.slam=null;p.v=0;p.throwing=.3
+      owner=null
+      if(sealed(p))return
+      const cleanFinish=a.special==='Meteor'||a.special==='Solar'&&!doubles
+      if(!cleanFinish&&Math.random()>=dunkChance(p,a.pressure,a.special)){
+        announce('CONTESTED!',teamColor(rivals(p)[0]))
+        rimOut(p)
+      }else{
+        score(p,2,true,false,a.oop,a.special)
+        throughHoop(p)
+      }
+    }
+    return
+  }
+  drive(p,dir,dt)
+}
+function tick(dt){
+  if(mode!=='play')return
+  elapsed+=dt
+  if(banner)banner.age+=dt
+  for(const a of particles){a.x+=a.vx*dt;a.y+=a.vy*dt;a.vy+=920*dt}
+  if(resetTime||drillReset){
+    if(ball)flight(dt)
+    if(resetTime)resetTime=Math.max(0,resetTime-dt)
+    if(drillReset)drillReset=Math.max(0,drillReset-dt)
+    if(!resetTime&&!drillReset){setup(practice?0:next,!practice);particles=[]}
+    return
+  }
+  if(interval){
+    interval=Math.max(0,interval-dt)
+    if(!interval)secondHalf()
+    return
+  }
+  if(suddenDeath&&human.score!==cpu.score){finishMatch();return}
+  if(clock<=0&&!ball?.live&&!owner?.slam&&!owner?.launch&&!ball?.solar){finishPeriod();return}
+  if(tip)jumpBall(dt)
+  else if(!practice&&!suddenDeath)clock=Math.max(0,clock-dt)
+  if(!practice)autoSuper(1)
+  const directions=players.map(p=>tip||!clock?0:p===human?userIntent():ai(p,dt))
+  boxOut(dt)
+  if(owner&&doubles)resolveScreen(owner)
+  players.forEach((p,i)=>animatePlayer(p,directions[i],dt))
+  for(const p of players)if(p.reach)resolveSwipe(p)
+  if(ball&&!tip)flight(dt)
+}

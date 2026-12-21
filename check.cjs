@@ -1,0 +1,522 @@
+const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process')
+const {pathToFileURL}=require('node:url')
+const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'
+const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
+const browser=fs.existsSync(chrome)?chrome:edge
+const modeName=process.argv[2]||'test'
+const viewports={'small':'900,600','wide':'1550,880'}
+const layouts={
+  home:'',
+  cup:'$("#tournament").click();$("#tipOff").click()',
+  squad:'$("#tournament").click()',
+  trophy:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();human.score=18;cpu.score=12;finishMatch()',
+  settings:'$("#settings").click()',
+  tactics:'$("#settings").click();$("#tacticTab").click();$("[data-play=cut]").click()',
+  courts:'$("#venue").click()',
+  pier:'$("#venue").click();info.querySelectorAll("[data-venue]")[1].click();begin();setup(0);clock=4.98;advance(.06)',
+  dome:'$("#venue").click();info.querySelectorAll("[data-venue]")[2].click();begin();secondHalf();setup(1);clock=3.14;advance(.25)',
+  shield:'$("#venue").click();info.querySelectorAll("[data-venue]")[2].click();begin();secondHalf();setup(0);cpu.charge=10;human.charge=10;human.x=930;activate(mate(cpu));tap("KeyZ");advance(.25)',
+  cards:'chooseTeams();browse(7)',
+  solo:'setSize(false);chooseTeams();browse(6)',
+  stun:'begin();setup(1);cpu.x=551;cpu.hold=.7;cpu.from=mate(cpu);tap("KeyL");advance(.15)',
+  halftime:'begin();setup(1);clock=.1;advance(.31);draw()',
+  net:'begin();setup(0);human.charge=10;tap("KeyZ");advance(.61)',
+  steal:'begin();setup(1);cpu.x=592;cpu.hold=.32;cpu.from=mate(cpu);tap("KeyL");advance(.13)',
+  inbound:'begin();setup(0,true);advance(.15)',
+  contest:'begin();setup(1);cpu.x=646;tap("Space");tap("KeyK");advance(.25)',
+  block:'begin();setup(1);cpu.x=654;tap("Space");tap("KeyL");advance(.21)',
+  oop:'begin(true);mate(human).x=1245;cpu.x=225;mate(cpu).x=320;down("KeyW");tap("KeyK");tap("KeyL");advance(.98)',
+  box:'begin();setup(1);cpu.x=610;shoot(cpu);down("ShiftLeft");advance(.3)',
+  small:'chooseTeams()',
+  wide:'begin();advance(.16);tap("Space");advance(.47)',
+  lineup:'chooseTeams()',
+  stats:'begin();$("#stats").click()',
+  help:'$("#guide").click()',
+  moves:'$("#moves").click()',
+  court:'begin(true);advance(1.8)',
+  cross:'begin(true);tap("KeyD");advance(.09);tap("KeyD");advance(.18);tap("KeyA");advance(.125)',
+  guard:'begin();setup(1);cpu.x=630;down("ShiftLeft");down("KeyK");advance(.26)',
+  fade:'begin(true);tap("Space");down("KeyA");advance(.39);tap("KeyL");advance(.08)',
+  lob:'begin(true);advance(1.6);down("KeyW");tap("KeyK");advance(.23)',
+  shot:'begin(true);tap("Space");advance(.40);tap("KeyL");advance(.085)',
+  end:'begin();advance(90)',
+  test:''
+}
+function spotlight(id,delta,start=545,team=false){
+  return 'lineup=['+id+','+(id===1?0:1)+',2,3];setSize('+team+');begin();setup(0);human.x=human.target-'+start+';'+
+    'cpu.x=380;earn(human,10,"DUNK");human.gain=null;tap("KeyZ");advance('+delta+')'
+}
+layouts.meteor=spotlight(1,.34)
+layouts.solar=spotlight(4,.27)
+layouts.skywalk=spotlight(5,.46)
+layouts.step=spotlight(7,.25,260)
+layouts.freeze=spotlight(6,.38,555,true)
+layouts.ready='begin();setup(0);human.charge=10;advance(.3)'
+layouts.readyaway='begin();setup(1);human.charge=10;advance(.3)'
+if(!Object.hasOwn(layouts,modeName))throw Error('Unknown scene')
+const dir=fs.mkdtempSync(path.resolve('check-'))
+const html=fs.readFileSync('index.html','utf8').replace('<title>',`<base href="../"><script>
+let failure=''
+window.onerror=(msg,file,line)=>{failure=msg+' on line '+line;document.title='FAIL '+failure}
+let seed=73
+Math.random=()=> (seed=seed*16807%2147483647)/2147483647
+</script><title>`)
+const scenario=modeName==='test'?'('+tests.toString()+')()':layouts[modeName]
+const page=html.replace('</body>',`<script>
+const down=code=>dispatchEvent(new KeyboardEvent('keydown',{code,cancelable:true}))
+const up=code=>dispatchEvent(new KeyboardEvent('keyup',{code}))
+function tap(code){down(code);up(code)}
+function advance(t){for(let i=0;i<Math.round(t/step);i++)tick(step)}
+onload=()=>{
+  if(failure)return
+  try{
+    ${scenario}
+    if(mode==='play')draw()
+    if('${modeName}'==='test'){
+      const t=elapsed
+      document.title='Waiting for frame · '+document.title
+      requestAnimationFrame(()=>{
+        if(!failure && elapsed>t)document.title=document.title.replace('Waiting for frame','PASS animated')
+        mode='snapshot'
+      })
+    }else{
+      if(mode==='play')mode='snapshot'
+      if(!failure)document.title='PASS '+document.title
+    }
+  }catch(e){document.title='FAIL '+e.stack}
+}
+</script></body>`)
+try{
+  const file=path.join(dir,'scene.html')
+  fs.writeFileSync(file,page)
+  const output=path.resolve(modeName==='test'?'preview.png':'review-'+modeName+'.png')
+  const result=cp.spawnSync(browser,[
+    '--headless','--no-first-run','--disable-background-networking','--disable-gpu','--disable-extensions',
+    '--user-data-dir='+dir,'--virtual-time-budget=750','--window-size='+(viewports[modeName]||'1200,800'),
+    '--screenshot='+output,'--dump-dom',pathToFileURL(file).href
+  ],{encoding:'utf8',timeout:45000,windowsHide:true})
+  const report=result.stdout?.match(/<title>([\s\S]*?)<\/title>/)?.[1]
+  console.log(modeName,result.error||report||result.stderr?.slice(-700)||result.status)
+  if(result.status!==0||!report?.startsWith('PASS')||report.includes('FAIL'))process.exitCode=1
+}finally{
+  fs.rmSync(dir,{recursive:true,force:true,maxRetries:3})
+}
+
+function tests(){
+  let total=0
+  function check(ok,label){
+    if(!ok)throw Error(label+' (after '+total+' checks)')
+    total++
+  }
+  const click=sel=>document.querySelector(sel).click()
+  const pick=id=>{$('#pips').children[id].click();click('#assign')}
+  const fresh=(two=false,training=false)=>{
+    cup=null;gameLength=60;lineup=[0,1,2,3];setSize(two);practice=training;init();show('play')
+  }
+  const oldRand=Math.random
+  check(sheets.every(s=>s.naturalWidth)&&backgrounds.every(s=>s.naturalWidth),'art loaded')
+  check(!$('#home').hidden,'home')
+  click('#guide');check(info.open,'rules');info.close()
+  click('#moves');check($('#sheet').textContent.includes('Step-through'),'moves');info.close()
+  click('#stats');check($('tbody').rows.length===roster.length,'ratings');info.close()
+  click('#venue')
+  check(info.querySelectorAll('[data-venue]').length===3,'court picker')
+  click('[data-venue="1"]')
+  check(!info.open&&venue===1&&$('#venue span').textContent==='Pacific Pier','pier selection')
+  click('#teams')
+  check(mode==='lineup'&&$('#slots').children.length===5,'2v2 editor')
+  check(deck.children.length===roster.length&&$('#scout').children.length===6,'cards and stats')
+  for(const p of roster){
+    browse(p.frame)
+    const active=$('.collectible[data-distance="0"]')
+    check(active.textContent.includes(p.name)&&$('#signature').textContent.includes(powers[p.power].name),'player card '+p.name)
+    check([...$('#scout').querySelectorAll('b')].map(el=>+el.textContent).join()===rating(p).join(),'visible stats '+p.name)
+    check($('#lineup').scrollHeight<=$('#lineup').clientHeight+1&&$('#profile').scrollWidth<=$('#profile').clientWidth+1,'fit '+p.name)
+  }
+  tap('ArrowRight');check(focusId===0,'keyboard wraps')
+  click('#previous');check(focusId===9,'back wraps')
+  click('[data-player="0"]');check(focusId===0,'side card')
+  const drag=(type,x)=>deck.dispatchEvent(new PointerEvent(type,{isPrimary:true,pointerId:1,clientX:x}))
+  drag('pointerdown',380);drag('pointermove',220);drag('pointerup',210)
+  check(focusId===1&&lineup[0]===0,'swipe to preview')
+  deck.dispatchEvent(new WheelEvent('wheel',{deltaY:-50,cancelable:true}))
+  check(focusId===0,'scroll carousel')
+  tap('Space');check(activeSlot===2,'keyboard confirm')
+  click('[data-slot="2"]');pick(4)
+  pick(5);pick(2)
+  check(lineup.join()==='0,5,4,2','both teams')
+  click('[data-slot="0"]');pick(5)
+  check(lineup.join()==='5,0,4,2','swap')
+  click('#tipOff')
+  check(players.map(p=>p.name).join()==='Echo,Volt,Sunny,Jet','lineup played')
+  tap('Escape');check(mode==='pause','pause')
+  click('#editTeams');click('#shuffle');click('#lineup [data-mode="1"]');click('#back')
+  check(mode==='pause'&&doubles&&lineup.join()==='5,0,4,2','cancel changes')
+  click('#quit');click('#home [data-mode="1"]');click('#go')
+  check(players.length===2&&tip!==0,'1v1 start')
+  advance(.7);tap('Space');advance(.6);check(owner===human,'jump ball')
+
+  fresh();Math.random=()=>.01
+  const low=accuracy(human);tap('Space');advance(.4)
+  check(accuracy(human)>low&&low>0,'timing')
+  tap('KeyL');check(ball?.points===3,'L three');advance(1.1)
+  check(human.score===3&&human.points===3,'three')
+  fresh();human.x=1050;cpu.x=300;tap('ArrowUp');advance(2*human.jump/gravity-.035)
+  check(owner===human&&!grounded(human),'still in air');advance(.05);check(ball?.points===2&&grounded(human),'landing release')
+  advance(.9);check(human.score===2,'two')
+  fresh();human.x=1250;cpu.x=420;tap('Space');advance(.1);tap('KeyX');advance(.43)
+  check(human.score===2,'dunk')
+  fresh();cpu.x=580;receive(cpu);cpu.hold=.4;tap('KeyL')
+  check(owner===cpu&&human.reach>0,'steal windup')
+  advance(.09)
+  check(owner===human&&human.steals===1&&human.reach>0,'visible steal follow through')
+  const stunnedX=cpu.x
+  advance(.41);check(cpu.stunned>0&&cpu.x===stunnedX&&!cpu.hands,'AI stagger')
+  advance(.1);check(!cpu.stunned,'AI recovers after half a second')
+  fresh();human.hold=.7;cpu.x=580;steal(cpu);advance(.07)
+  const stuck=human.x
+  down('KeyD');tap('Space');tap('KeyL');advance(.42)
+  check(owner===cpu&&human.stunned&&human.x===stuck&&grounded(human)&&!human.reach,'human stagger prevents retaliation')
+  advance(.13);up('KeyD')
+  check(!human.stunned&&human.x>stuck,'movement resumes')
+  fresh();cpu.x=576;receive(cpu);shoot(cpu);tap('Space');tap('KeyL');advance(.05)
+  check(banner.label==='BLOCK!','block')
+  fresh();cpu.x=237;human.x=184;receive(cpu);cpu.y=544;shoot(cpu)
+  tap('Space');tap('KeyL');advance(.12)
+  check(!cpu.slam&&banner.label==='DENIED!','dunk block')
+  fresh();tap('Space');down('KeyA');advance(.38);tap('KeyL');up('KeyA')
+  check(ball.fade,'lean back');advance(1.15)
+  check(human.score===3&&banner.label.includes('FADEAWAY'),'fadeaway call')
+  fresh();Math.random=()=>.999;tap('KeyL');advance(2.1)
+  check(human.score===0&&owner,'rebound')
+  fresh(true,true);tap('KeyK');check(ball.to===mate(human)&&!ball.lob,'K pass')
+  advance(.33);check(owner===mate(human),'catch')
+  down('KeyW');tap('KeyK');up('KeyW')
+  check(ball.to===human&&ball.lob,'lob call');advance(.55);check(owner===human,'lob catch')
+  fresh(true,true);tap('KeyK');advance(.31);Math.random=()=>.01;shoot(owner);advance(1.1);Math.random=()=>.999
+  check(human.score===3&&human.assists===1&&mate(human).points===3,'assist')
+
+  function lane(lob,jumpNow){
+    fresh(true);cpu.x=980;mate(cpu).x=390;mate(human).x=110
+    human.x=685;receive(cpu);pass(cpu,lob)
+    down('KeyK');if(jumpNow)tap('Space')
+    advance(lob?.74:.49);up('KeyK')
+  }
+  lane(false,false);check(owner===mate(cpu),'standing in lane alone does not intercept')
+  lane(true,false);check(owner===mate(cpu),'lob clears standing defender')
+  lane(true,true);check(owner===mate(cpu),'jump in midcourt leaves receiver open')
+  for(const [dx,press,pick] of [[32,false,true],[109,false,false],[109,true,true],[205,true,false]]){
+    fresh(true);cpu.x=980;mate(cpu).x=390;mate(human).x=110
+    human.x=390+dx;receive(cpu);pass(cpu)
+    ball.age=ball.duration-.15
+    if(press)tap('KeyL')
+    advance(.16)
+    check(!cpu.stunned&&!mate(cpu).stunned,'no stun on a pass')
+    check(owner===(pick?human:mate(cpu)),'coverage '+dx+' swipe '+press)
+  }
+  for(const timed of [false,true]){
+    fresh(true);cpu.x=980;mate(cpu).x=390;mate(human).x=110
+    human.x=675;receive(cpu);pass(cpu)
+    down('KeyA');advance(.32)
+    if(timed)tap('KeyL')
+    advance(.165);up('KeyA')
+    check(owner===(timed?human:mate(cpu)),'moving closeout, timed swipe '+timed)
+  }
+  fresh(true,true);mate(human).x=1245;cpu.x=225;mate(cpu).x=320
+  down('KeyW');tap('KeyK');up('KeyW');tap('KeyL')
+  advance(ball.duration+.02)
+  check(mate(human).slam?.oop,'lob caught above the floor')
+  advance(.41)
+  check(human.score===2&&human.assists===1&&banner.label.includes('ALLEY-OOP'),'alley-oop finish')
+  fresh();human.x=700;cpu.x=823;receive(cpu)
+  down('KeyK');down('ShiftLeft');advance(.12)
+  const pressure=accuracy(cpu)
+  check(human.hands&&human.stance,'defense controls')
+  up('KeyK');userIntent()
+  check(!human.hands&&pressure<accuracy(cpu),'pressure')
+  check(cpu.x-human.x>=100,'stance stops dribble')
+  skill(cpu,'dash',-1);advance(.2)
+  check(cpu.x<human.x,'sprint beats stance')
+
+  fresh(false,true);cpu.x=604;advance(.18)
+  down('KeyD');advance(.16);up('KeyD')
+  check(human.x<cpu.x&&cpu.stance,'AI stance')
+  tap('KeyD');advance(.2);check(human.x>cpu.x,'dash past AI')
+  const reached=human.x;tap('KeyA');advance(.11)
+  check(human.move?.name==='cross'&&human.x<reached,'crossover')
+  tap('KeyS');advance(.09);check(human.fake>0,'pump fake')
+  tap('KeyD');advance(.2)
+  check(human.move?.name==='step'&&human.x>reached,'step through')
+  fresh(false,true)
+  for(const key of 'AADSA'){tap('Key'+key);advance(.12)}
+  check(human.move?.name==='step'&&human.vx<0,'mirrored chain')
+  fresh(false,true);down('KeyW');tap('KeyD');advance(.12)
+  check(human.move?.name==='spin'&&human.vx>0,'spin')
+  tap('KeyR');check(!human.move&&owner===human&&clock===60,'practice reset')
+  Math.random=oldRand
+  for(const two of [false,true])for(let id=0;id<roster.length;id++){
+    lineup=[0,1,2,3].map(i=>(i+id)%roster.length)
+    setSize(two);practice=false;init();show('play')
+    tap('KeyZ');advance(.2)
+    check(owner===human&&!human.charge&&human.uses===2&&cpu.charge===0,human.name+' no free opening special')
+    for(let i=0;i<560&&mode==='play';i++){
+      if(owner===human&&!resetTime&&human.hold>.4){
+        if(grounded(human))tap('Space')
+        else if(human.v>-200)tap('KeyL')
+      }
+      advance(.2)
+      if(mode==='halftime')click('#done')
+      if(i%20===0)draw()
+    }
+    check(mode==='end'&&cpu.score>0,human.name+' full match '+two)
+    check([cpu,human].every(m=>m.charge>=0&&m.charge<=10&&m.uses>=0&&m.uses<=2),'team super bounds')
+    check(players.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),'positions')
+    check(players.filter(p=>p.team===1).reduce((s,p)=>s+p.points,0)===cpu.score,'opponent totals')
+  }
+  fresh();secondHalf();human.x=995;human.charge=10;clock=.05;tap('KeyZ');advance(2);check(mode==='end'&&human.score===3,'buzzer')
+  click('#resume');check(mode==='play'&&clock===30&&half===1,'rematch')
+  tap('Escape');click('#quit');click('#teams');click('#lineup [data-mode="2"]')
+  click('[data-slot="2"]');pick(5);click('#lineupDrill')
+  check(practice&&mode==='play'&&mate(human).name==='Echo','practice lineup')
+  fresh(true,true);down('KeyD');advance(3.5);up('KeyD')
+  check(mate(human).x>human.x+200,'cut past a stopped drive')
+  check(clock===60,'practice is untimed')
+  click('#stats');check(mode==='pause'&&info.open&&info.querySelectorAll('table').length===2,'live stats')
+  check(info.scrollHeight<=info.clientHeight+1,'full box score fits')
+  info.close();tap('Escape')
+  check(mode==='play','resume')
+  fresh()
+  cpu.x=555;receive(cpu);cpu.hold=.5
+  const pointBlank=canStrip(human,cpu)
+  cpu.x=610;check(pointBlank&&!canStrip(human,cpu),'close steal bonus')
+  cpu.x=555;skill(cpu,'spin',-1);check(!canStrip(human,cpu),'spin protection')
+  cpu.move=null;Math.random=()=>.01
+  tap('KeyL')
+  for(let i=0;i<7;i++){advance(.082);tap('KeyL')}
+  check(owner===human&&!ball,'steal spam keeps possession')
+  // Make space before the defender reaches back in. Steal rolls here always succeed.
+  down('KeyA')
+  for(let i=0;i<3;i++){advance(.2);tap('KeyL')}
+  up('KeyA')
+  check(owner===human&&!ball&&human.x<300,'steady defensive taps still protected while moving')
+  advance(.25);tap('KeyL')
+  check(!!ball?.live,'shoot after quiet interval')
+  fresh()
+  cpu.x=572;receive(cpu);shoot(cpu);tap('Space');tap('KeyL');advance(.05)
+  check(owner===null&&ball.blocked&&human.blocks===1,'block stays loose')
+  cpu.evaded=1
+  ball.x=human.x;ball.y=human.y-70;ball.vx=0;ball.vy=0;ball.age=.25
+  advance(step);tap('KeyL')
+  check(owner===human&&human.rebounds===1,'block rebound protection')
+  fresh();cpu.x=597;shoot(human);down('ShiftLeft');advance(.1)
+  const pinX=cpu.x;advance(.28)
+  check(human.boxing&&cpu.pinned&&cpu.x===pinX,'box out')
+  up('ShiftLeft');advance(.09);check(!cpu.pinned&&cpu.x!==pinX,'release box out')
+  for(const sign of [-1,1]){
+    fresh();cpu.x=human.x+sign*102;shoot(human)
+    down('ShiftLeft');down(sign>0?'KeyD':'KeyA');advance(.21)
+    check(cpu.pinned&&sign*(cpu.x-485)>144&&gap(cpu,human)>95,'push opponent '+sign)
+  }
+  fresh();cpu.x=human.x+100;shoot(human);jump(cpu)
+  down('ShiftLeft');down('KeyD');advance(.1)
+  check(!cpu.pinned&&!human.boxing,'no box out against jumper')
+  fresh();cpu.x=365;cpu.y=floor-130;cpu.v=-180;recoverBall(cpu);advance(.1)
+  check(ball?.live&&ball.p===cpu&&cpu.y<floor,'AI aerial second chance')
+  fresh();cpu.x=214;cpu.y=floor-120;cpu.v=75;recoverBall(cpu);advance(.04)
+  check(cpu.slam&&cpu.y<floor,'AI putback dunk')
+  fresh();human.x=1245;cpu.x=1325;cpu.hands=true
+  human.y=floor-148
+  const guarded=accuracy(human),pressureAtRim=paintPressure(human)
+  cpu.x=600
+  check(guarded<accuracy(human)&&dunkChance(human,pressureAtRim,false)<.55,'close defense')
+  cpu.x=1325;Math.random=()=>.99;shoot(human);advance(.41)
+  check(human.score===0&&!owner&&!ball.live,'contested miss')
+  fresh();human.x=240;cpu.x=370;receive(cpu);human.stance=true
+  cpu.plan=.42;cpu.hold=1;cpu.delay=.4
+  runOffense(cpu);check(cpu.retreat&&cpu.v<0,'guarded AI pulls up')
+  fresh(true,true)
+  advance(.65);check(mate(human).call>0,'calls for ball')
+  tap('KeyK');tap('KeyL')
+  check(ball.shootOnCatch,'in-flight order')
+  advance(.34);check(owner?.ordered&&owner.v<0,'catch and shoot')
+  advance(.42);check(ball?.live&&ball.p===mate(human),'partner release')
+  fresh(true,true);tap('KeyK');advance(.35);tap('KeyL');advance(.43)
+  check(ball?.live&&ball.p===mate(human),'order after catch')
+  Math.random=oldRand
+  fresh(true)
+  human.charge=10;tap('KeyZ');advance(.61)
+  check(ball.swish&&ball.y>rim&&ball.y<rim+54,'ball in net')
+  setup(2);tap('KeyZ')
+  check(owner===mate(human)&&human.uses===1&&!human.charge,'shared meter')
+  secondHalf()
+  check(human.side===-1&&human.target===hoop&&human.uses===1&&human.score===3,'switch teams and retain score')
+  human.x=995;human.charge=10;tap('KeyZ');advance(.61)
+  check(human.uses===0&&human.score===6&&cpu.score===0&&ball.x===hoop,'left hoop allocation')
+  setup(2);earn(human,10,'TEST');tap('KeyZ')
+  check(owner===mate(human)&&cpu.uses===2,'two-use limit across halves')
+  for(const team of [0,1])for(const period of [1,2]){
+    fresh(true)
+    if(period===2)secondHalf()
+    score(players[1-team],2);advance(1.07)
+    check(owner===players[team]&&Math.abs(owner.x-(owner.side===1?hoop:width-hoop))<5,'baseline after score '+team+' H'+period)
+  }
+  fresh();setup(0,true);human.y=floor-160;human.v=0
+  const heave=accuracy(human)
+  human.x=human.target-arc
+  check(heave<.20&&accuracy(human)>.8,'baseline heave penalty')
+  fresh();cpu.x=610;receive(cpu);cpu.y=floor-145
+  const clearShot=accuracy(cpu)
+  tap('Space');tap('KeyK')
+  check(human.hands&&human.contestTime&&!human.guard&&accuracy(cpu)<clearShot-.3,'jump K pressure')
+  fresh();cpu.x=610;receive(cpu);cpu.y=floor-145
+  Math.random=()=>.58;shoot(cpu)
+  const beforeVelocity=ball.vx
+  tap('Space');tap('KeyK');advance(.04)
+  check(ball.live&&ball.vx!==beforeVelocity&&!human.blocks,'late hands up contest')
+  Math.random=oldRand
+  fresh(true,true)
+  offense[0]='three';setup(0);advance(2.2)
+  check(distance(mate(human))>=arc&&distance(mate(human))<arc+70,'spot up at arc')
+  offense[0]='cut';setup(0);advance(2.6)
+  check(inOopRange(mate(human)),'cut into lob range')
+  offense[0]='screen';setup(0);cpu.x=610;mate(human).x=650;advance(.05)
+  check(cpu.screened&&mate(human).rolling&&!cpu.stance,'screen frees handler')
+  advance(2);check(inOopRange(mate(human)),'roll after screen')
+  offense[0]='random';setup(0)
+  const call=playCall[0];advance(.3)
+  check(offensivePlays.includes(call)&&call===playCall[0],'random play holds')
+  offense[0]='three';fresh(true);human.x=human.target-arc-35;cpu.x=1120
+  const passer=mate(human)
+  receive(passer);passer.plan=.01;passer.hold=1
+  runOffense(passer)
+  check(ball?.to===human&&!ball.shootOnCatch,'return pass leaves player in control')
+  offense[0]='auto'
+  mainMenu();click('#settings')
+  click('[data-venue="2"]');check(venue===2&&info.open,'court via settings')
+  click('#tacticTab');check(!$('#tacticPanel').hidden&&info.querySelectorAll('.strategy button svg').length===18,'tactics icons')
+  click('[data-team="1"][data-play="three"]')
+  check(playCall[1]==='three','opponent offensive tactic')
+  click('[data-team="1"][data-play="auto"]')
+  for(const plan of ['back','full','half']){
+    click('[data-team="1"][data-plan="'+plan+'"]')
+    setup(0,true)
+    const x=guardTarget(cpu,human)
+    check(plan==='back'?x>1000:plan==='half'?x>mid&&x<900:x<300,'opponent tactic '+plan)
+    click('[data-team="0"][data-plan="'+plan+'"]')
+    check(defense[0]===plan,'teammate tactic '+plan)
+  }
+  click('#matchTab');check(!$('#matchPanel').hidden,'match settings')
+  setSize(true)
+  check(quickLevel===0&&$('[data-level="0"]').getAttribute('aria-pressed')==='true','classic default')
+  for(const level of [1,2,3,4]){
+    click('[data-level="'+level+'"]')
+    check(quickLevel===level&&$('#aiDetail').textContent.includes(stages[level-1].toLowerCase()),'cup setting '+level)
+  }
+  for(const seconds of [30,60,120,180,300,90]){
+    click('[data-time="'+seconds+'"]')
+    check(gameLength===seconds&&$('#lengthDetail').textContent.includes(formatClock(seconds/2)),'length option '+seconds)
+  }
+  click('#done')
+  click('#go')
+  check(halfLength===45&&clock===45,'custom clock')
+  check(oppositionLevel(cpu)===4&&oppositionLevel(mate(cpu))===4&&oppositionLevel(mate(human))===0,'legend opponents only')
+  setup(0);human.charge=10;secondBall=1;clock=.04;tap('KeyZ');advance(.4)
+  check(half===1&&!interval&&ball.live,'wait for first half buzzer shot')
+  advance(1.4);check(interval>0&&human.score===3,'half break')
+  advance(9);check(mode==='halftime'&&info.open&&!$('[data-team="1"]'),'halftime is player only and waits')
+  click('[data-play="cut"]');click('[data-plan="full"]');click('#done')
+  check(playCall[0]==='cut'&&defense[0]==='full'&&defense[1]==='half'&&offense[1]==='auto','halftime plans')
+  check(half===2&&human.side===-1&&owner===cpu,'second half inbound')
+  click('#settings');click('[data-time="30"]');click('[data-level="2"]');click('#done')
+  check(roundLevel===4&&quickLevel===2,'difficulty does not change live match')
+  check(halfLength===45&&gameLength===30,'settings do not restart match')
+  click('#quit')
+  setSize(false);click('#go')
+  check(oppositionLevel(cpu)===2,'1v1 pro')
+  tap('Escape');click('#quit');click('#practice')
+  check(roundLevel===0,'practice ignores difficulty')
+  tap('Escape');click('#quit')
+  for(const two of [false,true]){
+    setSize(two)
+    click('#tournament')
+    pick(6)
+    if(two)pick(7)
+    click('#tipOff')
+    const ids=cup.rounds.flatMap(r=>r.ids)
+    check(mode==='draw'&&new Set(ids).size===(two?8:4)&&ids.every(i=>!cup.team.includes(i)),'unique opponents')
+    for(let j=0;j<4;j++){
+      click('#playRound')
+      check(mode==='play'&&roundLevel===j+1&&players.length===(two?4:2),'round '+j)
+      check(clock===(j===3?30:15),'round length')
+      check(human.uses===2&&cpu.uses===2&&human.score===0,'reset per game')
+      for(let s=0;s<100&&half===1;s++){
+        advance(.6)
+        if(mode==='halftime')click('#done')
+      }
+      check(half===2&&human.side===-1,'cup halftime')
+
+      // Force just the end score so progression is reproducible for every draw.
+      setup(0);clock=.02;human.score=cpu.score+2
+      advance(.2)
+      check(mode==='end'&&cup.rounds[j].result,'round result')
+      if(j!==3){click('#resume');check(mode==='draw'&&cup.index===j+1,'advance cup')}
+    }
+    check($('#medal').getBoundingClientRect().height>0&&$('#break h2').textContent==='Champions!','win cup')
+    click('#resume');check(mode==='lineup'&&!cup,'new cup')
+    click('#tipOff');click('#playRound')
+    secondHalf();clock=.01;cpu.score=human.score=2;advance(.2)
+    check(suddenDeath&&tip&&mode==='play','sudden death')
+    setup(1);cpu.score+=2;advance(.01)
+    check(mode==='end'&&$('#break h2').textContent==='Eliminated','cup loss')
+    click('#quit')
+  }
+  check(swipePoint(.13)[0]>swipePoint(.04)[0]+45&&swipePoint(.22)[1]>swipePoint(.04)[1]+70,'swipe arc')
+  // Inspect the text actually drawn on the scoreboard, including the boundaries.
+  const words=[],paint=c.fillText
+  c.fillText=function(label,x,y,...args){
+    if(x===mid&&y<120)words.push(String(label))
+    return paint.call(this,label,x,y,...args)
+  }
+  for(const period of [1,2]){
+    fresh(true)
+    if(period===2)secondHalf()
+    for(const n of [5.01,5,4.4,4,3.3,3,2.75,2,1,.02,0]){
+      clock=n;words.length=0;hud()
+      check(n>0&&n<=5?words[0]===String(Math.ceil(n))&&words[1]===(period===1?'TO HALF':'FINAL'):
+        words[0]===formatClock(n),'H'+period+' clock at '+n)
+    }
+    clock=1;suddenDeath=true;words.length=0;hud()
+    check(words[0]==='OT','no countdown in sudden death')
+  }
+  fresh(true,true);clock=2;words.length=0;hud()
+  check(words[0]==='FREE','no countdown in practice')
+  c.fillText=paint
+
+  // Drive every power through the actual keyboard listener and render mid-action.
+  for(const two of [false,true])for(const card of roster){
+    const rest=roster.filter(a=>a!==card).map(a=>a.frame)
+    lineup=[card.frame,...rest.slice(0,3)]
+    setSize(two);practice=false;init();show('play')
+    const p=human
+    p.x=p.target-(p.power==='Flare'?250:530)
+    if(two)mate(p).x=p.target-305
+    for(const q of rivals(p))q.x=335
+    if(defensivePower(p)){
+      receive(cpu);cpu.x=p.x+205;cpu.hold=.8
+      if(p.power==='Tempest'){shoot(cpu);advance(.13)}
+    }
+    if(p.power==='Thunder')rimOut(p)
+    earn(p,10,'DUNK')
+    draw();tap('KeyZ')
+    check(p.uses===1&&!p.charge&&p.burst,'keyboard super '+card.name+' '+two)
+    for(const amount of [.08,.18,.18,.14]){advance(amount);draw()}
+    check(players.every(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)),'animated super '+card.name+' '+two)
+  }
+  fresh(true)
+  const before=clock
+  click('#venue');click('[data-venue="0"]')
+  check(mode==='pause'&&!info.open&&venue===0&&clock===before,'midgame court switch pauses safely')
+  tap('Escape');check(mode==='play'&&clock===before,'resume after choosing court')
+  fresh(true);advance(1.3);tap('Space');advance(.39);tap('KeyL');advance(.085)
+  document.title=total+' checks'
+}

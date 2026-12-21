@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0a0b17">
+<title>Rim Rush · Arcade Basketball</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+ <header>
+  <div class="location">
+   <svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="18" fill="#ff9933" stroke="none"/>
+    <path stroke="#100e24" stroke-width="2.7" d="M9 6Q30 18 32 36M3 28Q21 26 32 5M17 2Q17 19 40 19M3 15Q20 13 21 39"/>
+   </svg><span id="where">Rooftop Arena</span>
+  </div>
+  <nav>
+   <button id="venue" title="Choose court"><svg viewBox="0 0 28 24"><rect x="1.5" y="4" width="25" height="16" rx="2"/><path d="M14 4V20M2 9H6V15H2M26 9H22V15H26"/><circle cx="14" cy="12" r="3.3"/></svg><span>Rooftop Arena</span><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
+   <button id="guide"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg>How to play</button>
+   <button id="stats"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 20V12m7 8V4m7 16V8"/></svg>Player stats</button>
+   <button id="settings"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10" cy="7" r="2.7"/><circle cx="15.5" cy="17" r="2.7"/></svg>Settings</button>
+   <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24"><path stroke-width="5" d="M7 4v16M17 4v16"/></svg></button>
+   <button id="sound" aria-label="Mute" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
+   <button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+  </nav>
+ </header>
+ <section id="stage">
+  <canvas width="1480" height="740" aria-label="Rooftop Arena basketball court. Attack right in the first half and left in the second."></canvas>
+  <div id="home" class="screen">
+   <div class="face left"></div><div class="face right"></div>
+   <div class="titleStack">
+    <h1 aria-label="Rim Rush">
+     <svg viewBox="0 0 550 286" role="img" aria-label="Rim Rush">
+      <defs>
+       <linearGradient id="fire" x2="0" y2="1">
+        <stop stop-color="#fff582"/><stop offset=".55" stop-color="#ffb21d"/><stop offset="1" stop-color="#ff6016"/>
+       </linearGradient>
+       <linearGradient id="ice" x2="0" y2="1">
+        <stop stop-color="white"/><stop offset=".59" stop-color="#fffdf1"/><stop offset="1" stop-color="#8adfff"/>
+       </linearGradient>
+       <g id="letters">
+        <text x="130" y="131" textLength="296" lengthAdjust="spacingAndGlyphs" fill="url(#ice)">RIM</text>
+        <text x="68" y="249" textLength="414" lengthAdjust="spacingAndGlyphs" fill="url(#fire)">RUSH</text>
+       </g>
+      </defs>
+      <g transform="rotate(-5 275 143) translate(39 0) skewX(-16)">
+       <path fill="#100e24" d="M3 59H155L152 103 48 101 122 86ZM447 66L542 54 463 84 504 87 417 108ZM0 169H80L78 225 8 218 59 205Z"/>
+       <path fill="#ffb025" d="M35 68H138L135 81ZM462 78L503 70 454 88ZM10 181H70L67 193Z"/>
+       <use href="#letters" stroke="#100e24" stroke-width="24" transform="translate(0 12)"/>
+       <use href="#letters" stroke="#100e24" stroke-width="21"/>
+       <use href="#letters" stroke="#100e24" stroke-width="6" paint-order="stroke fill"/>
+      </g>
+     </svg>
+    </h1>
+    <div id="menuActions">
+     <div class="modes" role="group" aria-label="Game mode">
+      <button data-mode="1">1v1</button><button data-mode="2" aria-pressed="true">2v2</button>
+     </div>
+     <button id="go" class="gold"><svg viewBox="0 0 24 24"><path d="M5 3L21 12 5 21Z" fill="currentColor"/></svg>Quick Match</button>
+     <button id="tournament" class="dark"><svg viewBox="0 0 24 24"><use href="#goblet"/></svg>Tournament</button>
+     <button id="teams" class="dark"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><path d="M1 21v-2a7 5 0 0 1 14 0v2M15 5a4 4 0 0 1 0 7m2 3q6 1 6 6"/></svg>Choose teams</button>
+     <button id="practice" class="textBtn">Practice court</button>
+    </div>
+   </div>
+  </div>
+  <svg class="definitions" aria-hidden="true"><symbol id="goblet" viewBox="0 0 24 24">
+   <path d="M6 3H18V8Q18 15 12 16Q6 15 6 8ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 16V20M7 21H17" stroke-linejoin="round" stroke-linecap="round"/>
+  </symbol></svg>
+  <div id="lineup" class="screen" hidden>
+   <div class="row">
+    <button id="back">‹ &nbsp; Back</button>
+    <h2>Choose teams</h2>
+    <div class="modes" role="group" aria-label="Match size">
+     <button data-mode="1">1v1</button><button data-mode="2">2v2</button>
+    </div>
+   </div>
+   <div id="slots"></div>
+   <div class="draftBody">
+    <section id="carousel" aria-label="Player cards" aria-roledescription="carousel">
+     <button id="previous" aria-label="Previous player"><svg viewBox="0 0 24 24"><path d="M16 4L8 12 16 20"/></svg></button>
+     <div id="bench"></div>
+     <button id="next" aria-label="Next player"><svg viewBox="0 0 24 24"><path d="M8 4L16 12 8 20"/></svg></button>
+     <div id="pips"></div>
+    </section>
+    <section id="profile" aria-label="Player ratings and super">
+     <div class="row">
+      <div><small>Picking for</small><h3 id="selectTitle"></h3></div>
+      <button id="assign"></button>
+     </div>
+     <span id="rosterReadout" class="srOnly" role="status"></span>
+     <div id="scout"></div>
+     <div id="signature"></div>
+    </section>
+   </div>
+   <div class="row draftFoot">
+    <button id="shuffle">⇄ &nbsp; Shuffle</button>
+    <span><kbd>←</kbd><kbd>→</kbd> Browse <kbd>Space</kbd> Pick</span>
+    <div class="row startButtons">
+     <button id="lineupDrill">Practice</button>
+     <button class="gold" id="tipOff">Play match &nbsp; ▶</button>
+    </div>
+   </div>
+  </div>
+  <div id="draw" class="screen" hidden>
+   <div class="row">
+    <button id="drawBack">‹ &nbsp; Back</button>
+    <h2>Rooftop Cup</h2>
+    <span id="drawSize"></span>
+   </div>
+   <div class="cupMain">
+    <div class="contenders">
+     <small>Your team</small>
+     <div id="cupTeam"></div>
+     <h3 id="cupPlayers"></h3>
+     <p>Win four straight to lift the cup. A tie goes to the next basket.</p>
+    </div>
+    <div id="rounds"></div>
+   </div>
+   <div class="row cupFooter"><span id="upNext"></span><button class="gold" id="playRound">Play round</button></div>
+  </div>
+  <div id="break" class="screen" hidden>
+   <div class="pausePanel">
+    <svg id="medal" viewBox="0 0 24 24" hidden><use href="#goblet"/></svg>
+    <small id="matchType"></small>
+    <h2></h2>
+    <div id="result"></div><span id="outcome" hidden></span>
+    <button class="gold" id="resume"></button>
+    <button class="dark" id="editTeams">Choose teams</button>
+    <button class="textBtn" id="quit">Main menu</button>
+   </div>
+  </div>
+  <dialog id="info" aria-labelledby="dialogTitle">
+   <div class="row"><h2 id="dialogTitle"></h2><button id="closeInfo" aria-label="Close">×</button></div>
+   <div id="sheet"></div>
+  </dialog>
+ </section>
+ <footer>
+  <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+  <span><kbd>Space</kbd> Jump</span>
+  <span><kbd>L</kbd> Shoot / Steal</span>
+  <span><kbd>K</kbd> Pass / Hands up</span>
+  <span><kbd>Shift</kbd> Stance / Box out</span>
+  <span><kbd>Z</kbd> Super</span>
+  <button id="moves">Skill moves &nbsp; ›</button>
+ </footer>
+</main>
+<script src="game.js"></script>
+<script src="powers.js"></script>
+<script src="ai.js"></script>
+<script src="art.js"></script>
+<script src="icons.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
