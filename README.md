@@ -2,7 +2,7 @@
 
 [Play Rim Rush](https://anshulmao.github.io/rim-rush/) in a desktop browser. For solo play, open [index.html](index.html) directly. The local game needs no internet connection, installation, or server.
 
-[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Artwork and generation prompts](ART.md)
+[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Controls guide](controls-preview.png) · [Artwork and generation prompts](ART.md)
 
 ## Play a friend
 
@@ -34,12 +34,20 @@ Every match names an MVP using points, rebounds, assists, steals, blocks and mis
 
 ## Dribble Rush
 
-Select **Dribble Rush** on the home screen and pick a player. Beat one defender at a time along a scrolling court. Wave 1 starts with two opponents, wave 10 has eleven, and a complete run clears 65 defenders.
+Select **Dribble Rush** and pick a ball handler. Beat the defenders along the scrolling court and make a basket to finish each wave. Supers are disabled for the entire run.
+
+| Waves | Set | Defense | Starting lives |
+| --- | --- | --- | --- |
+| 1–10 | First light | One at a time. From wave 5, every guard sets a stance, raises their hands or does both. | 3 |
+| 11–20 | High tide | Two at once, with a second guard cutting off the drive. | 3 + banked lives |
+| 21–24 | After hours | Three at once. Look out for a backtap from behind. | 3 + banked lives |
+| 25 | Inferno | Three glowing elites stay on court with 99 Speed, Jump, Block and Steal. Score once to win. | 5 + banked lives |
 
 - **D D** bursts past a defender, **D D A** crosses over, **D D A S D** steps through, and **W + D** spins. **Shift + S** hesitates. Hold **Shift** to protect the ball.
 - Each defender cleared adds one point. Chain different moves close to a defender within 1.9 seconds to earn extra points when you get past them.
-- Later waves feature better defenders who can pursue and attempt one backtap after being beaten. Protect the ball until they peel away.
-- At the open hoop, shoot for two or three bonus points and restore one of your three lives, or run to the rim to continue. Three lost lives end the run. The personal best is saved on this browser.
+- A steal, backtap, missed shot or block costs one life. After a miss you retry the finish. When you run out of lives, the run ends.
+- **Space** jumps and **L** shoots. Aim for the peak or drive close for a dunk. Walking under the hoop won't skip the shot.
+- Each made three banks **one extra life for the next set**. Two threes in waves 21–24 give you seven lives for the final wave. Unused lives reset at set boundaries. Your best score is saved in this browser.
 - **R** restarts the run and **Esc** pauses. All movement and shooting controls follow the current key bindings.
 
 ## Tactics
@@ -122,6 +130,8 @@ Press **Z** when the prompt shows an available move. On offense the ball handler
 
 ## Skill moves
 
+Open **How to play** for a live demonstration, or choose **Skill moves** in the footer to jump directly to combinations. Select any action to replay it. The keycaps light up in sequence and follow your primary bindings. Use the arrows above the model to try another player. The preview runs separately from the match.
+
 Chain taps less than 0.38 seconds apart while dribbling on the ground. Swap A and D to mirror a combination.
 
 - **D D A** — sprint forward, then cross back.
@@ -138,6 +148,7 @@ Chain taps less than 0.38 seconds apart while dribbling on the ground. Swap A an
 - **assets/** contains the delivery images. Embedded previews appear while the first court, faceoff and roster load. Card sheets follow the carousel, and another full court loads only when selected. A match waits for the active court and portraits before starting its clock.
 - **celebration.js** draws the winning lineup, podium and confetti, ranks highlights and keeps medal counts in browser storage.
 - **controls.js** stores physical key bindings and translates them into match actions.
+- **showcase.js** plays the interactive move guide using the same player and ball renderer as the court. **challenge.js** runs the Dribble Rush waves, guard formations, life pools and court effects.
 - **wire.js** handles WebSocket signaling, invitation verification and native WebRTC channels. **online.js** coordinates room membership, ready states and pauses. **sync.js** sends snapshots from the host and smooths player and ball positions for the guest.
 - **ui.js**, **index.html** and **style.css** handle the menus, tournament draw, settings and browser interaction.
 
@@ -147,7 +158,7 @@ The game itself needs only a browser. For development, run these optional checks
 
 | Command | Coverage |
 | --- | --- |
-| `node check.cjs` | Controls, screens, jump recovery, hesitations, settings, full matches, cup progression, medals and rendering. Updates preview.png. |
+| `node check.cjs` | Controls, move previews, screens, jump recovery, settings, matches, cup progression, medals, Dribble Rush and rendering. Updates preview.png. |
 | `node speed.cjs` | Measures cold startup, court changes, card loading and frame pacing. Simulates delayed and failed assets on a loopback server. Add `--live` for the public load and menu checks. |
 | `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. |
 | `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, saved controls, Tab switching, card flips, selection, practice and pause in a clean local browser. |

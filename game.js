@@ -360,7 +360,7 @@ function resolveSwipe(p){
     let chance=clamp(.10+(p.steal-55)*.009+(gap(p,owner)<79?.08:0),.1,.62)
     // A protected dribble gives the handler an extra edge against a trailing
     // defender in the wave drill, especially before the hardest waves.
-    if(challenge&&challenge.phase==='chase')chance*=.35+challenge.wave*.025
+    if(challenge&&p.chasing)chance*=.35+challenge.wave*.015
     p.swipeTarget=null
     if(Math.random()>=chance){
       owner.moveLabel='PROTECTED'

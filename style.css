@@ -163,11 +163,9 @@ dialog p{font-size:1.16cqw;color:#cbcce2;line-height:1.6;margin:1.1cqw 0 .1cqw}
 table{border-collapse:collapse;width:100%;text-align:center}
 td,th{padding:.75cqw .52cqw;border-bottom:1px solid #323454}
 th{color:#c8c6ec}
-#sheet table:not(.rules) :is(td,th){padding-block:.36cqw;line-height:1.5cqw}
+#sheet table :is(td,th){padding-block:.36cqw;line-height:1.5cqw}
 td:first-child{text-align:left;color:var(--gold)}
 td button{width:100%;font-style:italic;height:2.65cqw}
-.rules td{text-align:left}
-.rules td:first-child{width:28%}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){
  .face{animation:entrance .35s ease-out both}
@@ -465,16 +463,25 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 .cupStats{font-size:1.05cqw;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cupStats th{font-size:.97cqw}
 .cupStats td:nth-child(4),.cupStats td:last-child{color:#ffd768;font-weight:800}
+#info:has(#rushRoster){width:77cqw;padding-block:1.35cqw}
 .rushIntro{display:grid;grid-template-columns:1fr 15cqw;gap:1.2cqw;align-items:center}
 .rushIntro h3{color:#8bffb9;font-style:italic}
-.rushRecord{background:#24243e;border:1px solid #47776b;padding:1.25cqw;text-align:center;border-radius:.7cqw}
+.rushIntro h3,.rushIntro p,#rushRoster+.row p{margin:0}
+#rushRoster+.row{gap:2.5cqw}
+.rushRecord{background:#24243e;border:1px solid #47776b;padding:.65cqw;text-align:center;border-radius:.7cqw}
 .rushRecord small{display:block;text-transform:uppercase;color:#98ebc0;letter-spacing:.08cqw;font-size:1.05cqw}
-.rushRecord strong{display:block;font:4cqw var(--sport);color:#ffe278}
+.rushRecord strong{display:block;font:3.4cqw var(--sport);color:#ffe278}
+.rushRoute{display:grid;grid-template-columns:repeat(4,1fr);gap:.6cqw;margin-top:1cqw}
+.rushRoute div{display:grid;gap:.12cqw;border-top:.22cqw solid var(--accent);border-radius:.55cqw;padding:.6cqw 1cqw;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--accent) 14%,#16182f),#21223e)}
+.rushRoute b{font:italic 1.5cqw var(--sport);text-transform:uppercase;color:var(--accent)}
+.rushRoute span,.rushRoute small{font-size:1.04cqw}
+.rushRoute small{color:#ffb8aa}
 #rushRoster{display:grid;grid-template-columns:repeat(5,1fr);gap:.6cqw;margin:.7cqw 0 1cqw}
 #rushRoster button{display:flex;flex-direction:column;height:9cqw;padding:.5cqw;color:white;gap:0;font:italic 1.45cqw var(--sport)}
 #rushRoster canvas{width:6.3cqw;height:6.3cqw;object-fit:contain}
 #rushRoster button[aria-pressed=true]{border-color:#8dffbd;background:#285147;color:#caffdd}
-#rushStart{margin-left:auto}
+#rushStart{margin-left:auto;flex-shrink:0}
 .rushResult .scoreLine span{display:none}
 .rushStats{display:grid;grid-template-columns:repeat(5,1fr);gap:.65cqw;margin:.75cqw 0}
 .rushStats div{background:#20203b;border:1px solid #504b67;border-radius:.6cqw;padding:.8cqw .45cqw;text-align:center}
@@ -485,3 +492,32 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #rushReset{display:none}
 .rushMode #rushReset{display:flex}
 .rushMode footer span:has(kbd[data-bind="KeyK"]),.rushMode footer span:has(kbd[data-bind="KeyZ"]){display:none}
+
+/* Interactive controls and skill replays */
+#info:has(#showcase){width:82cqw;padding:1.35cqw 2cqw}
+#showcase{display:grid;grid-template-columns:32cqw 1fr;gap:1.45cqw}
+.demoBox{border:.13cqw solid #454771;overflow:hidden;background:#1d1f39;border-radius:1cqw}
+.demoRoster{background:#171831;padding:.4cqw .6cqw}
+.demoRoster button{min-width:2.45cqw;height:2.45cqw;font:700 2cqw/1 'Segoe UI',sans-serif}
+.demoRoster b{font:italic 1.66cqw var(--sport);text-transform:uppercase;letter-spacing:.07cqw}
+.demoSeek{background:#10132c}
+.demoSeek div{height:.3cqw;background:var(--cyan);transform-origin:left}
+.demoDetail{padding:.65cqw 1.05cqw .3cqw}
+.demoDetail h3{margin:0;color:var(--gold);font-size:1.95cqw}
+#demoPause{height:2.3cqw;min-width:6cqw;background:#33365a;font-size:1.05cqw}
+.demoKeys,.demoKeys span{display:flex;align-items:center;gap:.35cqw;color:#a8adce;font-size:1.05cqw}
+.demoKeys i{font:700 1.45cqw/1 'Segoe UI',sans-serif}
+.demoKeys kbd{margin:0;color:#fffbef;background:#111329;border-color:#50567a;min-width:2.05cqw;height:2cqw;padding:0 .42cqw}
+#demoSequence{margin:.26cqw 1.05cqw;gap:.48cqw}
+#demoSequence kbd{height:2.55cqw;min-width:2.7cqw;font-size:1.25cqw}
+#demoSequence .lit kbd{color:var(--navy);background:var(--cyan);border-color:#bcffff;box-shadow:0 0 .7cqw #59eaff7d}
+#demoTip{margin:.5cqw 1.05cqw .7cqw;font-size:1.12cqw;line-height:1.38;min-height:4.65cqw}
+.demoLibrary{min-width:0;display:flex;flex-direction:column;gap:.65cqw}
+.demoLibrary .settingsTabs{margin:0}
+#demoList{flex:1 1 0;height:0;overflow-y:auto;scrollbar-color:#565e91 #14162e;padding:.25cqw .65cqw .4cqw .25cqw}
+#demoList button{width:100%;height:auto;display:block;text-align:left;margin:0 0 .5cqw;padding:.62cqw .95cqw;background:#1a1e36;border:1px solid #393e60}
+#demoList button[aria-pressed=true]{background:linear-gradient(110deg,#104154,#242948);border-color:#62eaff;box-shadow:inset .25cqw 0 var(--cyan)}
+#demoList button[aria-pressed=true] b{color:var(--cyan)}
+#demoList b{font:italic 1.5cqw var(--sport);text-transform:uppercase;letter-spacing:.035cqw}
+#demoList small{display:block;color:#c9cde4;font:600 1.05cqw/1.36 'Segoe UI',Arial,sans-serif;margin-top:.25cqw}
+#demoFoot{color:#bec5df;margin:.72cqw 0 0;font-size:1.05cqw}

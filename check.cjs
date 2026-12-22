@@ -9,8 +9,10 @@ const layouts={
   home:'',
   rushMenu:'$("#challenge").click()',
   rushPlay:'startChallenge(2);down("KeyD");advance(.83)',
-  rushFinish:'startChallenge(0);challenge.waveCleared=rushCount();retireDefender();human.x=995;advance(.1)',
-  rushEnd:'startChallenge(2);Object.assign(challenge,{wave:6,wavesDone:5,cleared:26,score:41,buckets:4,bestChain:3,lives:0});endChallenge()',
+  rushFinish:'startChallenge(0);challenge.waveCleared=rushCount();resetRushPossession();human.x=995;advance(.1)',
+  rushElite:'startChallenge(2);Object.assign(challenge,{wave:25,wavesDone:24,buckets:24,bestChain:4,score:203,bank:2});beginRushWave();advance(.57)',
+  rushTrio:'startChallenge(3);Object.assign(challenge,{wave:21,wavesDone:20,buckets:20,bestChain:3,score:162,bank:1});beginRushWave();down("KeyD");advance(.51)',
+  rushEnd:'startChallenge(2);Object.assign(challenge,{wave:6,wavesDone:5,cleared:16,score:41,buckets:5,bestChain:3,lives:0});endChallenge()',
   cupLeaderboard:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:9,points:9,fieldGoals:3,fieldGoalAttempts:5,threes:3,threeAttempts:5});finishMatch();$("#cupLeaderboard").click()',
   cupLost:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();Object.assign(cpu,{score:13,points:13,fieldGoals:5,fieldGoalAttempts:8,threes:3,threeAttempts:5});human.score=9;finishMatch()',
   cup:'$("#tournament").click();$("#tipOff").click()',
@@ -55,6 +57,7 @@ const layouts={
   stats:'begin();$("#stats").click()',
   help:'$("#guide").click()',
   moves:'$("#moves").click()',
+  demoSteal:'$("#guide").click();$("[data-demo=steal]").click();$("#demoPause").click();paintShowcase($("#showcase canvas").getContext("2d"),roster[0],"steal",.754)',
   court:'begin(true);advance(1.8)',
   cross:'begin(true);tap("KeyD");advance(.09);tap("KeyD");advance(.18);tap("KeyA");advance(.125)',
   guard:'begin();setup(1);cpu.x=630;down("ShiftLeft");down("KeyK");advance(.26)',
@@ -658,7 +661,20 @@ function tests(){
   check(loadBindings()[4][0]==='KeyF','key preferences persisted')
   rebind(5,'Escape');check(!bindingEdit&&info.open&&actionFor('KeyK')==='KeyK','cancel remap')
   click('#done');click('#guide')
-  check($('#sheet').textContent.includes('F · Attack'),'guide uses bindings')
+  check($('[data-demo="shoot"] kbd:last-child')&&$('#demoSequence').textContent.includes('F'),'guide uses bindings')
+  click('[data-demo="steal"]')
+  check($('#demoSequence').textContent==='F','steal preview uses remapped shot button')
+  click('[data-library="skills"]');click('[data-demo="step"]')
+  check($('#demoSequence').textContent==='A›A›D›S›A','step-through preview follows remapped directions')
+  click('#demoNext');check($('[data-demo="step"]').getAttribute('aria-pressed')==='true','model selection keeps the lesson')
+  const demoCtx=$('#showcase canvas').getContext('2d')
+  const savedView=[owner,ball,elapsed,players,mode,c]
+  for(const skills of [false,true])for(const [id] of showcaseLessons(roster[0],skills)){
+    for(const profile of id==='super'?roster:[roster[0]]){
+      for(const t of [.17,.53,.75,.95,1.18,1.62])paintShowcase(demoCtx,profile,id,t)
+    }
+  }
+  check([owner,ball,elapsed,players,mode,c].every((v,i)=>v===savedView[i]),'showcase has independent state')
   info.close()
   fresh(false,true);down('KeyA');down('ArrowRight');advance(.12);up('KeyA')
   check(human.vx>0&&horizontal()===1,'alternate still held after primary keyup')
@@ -822,80 +838,112 @@ function tests(){
   click('#challenge');check(info.open&&$('#rushRoster').children.length===roster.length,'rush mode menu')
   $('#rushRoster').children[2].click();click('#rushStart')
   check(challenge&&human.frame===2&&!doubles&&rushCount()===2,'rush selected character, two defenders')
-  // Approach with real inputs, then sprint through the planted defender.
+  // The opening guard gives a new player room to run.
   Math.random=()=>.99
-  down('KeyD');advance(.63);up('KeyD')
-  check(human.x>220,'rush movement')
-  human.x=cpu.x-108;cpu.stance=true
-  challenge.nextSwipe=elapsed+1
-  tap('KeyD');tap('KeyD');down('KeyD');advance(.34);up('KeyD')
-  check(challenge.cleared===1&&challenge.score>=1,'sprint beats the rush defender')
-  advance(.25)
+  down('KeyD');advance(1.43);up('KeyD')
+  check(challenge.cleared===1&&challenge.score===1&&challenge.lives===3,'forgiving first defender')
+  advance(.3)
   check(challenge.phase==='run'&&challenge.waveCleared===1,'next defender arrives')
-  human.x=cpu.x-115;challenge.nextSwipe=elapsed+2;human.rest=0
+  human.x=cpu.x-115;cpu.nextSwipe=elapsed+2;human.rest=0
   tap('KeyD');tap('KeyD');tap('KeyA')
   check(challenge.chain.has('dash')&&challenge.chain.has('cross'),'rush records distinct combo moves')
   human.x=cpu.x+90;cpu.evaded=.6;advance(.02)
-  check(challenge.cleared===2&&challenge.bestChain>=2&&challenge.score>=3,'combo bonus on crossing')
-  advance(.7);check(challenge.phase==='finish'&&!challenge.active,'rim unlocked after wave')
-  human.x=human.target-90;Math.random=()=>.01
-  tap('Space');advance(.22);tap('KeyL');advance(1.2)
-  check(challenge.wavesDone===1&&challenge.buckets===1,'rush bucket bonus')
-  advance(1);check(challenge.wave===2&&rushCount()===3,'wave increases defender count')
-  // Exercise all later waves and the terminal score without waiting through a whole run.
-  for(let wave=2;wave<=rushWaves;wave++){
+  check(challenge.cleared===2&&challenge.bestChain>=2&&challenge.score===3,'combo bonus on crossing')
+  advance(.7);check(challenge.phase==='finish'&&!challenge.defenders.length,'rim unlocked after wave')
+  human.x=human.target;advance(.1)
+  check(challenge.wavesDone===0&&challenge.phase==='finish','running to the hoop cannot skip the shot')
+  human.x=780;tap('KeyL');advance(.89)
+  check(challenge.lives===2&&challenge.phase==='turnover'&&!challenge.wavesDone,'miss costs exactly one life')
+  advance(1.1)
+  check(challenge.rim&&challenge.lives===2&&owner===human&&challenge.waveCleared===2,'retry at open hoop')
+  Math.random=()=>.01
+  tap('Space');advance(.4);tap('KeyL');advance(2.2)
+  check(challenge.wave===2&&challenge.buckets===1&&challenge.bank===1&&challenge.lives===2,'three banks a future life')
+  const firstRush=challenge
+  // Exercise all handoffs, group sizes, shot retries and life resets.
+  for(let wave=2;wave<rushWaves;wave++){
     check(challenge.wave===wave,'rush wave '+wave)
-    for(let n=0;n<rushCount();n++){
-      human.x=cpu.x+85;cpu.evaded=.6;challenge.nextSwipe=elapsed+2
-      advance(.02)
-      for(let i=0;i<170&&challenge.phase==='chase';i++)advance(step)
+    const count=wave<=10?1:wave<=20?2:3
+    check(challenge.defenders.length===count&&rivals(human).length===count,'concurrent defense '+wave)
+    if(wave>=5)check(challenge.defenders.every(p=>p.stance||p.hands),'active defensive poses '+wave)
+    if(wave===11){
+      check(challenge.lives===5&&challenge.bank===0,'two banked threes applied to fresh set')
+      check(activeCourt()===1&&$('#venue span').textContent===venues[1].name,'second set takes place on the pier')
     }
-    check(challenge.phase==='finish'&&challenge.waveCleared===wave+1,'clear all defenders '+wave)
-    human.x=human.target;advance(.03);advance(1.1)
+    if(wave===21)check(challenge.lives===3&&challenge.bank===0,'unused lives reset')
+    for(let n=0;n<rushCount();n++){
+      const front=challenge.defenders.find(p=>!p.chasing)
+      for(const p of challenge.defenders){p.nextSwipe=elapsed+2;p.evaded=.6}
+      human.x=front.x+85;advance(.02)
+      for(let i=0;i<200&&challenge.defenders.includes(front);i++)advance(step)
+    }
+    check(challenge.rim&&challenge.waveCleared===rushCount()&&!challenge.defenders.length,'clear every guard '+wave)
+    human.x=human.target-([10,21,24].includes(wave)?510:90)
+    tap('Space');advance(.4);tap('KeyL');advance(2.12)
   }
-  check(mode==='end'&&challenge.wavesDone===10&&challenge.cleared===65&&$('#challengeSummary').textContent.includes('Personal best'),'ten wave finish and record')
-  click('#resume');check(challenge.wave===1&&challenge.score===0&&challenge.lives===3,'rush replay reset')
-  challenge.wave=7;human.x=cpu.x+90;cpu.steal=97;cpu.evaded=0;advance(.02)
-  check(challenge.phase==='chase'&&challenge.pursuit,'elite defender pursues after being beaten')
-  owner=cpu;advance(.02);check(challenge.lives===2&&challenge.phase==='turnover','backtap costs life')
+  check(challenge.final&&challenge.lives===7&&challenge.defenders.length===3&&challenge.rim,'five final lives plus threes')
+  check(activeCourt()===2&&$('#venue span').textContent===venues[2].name,'final uses the dome')
+  check(new Set(challenge.defenders.map(p=>p.frame)).size===3&&challenge.defenders.every(p=>p.elite&&!p.uses&&
+    rating(p).slice(2).every(v=>v===99)),'distinct 99 defense, speed and jump elites')
+  tap('KeyZ');check(!human.uses&&!human.launch&&!ball&&owner===human,'supers disabled')
+  human.x=cpu.x-110;advance(.5)
+  check(owner?.team===1&&owner.reach>0&&human.stunned>0&&challenge.lives===6,'live elite steal and hand follow-through')
+  const stolenReach=owner.reach
+  advance(.1);check(owner.reach<stolenReach&&challenge.lives===6,'swipe continues after steal')
+  advance(1)
+  human.x=human.target-145
+  Math.random=()=>.001
+  tap('Space');advance(.22);tap('KeyL');advance(.48)
+  check(ball?.blocked&&challenge.lives===5&&challenge.phase==='turnover','elite block costs one life')
+  advance(1.05)
+  Math.random=()=>.99
+  tap('KeyL');advance(2.2)
+  check(challenge.final&&challenge.wavesDone===24&&challenge.lives===4&&owner===human,'miss in final retries same defense')
+  Math.random=()=>.001
+  human.x=740
+  tap('Space');advance(.41);tap('KeyL');advance(2.8)
+  check(mode==='end'&&challenge.wavesDone===25&&challenge.buckets===25&&
+    challenge.cleared===rushCounts.slice(0,-1).reduce((n,v)=>n+v)&&$('#challengeSummary').textContent.includes('Personal best'),'final bucket wins the run')
+  click('#resume');check(challenge!==firstRush&&challenge.wave===1&&!challenge.score&&challenge.lives===3&&!challenge.bank,'rush replay reset')
+  check(activeCourt()===0&&$('#venue span').textContent===venues[0].name,'replay restores chosen venue')
+  challenge.wave=8;beginRushWave()
+  human.x=cpu.x+90;cpu.steal=97;cpu.evaded=0;advance(.02)
+  check(cpu.chasing&&cpu.pursuit,'elite defender pursues after being beaten')
+  advance(.56);check(challenge.lives===2&&challenge.phase==='turnover','backtap costs life')
   click('#pause');check(mode==='pause','rush pauses')
   click('#quit');check(!challenge&&doubles&&lineup.join()===savedLineup.join(),'rush restores normal team selection')
-  // Play a complete run through controls, without moving actors by hand.
-  startChallenge(2)
-  let rushSeed=73
-  Math.random=()=> (rushSeed=rushSeed*16807%2147483647)/2147483647
-  for(let i=0;i<150000&&mode==='play';i++){
-    const r=challenge,p=human,d=cpu.x-p.x
-    if(r.phase==='run'){
-      keys.add('KeyD')
-      if(!p.move&&d<215&&d>0)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
-      if(!p.move&&!p.rest&&d>0&&d<185&&grounded(p)){
-        endCombo()
-        if(r.cleared%2===0){
-          challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
-        }else{
-          keys.add('KeyW');challengeControl('KeyD');keys.delete('KeyW')
+  startChallenge(0);challenge.wave=25;beginRushWave()
+  check(challenge.lives===5,'five lives with no bonus in final')
+  challenge.lives=1;Math.random=()=>.99
+  tap('KeyL');advance(2.3)
+  check(mode==='end'&&!challenge.lives&&$('#break h2').textContent==='Run over','last miss ends the run')
+  mainMenu();Math.random=()=>.001
+  // Drive one wave of each formation using inputs and unmodified contact physics.
+  for(const wave of [1,11,21]){
+    startChallenge(2);challenge.wave=wave;beginRushWave()
+    for(let i=0;i<6000&&challenge.wave===wave&&mode==='play';i++){
+      const p=human,front=challenge.defenders.find(q=>!q.chasing)
+      if(challenge.phase==='run'){
+        keys.add('KeyD')
+        if(front&&!p.move&&p.rest&&!p.fake&&front.x-p.x<181){
+          keys.add('ShiftLeft');challengeControl('KeyS');keys.delete('KeyS');keys.delete('ShiftLeft')
+        }
+        if(front&&!p.move&&!p.rest&&front.x-p.x<122){
+          endCombo();challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
+        }
+      }else if(challenge.phase==='finish'){
+        if(distance(p)>120)keys.add('KeyD')
+        else{
+          keys.delete('KeyD')
+          if(grounded(p)){challengeControl('Space');keys.delete('Space')}
+          else if(p.v>-130)challengeControl('KeyL')
         }
       }
-    }else if(r.phase==='chase'){
-      keys.add('KeyD')
-      if(r.pursuit&&d>-158&&!p.move)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
-      if(r.pursuit&&d>-118&&!p.move&&!p.rest){
-        endCombo();challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
-      }
-    }else if(r.phase==='finish'){
-      keys.delete('ShiftLeft')
-      if(!r.shot&&owner===p&&distance(p)>135)keys.add('KeyD')
-      else keys.delete('KeyD')
-      if(!r.shot&&owner===p&&distance(p)<=135){
-        if(grounded(p)){challengeControl('Space');keys.delete('Space')}
-        else if(p.v>-130)challengeControl('KeyL')
-      }
+      tick(step)
     }
-    tick(step)
+    check(challenge.wave===wave+1&&challenge.buckets===1,'complete wave '+wave+' through movement and shots')
+    mainMenu()
   }
-  check(challenge.wavesDone===10&&challenge.cleared===65&&challenge.buckets===10&&challenge.score===85,'complete challenge through genuine movement and shots')
-  click('#quit')
   Math.random=oldRand
   fresh(true);advance(1.3);tap('Space');advance(.39);tap('KeyL');advance(.085)
   document.title=total+' checks'

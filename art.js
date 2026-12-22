@@ -3,6 +3,11 @@ const canvas=document.querySelector('#stage > canvas')
 const display=canvas.getContext('2d',{alpha:false})
 let c=display
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
+// The guide draws the very same poses with a separate clock and possession.
+const courtView={
+  get owner(){return owner},get ball(){return ball},
+  get elapsed(){return elapsed},get tip(){return tip},get doubles(){return doubles}
+}
 const ink='#100e24',white='#fff9eb'
 const venues=[
   {name:'Rooftop Arena',file:'assets/stands.webp',accent:'#ffae39',key:'#b73939a6',floor:['#ffc46e','#fda446','#e97838','#a43e42']},
@@ -187,7 +192,7 @@ function hoopArt(){
 }
 // The rear cords are behind the ball. The front cords and front lip
 // pass over it and stretch around the ball as it drops through.
-function net(side,front){
+function net(side,front,{ball}=courtView){
   const scoring=ball?.swish&&ball.p.side===-side
   const time=scoring?ball.age:0
   const wave=scoring?Math.exp(-4*time)*Math.sin(time*17):0
@@ -212,15 +217,15 @@ function net(side,front){
     c.lineWidth=w;c.strokeStyle=color;c.stroke()
   }
 }
-function rimFront(side){
+function rimFront(side,view=courtView){
   c.save()
   c.translate(side===1?hoop:width-hoop,rim)
   c.scale(side,1)
-  net(side,true)
+  net(side,true,view)
   c.restore()
 }
 const pulse=x=>Math.sin(Math.PI*clamp(x,0,1))
-function fadeTrail(p,x,y){
+function fadeTrail(p,x,y,elapsed){
   const dir=p.move?.dir??p.side
   for(let i=0;i<6;i++){
     const len=85+35*Math.cos(i+elapsed*30),sy=y-25-i*23
@@ -287,7 +292,7 @@ function laneY(p){
 
 // Build a pose around contact points. The same ball center drives the
 // dribbling wrist and the renderer, including the low crossover bounce.
-function pose(p){
+function pose(p,{owner,elapsed}=courtView){
   const {move}=p
   const fraction=move?move.t/move.duration:0
   const effort=pulse(fraction)
@@ -376,10 +381,10 @@ function jersey(p,lean){
   word(p.number,3*p.dir,-70,23,white,2)
   c.restore()
 }
-function player(p,a){
+function player(p,a,{owner,elapsed,tip}=courtView){
   const {x,dir,skin,color}=p,y=p.y+laneY(p)
   const {flight,lean,hip,bx,by,run,stride,spin,cross,follow,slam,stretch,fade,cover}=a
-  if(p.move||p.slam?.special||p.launch)fadeTrail(p,x,y)
+  if(p.move||p.slam?.special||p.launch)fadeTrail(p,x,y,elapsed)
   c.save();c.translate(x,y);c.scale(dir,1)
   legs(p,a)
   c.translate(0,hip)
@@ -413,7 +418,7 @@ function player(p,a){
   const turn=Math.cos(spin*Math.PI*2)
   c.save()
   c.scale(turn<0?-1:1,1)
-  const swipe=p.reach&&!block
+  const swipe=p.reach&&grounded(p)
   if(!swipe)glove(p,handX,handY,mix(.38,-1.17,Math.max(hands,wave,follow,cover*.72,stretch*(owner===p))),hands>.3||wave||follow||cover>.5)
   jersey(p,lean)
   c.save()
@@ -433,21 +438,29 @@ function player(p,a){
   const wristY=mix(-52-10*wind-12*p.plant-28*passOut,-124,p.raised)-lift*20
   glove(p,mix(wristX,-51,cover),mix(wristY,by-hip-21,cover),
     mix(mix(2.55,4.32,p.raised),1.84,cover),p.raised>.3)
-  if(swipe){
-    const t=swipeTime-p.reach
-    const blend=Math.min(1,t/.048,p.reach/.115)
-    const [sx,sy]=swipePoint(t)
-    c.save();c.scale(p.swipeDir*p.dir,1)
-    swipeArc(p,t)
-    glove(p,mix(handX*p.swipeDir*p.dir,sx,blend),mix(handY,sy,blend),
-      mix(.3,-.75+clamp(t/.22,0,1)*2,blend),blend>.32)
-    c.restore()
-  }
   c.restore()
   c.restore()
 }
 
-function powerEffects(p){
+// Draw the reaching hand once, above both jerseys. A close defender's swipe
+// stays visible even when the handler is in the foreground or turns away.
+function drawSwipe(p,a){
+  if(!p.reach||!grounded(p))return
+  const t=swipeTime-p.reach
+  const blend=Math.min(1,t/.048,p.reach/.115)
+  const [sx,sy]=swipePoint(t)
+  c.save()
+  c.translate(p.x,p.y+laneY(p)+a.hip)
+  c.scale(p.swipeDir,1)
+  swipeArc(p,t)
+  const restX=mix(47+14*p.plant,63,p.raised)*p.swipeDir*p.dir
+  const restY=mix(-55-10*p.plant,-128,p.raised)
+  glove(p,mix(restX,sx,blend),mix(restY,sy,blend),
+    mix(.3,-.75+clamp(t/.22,0,1)*2,blend),blend>.32)
+  c.restore()
+}
+
+function powerEffects(p,{elapsed}=courtView){
   c.save()
   const x=p.x,y=p.y+laneY(p)
   if(p.shield){
@@ -514,7 +527,7 @@ function powerEffects(p){
   }
   c.restore()
 }
-function basketball(a){
+function basketball(a,{owner,ball,elapsed,doubles}=courtView){
   const p=owner
   let x=ball?.x,y=ball?.y
   if(p){
@@ -699,6 +712,7 @@ function draw(){
     if(p===owner)holder=a
     player(p,a)
   }
+  for(const p of order)if(p.reach)drawSwipe(p,pose(p))
   for(const a of particles)rect(a.x,a.y,6,9,a.c)
   hud()
   const labels=[]

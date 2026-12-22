@@ -490,27 +490,28 @@ info.addEventListener('click',e=>{
   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog()
 })
 function table(head,rows,cls=''){
-  if(cls==='rules')rows=rows.map(row=>row.map(keyText))
   const th=head.map(v=>'<th>'+v+'</th>').join('')
   const tr=rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
   return '<table class="'+cls+'"><thead><tr>'+th+'</tr></thead><tbody>'+tr+'</tbody></table>'
 }
+const activeCourt=()=>challenge?.court??venue
 function courtChoices(){
   return '<div class="courts" role="group" aria-label="Court">'+
-    venues.map((v,i)=>'<button data-venue="'+i+'" aria-pressed="'+(venue===i)+'" style="--tint:'+v.accent+'">'+
+    venues.map((v,i)=>'<button data-venue="'+i+'" aria-pressed="'+(activeCourt()===i)+'" style="--tint:'+v.accent+'">'+
       '<i class="thumbnail" style="--thumbnail:'+courtPreview(i)+'"></i><span>'+v.name+'</span></button>').join('')+'</div>'
 }
 function setCourt(index){
-  venue=index
+  if(challenge)challenge.court=index
+  else venue=index
   const v=venues[index]
   const picture=requestCourt(index)
   if(!hasArt(picture))picture.addEventListener('load',()=>{
-    if(venue===index&&(mode==='pause'||mode==='end'))draw()
+    if(activeCourt()===index&&(mode==='pause'||mode==='end'))draw()
   },{once:true})
   $('#venue span').textContent=v.name
   applyScene(index)
   const side=localTeam?'left':'right'
-  canvas.setAttribute('aria-label',v.name+' basketball court. Attack '+side+' first, then switch baskets.')
+  canvas.setAttribute('aria-label',v.name+(challenge?' · Dribble Rush. Attack right.':' basketball court. Attack '+side+' first, then switch baskets.'))
 }
 function bindCourts(close=false){
   for(const choice of info.querySelectorAll('[data-venue]'))choice.onclick=()=>{
@@ -714,32 +715,8 @@ function showStats(collection){
   for(const item of tabs)item.onclick=()=>selectTab(item)
   selectTab(tabs[Number(collection)])
 }
-$('#guide').onclick=()=>dialog('How to play',table([],[
-  ['A / D','Move. Double-tap either direction to sprint through a defender.'],
-  ['Space','Jump at tip-off. Land with the ball to shoot. Tap again after landing for a quick second jump, then recover. Higher Jump ratings shorten the first wait.'],
-  ['L · Attack','Shoot near the peak. Tap L during or after a pass to tell your teammate to shoot.'],
-  ['K · Attack','Pass or call for a return pass in 2v2. Use W + K to lob over traffic. Near the rim, tap L during the lob for an alley-oop.'],
-  ['E · Screen','Call your teammate to screen your defender. Drive past the pick or pass to the roller. Hold Shift off the ball to set a screen yourself.'],
-  ['K · Defense','Hold for hands up. Space + K contests a shot in the air. Cover a receiver tightly to intercept.'],
-  ['L · Defense','Strip a dribbler to stun them for half a second. Swipe near a receiver to intercept. Jump and tap L to block.'],
-  ['Shift · Attack','Shield the dribble at half speed. Double-tap a direction to burst out. Strong defenders can still strip you.'],
-  ['Shift · Defense','Stop drives. During a rebound, hold Shift and move into a grounded opponent with A or D to push them away.'],
-  ['S / Shift + S','Pump fake with S. Sell a hesitation with Shift + S to draw more defenders into the air, then drive.'],
-  ['Z','Spend 10 charge for a super. Use the ball handler on offense or an eligible defender. Two per team each game.'],
-  ['Tab','Enable Switch teammate in Settings → Controls. In 2v2, switch after the tip. Tap again to switch back.'],
-  ['Esc','Pause or resume. In practice, press R to reset the play.']
-],'rules')+'<p><strong>Charge</strong> &nbsp; +1 for a two, +2 for a dunk or three, +3 for a three after a move. Add 1 for an assist, steal, steal leading to a basket, block or defensive rebound.</p>')
-$('#moves').onclick=()=>dialog('Skill moves',table([],[
-  ['D D  or  A A','Sprint. Double-tap to burst past a set defender.'],
-  ['D D A','Crossover. Sprint right, then snap back left with a low dribble.'],
-  ['D D A S D','Step-through. Cross back, sell the fake with S, then push right through the opening.'],
-  ['Shift + S','Hesitation. Rise briefly with the ball, then drive past a defender who jumps. S alone is a pump fake.'],
-  ['W + D  or  W + A','Spin. Hold W and tap the direction you want to exit.'],
-  ['Space + '+(localTeam?'D':'A')+', then L','Fadeaway. Jump away from the hoop and shoot at the peak. Use '+(localTeam?'A':'D')+' after halftime.'],
-  ['Shift + D or A','Protect the ball as you move, then double-tap to sprint. Moves also work without Shift.'],
-  ['W + K','Lob or call for a lob. When your teammate is near the rim, press L during the lob to finish an alley-oop.']
-],'rules')+keyText('<p>Chain taps less than 0.38 seconds apart while dribbling. Swap A and D to mirror a crossover or step-through. Try them on the practice court.</p>'))
-
+$('#guide').onclick=()=>openShowcase('controls')
+$('#moves').onclick=()=>openShowcase('skills')
 window.addEventListener('keydown',e=>{
   if(info.open&&bindingEdit){captureKey(e);return}
   if(info.open||e.ctrlKey||e.metaKey||e.altKey)return
