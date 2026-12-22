@@ -118,7 +118,8 @@ function init(){
   roundLevel=round?cupLevels[cup.index]:practice?0:quickLevel
   players=ids.slice(0,doubles?4:2).map((id,i)=>({
     ...roster[id],slot:i,team:i%2,score:0,uses:superLimit,charge:0,gain:null,
-    points:0,assists:0,steals:0,blocks:0,rebounds:0,threes:0,dunks:0
+    points:0,assists:0,steals:0,blocks:0,rebounds:0,threes:0,dunks:0,
+    fieldGoals:0,fieldGoalAttempts:0,threeAttempts:0
   }))
   ;[human,cpu]=players
   half=1;interval=0;secondBall=0;suddenDeath=false
@@ -428,10 +429,12 @@ function shoot(p,special=false,oop=false){
   p.shotZone=special||d>930?null:d>=arc?'arc':(d<260||oop?'paint':'mid')
   p.covering=false
   const forceDunk=special==='Meteor'||special==='Thunder'||special==='Solar'&&!doubles
+  p.fieldGoalAttempts++
   if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade)){
     p.slam={x:p.x,y:p.y,t:0,duration:special?.68:.39,special,oop,tried:new Set(),pressure:paintPressure(p)}
     return
   }
+  if(points===3)p.threeAttempts++
   const roll=special?0:Math.random()
   const odds=accuracy(p)
   const made=special||roll<odds
@@ -591,6 +594,7 @@ function contest(p,a){
 function score(p,n,dunk=false,fade=false,oop=false,powered=false,created=false){
   rememberShot(p,true)
   captain(p).score+=n;p.points+=n
+  p.fieldGoals++
   if(n===3)p.threes++
   if(dunk)p.dunks++
   const assisted=!!p.from&&p.hold<=3

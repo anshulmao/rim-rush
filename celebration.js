@@ -1,6 +1,6 @@
 'use strict'
 
-// Each win gives a match or cup medal, plus the two strongest team highlights.
+// Match highlights are shared by result badges and the medal ceremony.
 const medalTypes={
   win:['Winner','star','#ffcb42'],
   cup:['Champion','trophy','#ffda60'],
@@ -26,12 +26,9 @@ try{
   }
 }catch{}
 
-function awardMedals(champion){
-  if(lastWinners===players)return
-  lastWinners=players
+function matchHighlights(){
   const squad=players.filter(p=>p.team===localTeam)
   const leader=squad.reduce((a,b)=>a.points>=b.points?a:b)
-  const margin=players[localTeam].score-players[1-localTeam].score
   const highlights=[]
   for(const [key,[,,,unit,weight]] of Object.entries(medalTypes)){
     if(!unit)continue
@@ -40,7 +37,22 @@ function awardMedals(champion){
   }
   if(leader.points)highlights.push({key:'scorer',detail:leader.name+' · '+leader.points+' pts',value:leader.points*.45})
   highlights.sort((a,b)=>b.value-a.value)
-  prizes=[champion?{key:'cup',detail:'4 straight wins'}:{key:'win',detail:'Won by '+margin},...highlights.slice(0,2)]
+  return highlights
+}
+function renderMatchHighlights(){
+  const highlights=matchHighlights().slice(0,3)
+  $('#roundBadges').hidden=!highlights.length
+  $('#roundBadges').innerHTML=highlights.map(({key,detail})=>{
+    const [name,symbol,color]=medalTypes[key]
+    return '<span class="statBadge" style="--enamel:'+color+'">'+icon(symbol)+
+      '<span><strong>'+name+'</strong><small>'+detail+'</small></span></span>'
+  }).join('')
+}
+function awardMedals(champion){
+  if(lastWinners===players)return
+  lastWinners=players
+  const margin=players[localTeam].score-players[1-localTeam].score
+  prizes=[champion?{key:'cup',detail:'4 straight wins'}:{key:'win',detail:'Won by '+margin},...matchHighlights().slice(0,2)]
   for(const {key} of prizes)medalCounts[key]=(medalCounts[key]||0)+1
   try{localStorage.setItem(medalStore,JSON.stringify(medalCounts))}catch{}
 }
@@ -55,7 +67,7 @@ function medalCase(){
   const types=Object.keys(medalTypes)
   return '<h3>Medal case · '+types.filter(key=>medalCounts[key]).length+' / '+types.length+'</h3>'+
     '<div class="collection">'+types.map(key=>medalBadge(key,medalGoals[key],true)).join('')+
-    '</div><p>Win a match for gold and up to two medals for your team’s best plays. This browser keeps your collection.</p>'
+    '</div><p>Win a standalone match or the Rooftop Cup to collect gold and up to two performance medals. This browser keeps your collection.</p>'
 }
 
 let victoryStart=0,lastCelebration=0,confetti=[]
@@ -70,7 +82,6 @@ function victoryChime(){
 function startVictory(champion){
   awardMedals(champion)
   $('#honors').innerHTML=prizes.map(m=>medalBadge(m.key,m.detail)).join('')
-  $('#rivalLabel').textContent=online?'Friend':'CPU'
   $('#ceremony').classList.toggle('solo',!doubles)
   $('#break').classList.toggle('champion',!!champion)
   victoryStart=performance.now()
@@ -86,13 +97,15 @@ function startVictory(champion){
       color:['#ffe251','#fe8542','#63e8ff','#ff6389','#fcf9ba','#ad8fff'][i%6]
     }
   })
-  paintVictory(0)
+  paintVictory(reduceMotion?3:0)
 }
 // Painted in a separate layer so game actors and their final poses are never mutated.
-function winnerPose(player,x,y,dir,scale,t){
+function winnerPose(player,x,y,dir,scale,t,medalTime){
   const p={...player,dir,plant:.34,stride:0}
-  const wave=Math.sin(t*6)*.5+.5
-  const hop=Math.max(0,Math.sin(t*5.5))**2
+  const award=clamp((t-medalTime)/.55,0,1)
+  const cheer=reduceMotion?1:clamp((t-2.05)/.35,0,1)
+  const wave=cheer*(Math.sin(t*6)*.5+.5)
+  const hop=cheer*Math.max(0,Math.sin(t*5.5))**2
   c.save()
   c.translate(x,y)
   c.scale(dir*scale,scale)
@@ -101,18 +114,29 @@ function winnerPose(player,x,y,dir,scale,t){
   legs(p,{run:0,stride:0,flight:0,hip:0,stepThru:0,slam:0})
   glove(p,46,-60-12*wave,-.49,false)
   jersey(p,0)
-  path(ink,10,-21,-89,0,-64,20,-89)
-  path('#e43048',7,-21,-89,0,-64,20,-89)
-  path('#fff2a8',2,-21,-89,0,-64,20,-89)
-  oval(0,-60,12,12,'#ef8a00',ink,2.8)
-  oval(0,-62,9,9,'#ffce26','#fff8c5',2.5)
-  path('#ad4400',0,0,-69,2,-64,8,-64,4,-60,5,-55,0,-58,-5,-55,-4,-60,-8,-64,-2,-64)
+  if(award>0){
+    c.save()
+    c.globalAlpha=clamp(award*4,0,1)
+    c.translate(0,-80*(1-award)**2)
+    path(ink,10,-21,-89,0,-64,20,-89)
+    path('#e43048',7,-21,-89,0,-64,20,-89)
+    path('#fff2a8',2,-21,-89,0,-64,20,-89)
+    oval(0,-60,12,12,'#ef8a00',ink,2.8)
+    oval(0,-62,9,9,'#ffce26','#fff8c5',2.5)
+    path('#ad4400',0,0,-69,2,-64,8,-64,4,-60,5,-55,0,-58,-5,-55,-4,-60,-8,-64,-2,-64)
+    if(award>.8&&award<1){
+      const glint=Math.sin((award-.8)*Math.PI/.2)*10
+      path('#fffbe4',2,0,-64-glint,0,-64+glint)
+      path('#fffbe4',2,-glint,-64,glint,-64)
+    }
+    c.restore()
+  }
   c.save()
   c.translate(0,-135+2*wave)
   c.rotate(-.075+.13*wave)
   head(p,0,0,p.style==='bolt'?117:121)
   c.restore()
-  glove(p,-64+4*wave,-105-33*wave,-2.07+.43*wave,false)
+  glove(p,-46-18*cheer+4*wave,-63-42*cheer-33*wave,-2.07+.43*wave,false)
   c.restore()
 }
 
@@ -171,8 +195,8 @@ function drawPodium(t){
     plinth(30,360,doubles?183:256,squad[0].name)
     if(doubles)plinth(327,360,183,squad[1].name)
     plinth(center-(doubles?70:90),266,doubles?140:180,'',true)
-    winnerPose(squad[0],doubles?118:151,357,1,doubles?1.23:1.5,t)
-    if(doubles)winnerPose(squad[1],422,357,-1,1.23,reduceMotion?0:t+.36)
+    winnerPose(squad[0],doubles?118:151,357,1,doubles?1.23:1.5,t,.35)
+    if(doubles)winnerPose(squad[1],422,357,-1,1.23,t,.95)
   }finally{
     c.restore()
     c=display
@@ -182,6 +206,8 @@ function paintVictory(t){
   drawPodium(t)
   const ctx=$('#confetti').getContext('2d')
   ctx.clearRect(0,0,width,canvas.height)
+  if(t<1.8)return
+  t-=1.8
   for(const p of confetti){
     const a=t*5+p.wobble
     const x=p.x+p.vx*t+Math.sin(a*.73)*25
@@ -199,8 +225,8 @@ function animateVictory(now){
   if(reduceMotion||!confetti.length||now-lastCelebration<33)return
   lastCelebration=now
   const t=(now-victoryStart)/1000
-  if(t>=6){
+  if(t>=7.8){
     confetti=[]
-    paintVictory(0)
+    paintVictory(3)
   }else paintVictory(t)
 }

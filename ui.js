@@ -27,9 +27,21 @@ function show(state){
     $('#break h2').textContent=end?title:'Paused'
     $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
     $('#result').textContent=players[localTeam].score+'  –  '+players[1-localTeam].score
-    $('#break').classList.toggle('victory',end&&won)
-    $('#ceremony').hidden=$('#honors').hidden=!(end&&won)
-    if(end&&won)startVictory(champion)
+    $('#rivalLabel').textContent=online?'Friend':'CPU'
+    $('#break').style.setProperty('--local-team',colors[localTeam])
+    $('#break').style.setProperty('--rival-team',colors[1-localTeam])
+    const ceremony=end&&won&&(!cup||champion)
+    $('#break').classList.toggle('finished',end)
+    $('#break').classList.toggle('victory',ceremony)
+    $('#break').classList.toggle('champion',!!champion)
+    $('#ceremony').hidden=$('#honors').hidden=!ceremony
+    $('#roundBadges').hidden=!end||ceremony
+    $('#matchBox').hidden=!end
+    if(end){
+      $('#matchBox').innerHTML=matchBoxScore()
+      if(ceremony)startVictory(champion)
+      else renderMatchHighlights()
+    }
     $('#editTeams').hidden=!!cup||online
     $('#outcome').hidden=!cup||!end
     if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:'Wins · '+cup.index+' / 4'
@@ -72,7 +84,8 @@ function finishMatch(){
   if(cup)cup.rounds[cup.index].result=human.score+'–'+cpu.score
   show('end')
   if(online)syncPhase()
-  if(localWon())victoryChime()
+  if(localWon()&&!$('#ceremony').hidden)victoryChime()
+  else if(localWon())beep(530,.3,880,.05)
   else beep(190,.6,80)
 }
 function mainMenu(){
@@ -651,13 +664,25 @@ $('#settings').onclick=()=>{
 }
 $('#stats').onclick=()=>showStats(false)
 $('#honors').onclick=()=>showStats(true)
+function matchBoxScore(){
+  const order=[localTeam,1-localTeam].flatMap(team=>players.filter(p=>p.team===team))
+  const rows=order.map(p=>{
+    const ally=p.team===localTeam
+    const side=ally?'Your team':online?'Friend team':'CPU team'
+    const name='<span class="boxPlayer" style="--team:'+colors[p.team]+'" title="'+side+'">'+p.name+'</span>'
+    return [name,p.points,p.rebounds,p.assists,p.steals,p.blocks,
+      p.threes+'/'+p.threeAttempts,p.fieldGoals+'/'+p.fieldGoalAttempts]
+  })
+  return table(['Player','<abbr title="Points">PTS</abbr>','<abbr title="Rebounds">REB</abbr>',
+    '<abbr title="Assists">AST</abbr>','<abbr title="Steals">STL</abbr>','<abbr title="Blocks">BLK</abbr>',
+    '<abbr title="Three-pointers made/attempted">3PT</abbr>','<abbr title="Field goals made/attempted">FG</abbr>'],rows,'boxScore')
+}
 function showStats(collection){
   const ratings=table(['Player',...metricNames,'Super'],roster.map(p=>[
     '<strong style="color:'+p.color+'">'+p.name+'</strong>',...rating(p),powers[p.power].name
   ]))
   const live=['play','pause','end'].includes(mode)
-  const box=live?table(['Player','Points','Threes','Dunks','Assists','Steals','Blocks','Rebounds'],players.map(
-    p=>[p.name,p.points,p.threes,p.dunks,p.assists,p.steals,p.blocks,p.rebounds]))+'<h3>Ratings</h3>':''
+  const box=live?matchBoxScore()+'<h3>Ratings</h3>':''
   dialog('Player stats','<div id="statsViews" class="settingsTabs" role="group" aria-label="Stats section">'+
     '<button aria-controls="numbers">'+icon('ball')+'Players</button>'+
     '<button aria-controls="medalCase">'+icon('trophy')+'Medal case</button></div>'+
@@ -769,7 +794,7 @@ function loop(now){
     draw()
   }else{
     lag=0
-    if(mode==='end'&&localWon())animateVictory(now)
+    if(mode==='end'&&!$('#ceremony').hidden)animateVictory(now)
   }
   last=now
   requestAnimationFrame(loop)

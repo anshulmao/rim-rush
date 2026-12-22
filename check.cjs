@@ -9,8 +9,9 @@ const layouts={
   home:'',
   cup:'$("#tournament").click();$("#tipOff").click()',
   squad:'$("#tournament").click()',
-  victory:'begin();human.score=17;cpu.score=12;human.points=11;mate(human).points=6;human.threes=3;mate(human).dunks=2;finishMatch()',
-  victorySmall:'begin();human.score=3;cpu.score=0;mate(human).points=3;mate(human).threes=1;finishMatch()',
+  victory:'begin();human.score=17;cpu.score=12;Object.assign(human,{points:11,threes:3,threeAttempts:4,fieldGoals:4,fieldGoalAttempts:6});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:5});Object.assign(cpu,{points:8,threes:2,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:8});Object.assign(mate(cpu),{points:4,rebounds:4,fieldGoals:2,fieldGoalAttempts:6});finishMatch()',
+  roundWin:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:15,points:9,threes:3,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:7,assists:3});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:4});cpu.score=10;finishMatch()',
+  victorySmall:'begin();human.score=3;cpu.score=0;Object.assign(mate(human),{points:3,threes:1,threeAttempts:2,fieldGoals:1,fieldGoalAttempts:2});finishMatch()',
   soloWin:'setSize(false);lineup=[9,2,3,4];begin();human.score=12;cpu.score=10;human.points=12;human.dunks=3;human.blocks=1;finishMatch()',
   medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#stats").click();$("[aria-controls=medalCase]").click()',
   loss:'begin();human.score=3;cpu.score=6;finishMatch()',
@@ -88,11 +89,13 @@ onload=()=>{
   try{
     ${scenario}
     if(mode==='play')draw()
-    if(mode==='end'&&localWon()){
+    if(mode==='end'){
       // Capture one settled frame rather than the first beat of the entrance.
       for(const animation of document.getAnimations())if(isFinite(animation.effect.getComputedTiming().endTime))animation.finish()
-      paintVictory(.72)
-      lastCelebration=Infinity
+      if(!$('#ceremony').hidden){
+        paintVictory(2.52)
+        lastCelebration=Infinity
+      }
     }
     if('${modeName}'==='test'){
       const t=elapsed
@@ -192,11 +195,13 @@ function tests(){
   check(accuracy(human)>low&&low>0,'timing')
   tap('KeyL');check(ball?.points===3,'L three');advance(1.1)
   check(human.score===3&&human.points===3,'three')
+  check(human.fieldGoals===1&&human.fieldGoalAttempts===1&&human.threeAttempts===1,'three shooting totals')
   fresh();human.x=1050;cpu.x=300;tap('ArrowUp');advance(2*human.jump/gravity-.035)
   check(owner===human&&!grounded(human),'still in air');advance(.05);check(ball?.points===2&&grounded(human),'landing release')
   advance(.9);check(human.score===2,'two')
   fresh();human.x=1250;cpu.x=420;tap('Space');advance(.1);tap('KeyX');advance(.43)
   check(human.score===2,'dunk')
+  check(human.fieldGoals===1&&human.fieldGoalAttempts===1&&human.threeAttempts===0,'dunk is one field goal')
   fresh();cpu.x=580;receive(cpu);cpu.hold=.4;tap('KeyL')
   check(owner===cpu&&human.reach>0,'steal windup')
   advance(.09)
@@ -212,14 +217,17 @@ function tests(){
   check(!human.stunned&&human.x>stuck,'movement resumes')
   fresh();cpu.x=576;receive(cpu);shoot(cpu);tap('Space');tap('KeyL');advance(.05)
   check(banner.label==='BLOCK!','block')
+  check(cpu.fieldGoalAttempts===1&&!cpu.fieldGoals,'blocked shot is an attempt')
   fresh();cpu.x=237;human.x=184;receive(cpu);cpu.y=544;shoot(cpu)
   tap('Space');tap('KeyL');advance(.12)
   check(!cpu.slam&&banner.label==='DENIED!','dunk block')
+  check(cpu.fieldGoalAttempts===1&&!cpu.fieldGoals,'blocked dunk is an attempt')
   fresh();tap('Space');down('KeyA');advance(.38);tap('KeyL');up('KeyA')
   check(ball.fade,'lean back');advance(1.15)
   check(human.score===3&&banner.label.includes('FADEAWAY'),'fadeaway call')
   fresh();Math.random=()=>.999;tap('KeyL');advance(2.1)
   check(human.score===0&&owner,'rebound')
+  check(human.fieldGoalAttempts===1&&!human.fieldGoals,'miss is an attempt')
   fresh(true,true);tap('KeyK');check(ball.to===mate(human)&&!ball.lob,'K pass')
   advance(.33);check(owner===mate(human),'catch')
   down('KeyW');tap('KeyK');up('KeyW')
@@ -259,6 +267,7 @@ function tests(){
   check(mate(human).slam?.oop,'lob caught above the floor')
   advance(.41)
   check(human.score===2&&human.assists===1&&banner.label.includes('ALLEY-OOP'),'alley-oop finish')
+  check(!human.fieldGoalAttempts&&mate(human).fieldGoalAttempts===1&&mate(human).fieldGoals===1,'alley-oop counts only for finisher')
   fresh();human.x=700;cpu.x=823;receive(cpu)
   down('KeyK');down('ShiftLeft');advance(.12)
   const pressure=accuracy(cpu)
@@ -563,10 +572,16 @@ function tests(){
       check(half===2&&human.side===-1,'cup halftime')
 
       // Force just the end score so progression is reproducible for every draw.
+      const medalsBefore=JSON.stringify(medalCounts)
       setup(0);clock=.02;human.score=cpu.score+2
       advance(.2)
       check(mode==='end'&&cup.rounds[j].result,'round result')
-      if(j!==3){click('#resume');check(mode==='draw'&&cup.index===j+1,'advance cup')}
+      check(!$('#matchBox').hidden&&$('#matchBox tbody').rows.length===players.length,'round box score')
+      if(j!==3){
+        check($('#ceremony').hidden&&$('#honors').hidden&&JSON.stringify(medalCounts)===medalsBefore,'interim round earns no medals')
+        if(matchHighlights().length)check(!$('#roundBadges').hidden&&$('#roundBadges .statBadge'),'interim round highlights')
+        click('#resume');check(mode==='draw'&&cup.index===j+1,'advance cup')
+      }
     }
     check($('#medal').getBoundingClientRect().height>0&&$('#break h2').textContent==='Champions!','win cup')
     check(prizes[0].key==='cup'&&$('#break').classList.contains('champion'),'championship medal on final round')
@@ -725,11 +740,19 @@ function tests(){
   // Award only real highlights, once per completed win, across rematches.
   fresh(true)
   const winsBefore=medalCounts.win||0
+  // Track one missed three, a made three, and a made dunk without counting a pass.
+  human.x=human.target-human.side*(arc+75)
+  shoot(human);check(human.fieldGoalAttempts===1&&human.threeAttempts===1,'three attempt at release')
+  rimOut(human);check(human.fieldGoals===0,'miss does not count a make')
+  setup(0);human.x=human.target-human.side*(arc+5);shoot(human)
   score(human,3);setup(0);receive(mate(human),human);score(mate(human),2,true)
+  mate(human).fieldGoalAttempts=1
+  check(human.fieldGoals===1&&human.fieldGoalAttempts===2&&human.threes===1&&human.threeAttempts===2,'made and attempted shot totals')
   check(mate(human).dunks===1&&human.threes===1&&human.assists===1,'count the finish and the assist')
   finishMatch()
   check($('#break').classList.contains('victory')&&$('#break h2').textContent==='You win!'&&$('#rivalLabel').textContent==='CPU','quick match win screen')
   check(!$('#ceremony').hidden&&$('#honors').children.length===3&&confetti.length>0,'trophy, confetti and three medals')
+  check($('#matchBox tbody').rows[0].cells[6].textContent==='1/2'&&$('#matchBox tbody').rows[0].cells[7].textContent==='1/2','final box score displays shooting splits')
   check(prizes.map(p=>p.key).join()==='win,threes,dunks'&&prizes[1].detail==='1 three','team highlights ranked by actual performance')
   check(medalCounts.win===winsBefore+1&&JSON.parse(localStorage.getItem(medalStore)).win===winsBefore+1,'match medals persist')
   const finalState=players.map(p=>[p.x,p.y,p.v,p.dir,p.score,p.points]).join()
@@ -746,6 +769,7 @@ function tests(){
   show('pause');check($('#ceremony').hidden&&$('#honors').hidden&&$('#break h2').textContent==='Paused','pause hides rewards')
   fresh();score(cpu,2);finishMatch()
   check(!$('#break').classList.contains('victory')&&$('#ceremony').hidden&&medalCounts.win===winsBefore+1,'loss earns no win')
+  check(!$('#matchBox').hidden&&$('#matchBox tbody').rows.length===2,'loss shows box score')
   fresh();finishMatch()
   check($('#ceremony').hidden&&$('#break h2').textContent==='Draw'&&medalCounts.win===winsBefore+1,'draw earns no win')
   fresh();score(human,2);finishMatch()

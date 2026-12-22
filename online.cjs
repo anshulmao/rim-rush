@@ -165,9 +165,11 @@ async function play(size){
   if(two)await both('offense[0]==="cut"&&defense[1]==="full"')
   if(full){
     await Promise.all([host,friend].map(b=>until(b,'mode==="end"',48000)))
-    const result='[human.score,cpu.score,...players.flatMap(p=>[p.points,p.blocks,p.steals,p.rebounds,p.assists,p.threes,p.dunks])]'
+    const result='[human.score,cpu.score,...players.flatMap(p=>[p.points,p.blocks,p.steals,p.rebounds,p.assists,p.threes,p.dunks,p.fieldGoals,p.fieldGoalAttempts,p.threeAttempts])]'
     const stats=await host.evaluate(result)
     assert.deepEqual(stats,await friend.evaluate(result),'identical box score')
+    assert.equal(await host.evaluate('players.every(p=>p.fieldGoals<=p.fieldGoalAttempts&&p.threes<=p.threeAttempts&&p.points===2*p.fieldGoals+p.threes)'),true,'shooting totals match points')
+    for(const b of [host,friend])assert.equal(await b.evaluate('!$("#matchBox").hidden&&$("#matchBox tbody").rows.length===players.length'),true,'final player stats visible')
     assert.ok(stats[0]+stats[1]>0)
     const counts=await Promise.all([host,friend].map(b=>b.evaluate('clearInterval(window.drill);window.taps')))
     assert.ok(counts.every(n=>n>4))

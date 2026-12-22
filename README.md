@@ -28,7 +28,7 @@ After a basket, the other team starts directly under its own hoop. Bring the bal
 
 ## Winning and medals
 
-A win brings your lineup to the podium with a trophy and confetti. Click the medals or open **Player stats → Medal case** to see nine collectible awards. Each match win earns Winner, with Champion taking its place after the fourth straight cup win. Up to two more medals recognize your strongest team highlights from points, threes, dunks, assists, blocks, steals and rebounds. Each game counts once. Reduced motion keeps the podium still.
+A standalone match win or Rooftop Cup championship brings your lineup to the podium for an animated medal and trophy presentation. Earlier cup rounds show match highlights as stat badges. Click the medals or open **Player stats → Medal case** to see nine collectible awards. Up to two performance medals recognize your team's best plays alongside Winner or Champion. Each eligible win counts once. After every match, both teams' player box scores show points, rebounds, assists, steals, blocks, three-pointers made/attempted and field goals made/attempted. Reduced motion keeps the podium still.
 
 ## Tactics
 

@@ -298,6 +298,36 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 /* Victory ceremony */
 .resultActions{display:flex;flex-direction:column;gap:1.05cqw}
 .scoreLine>span{display:none}
+#break.finished:not(.victory) .pausePanel{
+  width:66cqw;padding:1.3cqw 3.2cqw;gap:.48cqw;
+  background:linear-gradient(150deg,#252043,#121229 58%);
+}
+.finished:not(.victory) h2{font-size:4.6cqw;color:#ffdf83}
+.finished:not(.victory) .resultActions{flex-direction:row}
+.finished:not(.victory) #result{font-size:3.9cqw;margin:0}
+.finished:not(.victory) #outcome{margin:0;color:#e2d7fa}
+.finished:not(.victory) #quit{height:2.7cqw}
+.finished:not(.victory) #matchBox .boxScore td,.finished:not(.victory) #matchBox .boxScore th{padding:.44cqw .45cqw}
+#roundBadges{display:flex;gap:.7cqw;justify-content:center;flex-wrap:wrap;width:100%;margin:.3cqw 0}
+.statBadge{
+  display:flex;align-items:center;gap:.6cqw;padding:.6cqw .85cqw;
+  background:#2d2948;border:1px solid #5c567b;border-radius:.6cqw;
+  border-left:.28cqw solid var(--enamel);text-align:left
+}
+.statBadge svg{width:2.1cqw;height:2.1cqw;color:var(--enamel);flex:none}
+.statBadge strong,.statBadge small{display:block}
+.statBadge strong{font:italic 1.35cqw var(--sport);color:var(--enamel);text-transform:uppercase}
+.statBadge small{font-size:1.03cqw;color:#e8e4fa;letter-spacing:0;text-transform:none}
+#matchBox{width:100%;margin:.15cqw 0 .35cqw;background:#0c0b1d9c;border:1px solid #413b60;border-radius:.55cqw;padding:.35cqw .65cqw}
+.boxScore{font-size:1.25cqw;white-space:nowrap;font-variant-numeric:tabular-nums}
+.boxScore th{font-size:1.02cqw;color:#c7bfdf}
+.boxScore abbr{text-decoration:none;cursor:help}
+.boxScore td,.boxScore th{padding:.55cqw .45cqw}
+.boxScore tr:last-child td{border-bottom:0}
+.boxPlayer{display:flex;align-items:center;gap:.45cqw;color:#f7f4ff;font-weight:700;text-align:left}
+.boxPlayer::before{content:"";width:.33cqw;height:1.3cqw;border-radius:.1cqw;background:var(--team)}
+.boxScore th:first-child{text-align:left}
+.boxScore td:nth-child(2){font-weight:800;color:#ffde82}
 #break.victory{
   background:linear-gradient(0deg,#110d29 0%,#24123b80 21%,#1709271f 62%,#08092588),
              radial-gradient(ellipse at 27% 48%,#ffbe35aa,transparent 49%),var(--scene) center/cover;
@@ -321,22 +351,28 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 .solo #medal{left:23.5cqw;top:2.1cqw;width:24cqw;height:24cqw}
 .victory .pausePanel{
   position:absolute;inset:1.3cqw 1.7cqw 1cqw auto;width:44cqw;
-  background:none;border:0;box-shadow:none;justify-content:center;gap:1.15cqw;padding:0;z-index:1
+  background:none;border:0;box-shadow:none;justify-content:center;gap:.55cqw;padding:0;z-index:1
 }
 .victory #matchType{color:#ffdb6b;font-weight:850;letter-spacing:.16cqw;font-size:1.16cqw}
 .victory h2{
-  margin:0 0 1cqw;transform:rotate(-4deg) skew(-12deg);font:9.5cqw/1 var(--sport);letter-spacing:-.05cqw;
+  margin:0 0 .35cqw;transform:rotate(-4deg) skew(-12deg);font:7.25cqw/1 var(--sport);letter-spacing:-.05cqw;
   color:#ffba2a;background:linear-gradient(#fffde4 8%,#ffed73 30%,#ffba22 62%,#ff641a 92%);
   background-clip:text;-webkit-text-fill-color:transparent;
   filter:drop-shadow(0 .38cqw #a23a16) drop-shadow(0 .55cqw #060716)
 }
-.victory.champion h2{font-size:7.45cqw;line-height:1.27}
-.victory .scoreLine{display:flex;align-items:center;justify-content:center;gap:1.25cqw}
-.victory .scoreLine span{display:block;min-width:6cqw;color:var(--cyan);font:italic 1.9cqw var(--sport);text-transform:uppercase;text-align:right}
-.victory #rivalLabel{text-align:left;color:#ff9a4c}
-.victory #result{font-size:4.55cqw;line-height:1.14;margin:0;letter-spacing:.06cqw}
+.victory.champion h2{font-size:6.15cqw;line-height:1.13}
+.finished .scoreLine{display:flex;align-items:center;justify-content:center;gap:1.25cqw}
+.finished .scoreLine span{display:block;min-width:6cqw;color:var(--local-team,var(--cyan));font:italic 1.9cqw var(--sport);text-transform:uppercase;text-align:right}
+.finished #rivalLabel{text-align:left;color:var(--rival-team,#ff9a4c)}
+.victory #result{font-size:3.8cqw;line-height:1.14;margin:0;letter-spacing:.06cqw}
 .victory #outcome{margin:-.55cqw 0 0;font-size:1.1cqw;color:#ede7ff}
-#honors{height:auto;border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:flex-start;justify-content:center;gap:.6cqw;margin:.25cqw 0 .9cqw}
+#honors{height:auto;border:0;background:transparent;color:inherit;padding:0;display:flex;align-items:flex-start;justify-content:center;gap:.6cqw;margin:.25cqw 0 .2cqw}
+.victory #honors .award i{width:3.5cqw;height:3.5cqw;margin:0 0 1.05cqw}
+.victory #honors .award strong{font-size:1.3cqw}
+.victory #honors .award small{font-size:.95cqw}
+.victory #matchBox .boxScore{font-size:1.12cqw}
+.victory #matchBox .boxScore td,.victory #matchBox .boxScore th{padding:.44cqw .28cqw}
+.victory #matchBox .boxScore th{font-size:.95cqw}
 .award{width:11cqw;display:flex;flex-direction:column;align-items:center;position:relative;text-align:center}
 .award i{
   display:grid;place-items:center;position:relative;
@@ -371,12 +407,17 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 .collection .locked i{filter:grayscale(1);opacity:.55}
 .collection .locked :is(b,strong){color:#b5b6ce}
 @media (prefers-reduced-motion:no-preference){
-  #medal{animation:lift .58s cubic-bezier(.24,.82,.4,1.28) both;transform-origin:50% 100%}
-  .sparkles{animation:gleam 2.55s ease-in-out 3}
+  #medal{animation:trophyReveal .85s 1.45s cubic-bezier(.24,.82,.4,1.16) both;transform-origin:50% 100%}
+  .sparkles{animation:gleam 2.55s 2.1s ease-in-out 3}
   .victory h2{animation:slam .38s cubic-bezier(.29,.69,.33,1.4) both}
-  .victory .award{animation:lift .32s .3s ease-out backwards}
-  .victory .award:nth-child(2){animation-delay:.42s}
-  .victory .award:nth-child(3){animation-delay:.54s}
+  .victory .award{animation:medalReveal .5s .6s ease-out backwards}
+  .victory .award:nth-child(2){animation-delay:.95s}
+  .victory .award:nth-child(3){animation-delay:1.3s}
+  .statBadge{animation:lift .35s ease-out both}
+  .statBadge:nth-child(2){animation-delay:.1s}
+  .statBadge:nth-child(3){animation-delay:.2s}
+  @keyframes trophyReveal{0%{translate:0 9cqw;scale:.69;opacity:0}55%{opacity:1}100%{translate:0 0;scale:1;opacity:1}}
+  @keyframes medalReveal{0%{translate:0 -1.7cqw;scale:.7;opacity:0}65%{translate:0 .2cqw;scale:1.09;opacity:1}100%{translate:0 0;scale:1;opacity:1}}
   @keyframes lift{from{translate:0 2cqw;scale:.78;opacity:.82}}
   @keyframes slam{from{scale:1.13;opacity:.85}}
   @keyframes gleam{0%,38%,68%,100%{opacity:.18}48%,60%{opacity:1}}

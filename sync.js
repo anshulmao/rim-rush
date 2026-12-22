@@ -5,7 +5,8 @@
 const actorFields=('x y v dir run stride dribble coverPose plant guard contestTime reach swipeDir '+
   'fake hesi throwing passPose catchPose raised landing fade shield chilled protected stunned evaded '+
   'posture moveTime recover call hold push score uses charge points assists steals blocks rebounds threes dunks '+
-  'hands covering rolling ordered seekingPick settingPick screened switchTime pickWait boxing stance').split(' ')
+  'hands covering rolling ordered seekingPick settingPick screened switchTime pickWait boxing stance '+
+  'fieldGoals fieldGoalAttempts threeAttempts').split(' ')
 const actorDetails=['move','slam','launch','burst','gain','moveLabel']
 const ballFields=['x','y','age','live','lob','shootOnCatch','special','solar','swish','trail']
 const compact=n=>typeof n==='boolean'?+n:Math.round((n||0)*1000)/1000
