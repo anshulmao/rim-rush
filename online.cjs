@@ -69,6 +69,10 @@ async function play(size){
     assert.equal(await friend.evaluate('actionFor("KeyF")'),'KeyL')
     assert.equal(await host.evaluate('actionFor("KeyF")'),null)
   }
+  if(two){
+    await pair('#settings');await pair('#controlsTab');await pair('#switchPlayer');await pair('#done')
+    await both('switching')
+  }
   await host.click('#pips button:nth-child(5)')
   await friend.click('#pips button:nth-child(8)')
   if(two){
@@ -110,7 +114,30 @@ async function play(size){
     await Promise.all([host,friend].map(b=>until(b,'interval>0&&mode==="play"',48000)))
   }else{
     if(two){
-      await host.evaluate('setup(1);particles=[];human.x=1260;mate(human).x=1350;cpu.x=960;mate(cpu).x=650')
+      await host.evaluate('setup(1);particles=[];human.x=835;mate(human).x=220;cpu.x=960;mate(cpu).x=1135')
+      await both('owner===cpu&&cpu.x===960')
+      await friend.key('KeyE','e')
+      await both('mate(cpu).settingPick&&human.screened>0&&mate(human).switchTime>0')
+      await both('mate(cpu).rolling')
+      await friend.send('Input.dispatchKeyEvent',{type:'rawKeyDown',code:'ShiftLeft',key:'Shift',windowsVirtualKeyCode:16})
+      await friend.key('KeyS','s')
+      await friend.send('Input.dispatchKeyEvent',{type:'keyUp',code:'ShiftLeft',key:'Shift',windowsVirtualKeyCode:16})
+      await both('cpu.hesi&&cpu.fake>0')
+      const inbound='setup(1);particles=[];human.x=1260;mate(human).x=1350;cpu.x=960;mate(cpu).x=650'
+      await host.evaluate(inbound)
+      await both('owner===cpu&&cpu.x===960')
+      await friend.key('Tab','Tab')
+      await both('activeSlots[1]===3&&activeSlots[0]===0&&owner===cpu')
+      await friend.key('KeyK','k')
+      await host.key('Tab','Tab')
+      await both('activeSlots[1]===3&&activeSlots[0]===2&&owner===mate(cpu)')
+      await friend.key('Space',' ')
+      await pause(150)
+      await friend.key('KeyF','f')
+      await both('ball?.p===mate(cpu)&&ball.live')
+      await Promise.all([host,friend].map(b=>b.key('Tab','Tab')))
+      await both('activeSlots[0]===0&&activeSlots[1]===1')
+      await host.evaluate(inbound)
       await both('owner===cpu&&cpu.x===960')
       await friend.key('KeyK','k');await friend.key('KeyF','f')
       await both('ball?.p===mate(cpu)&&ball.live')
@@ -121,7 +148,7 @@ async function play(size){
     await both('cpu.uses===1&&cpu.charge===0')
     await both('ball?.special==="Flare"')
     await host.evaluate('setup(0);clock=.18;human.score=4;cpu.score=3;secondBall=1')
-    console.log('PASS · guest-specific binding, '+(two?'pass and called shot, ':'')+'Ruby Step')
+    console.log('PASS · guest-specific binding, '+(two?'screen, switch on defense, hesitation, Tab, pass and called shot, ':'')+'Ruby Step')
   }
   await both('interval>0&&mode==="play"')
   if(two){
@@ -138,7 +165,7 @@ async function play(size){
   if(two)await both('offense[0]==="cut"&&defense[1]==="full"')
   if(full){
     await Promise.all([host,friend].map(b=>until(b,'mode==="end"',48000)))
-    const result='[human.score,cpu.score,...players.flatMap(p=>[p.points,p.blocks,p.steals,p.rebounds,p.assists])]'
+    const result='[human.score,cpu.score,...players.flatMap(p=>[p.points,p.blocks,p.steals,p.rebounds,p.assists,p.threes,p.dunks])]'
     const stats=await host.evaluate(result)
     assert.deepEqual(stats,await friend.evaluate(result),'identical box score')
     assert.ok(stats[0]+stats[1]>0)
@@ -150,8 +177,24 @@ async function play(size){
     await both('mode==="end"&&human.score===4&&cpu.score===3')
     assert.equal(await friend.evaluate('$("#break h2").textContent'),'Friend wins')
   }
+  await both('localWon()===!$("#ceremony").hidden')
+  for(const b of [host,friend]){
+    if(await b.evaluate('localWon()')){
+      assert.equal(await b.evaluate('$("#rivalLabel").textContent'),'Friend')
+      assert.equal(await b.evaluate('prizes[0].key'),'win')
+    }
+  }
   await pair('#resume')
   await both('mode==="play"&&half===1&&clock===halfLength&&human.score===0')
+  if(two&&!full){
+    // The previous match ended in a host win. Reverse the score to exercise the guest's podium.
+    await host.evaluate('secondHalf();setup(0);human.score=2;cpu.score=5;cpu.points=3;cpu.threes=1;mate(cpu).points=2;clock=.1')
+    await both('mode==="end"&&cpu.score===5')
+    assert.equal(await friend.evaluate('!$("#ceremony").hidden&&prizes.some(p=>p.key==="threes")&&$("#rivalLabel").textContent==="Friend"'),true)
+    assert.equal(await host.evaluate('$("#ceremony").hidden'),true)
+    await pair('#resume')
+    await both('mode==="play"&&clock===halfLength')
+  }
   await friend.click('#pause')
   await both('mode==="pause"')
   await friend.click('#quit')

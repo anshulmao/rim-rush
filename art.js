@@ -1,30 +1,53 @@
 'use strict'
 const canvas=document.querySelector('#stage > canvas')
-const c=canvas.getContext('2d')
+const display=canvas.getContext('2d',{alpha:false})
+let c=display
 const reduceMotion=window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const ink='#100e24',white='#fff9eb'
-const imageFile=src=>{const img=new Image();img.src=src;return img}
 const venues=[
-  {name:'Rooftop Arena',file:'stands.png',accent:'#ffae39',key:'#b73939a6',floor:['#ffc46e','#fda446','#e97838','#a43e42']},
-  {name:'Pacific Pier',file:'pier.png',accent:'#61f9fa',key:'#087688d4',floor:['#ffe1a0','#f0b976','#df9061','#c9664d']},
-  {name:'Neon Dome',file:'dome.png',accent:'#ec79ff',key:'#44208ace',floor:['#748dea','#3858a3','#253674','#151e54']}
+  {name:'Rooftop Arena',file:'assets/stands.webp',accent:'#ffae39',key:'#b73939a6',floor:['#ffc46e','#fda446','#e97838','#a43e42']},
+  {name:'Pacific Pier',file:'assets/pier.webp',accent:'#61f9fa',key:'#087688d4',floor:['#ffe1a0','#f0b976','#df9061','#c9664d']},
+  {name:'Neon Dome',file:'assets/dome.webp',accent:'#ec79ff',key:'#44208ace',floor:['#748dea','#3858a3','#253674','#151e54']}
 ]
 let venue=0
-const backgrounds=venues.map(v=>imageFile(v.file))
-const sheets=['heads.png','rookies.png','wildcards.png','contenders.png'].map(imageFile)
-// Each rectangle is [sheet, left, top, right, bottom] in relative coordinates.
-const portraits=[
-  [0,0,0,.5,1],[0,.5,0,1,1],[1,0,0,.53,1],[1,.53,0,1,1],
-  [2,0,0,.515,1],[2,.515,0,1,1],
-  [3,.042,0,.466,.492],[3,.499,.008,.992,.494],
-  [3,0,.5,.508,1],[3,.536,.5,.971,1]
-]
+const backgrounds=venues.map(()=>new Image())
+const spriteSheet=new Image()
+const faceoff=new Image()
+const hasArt=img=>img.complete&&img.naturalWidth>0
+function requestArt(img,src){
+  if(!img.src||img.complete&&!img.naturalWidth){
+    img.decoding='async'
+    img.src=src
+  }
+  return img
+}
+function courtPreview(index){
+  return 'var(--'+venues[index].file.split('/').pop().split('.')[0]+'-small)'
+}
+function applyScene(index){
+  if(index!==venue)return
+  const scene=hasArt(backgrounds[index])?'url("'+venues[index].file+'")':courtPreview(index)
+  document.documentElement.style.setProperty('--scene',scene)
+}
+function requestCourt(index){
+  return requestArt(backgrounds[index],venues[index].file)
+}
+function prepareArt(index){
+  const sheet=requestArt(spriteSheet,'assets/roster.webp')
+  return Promise.all([requestCourt(index).decode(),sheet.decode()])
+}
+const courtReady=()=>hasArt(spriteSheet)&&hasArt(backgrounds[venue])
+// CSS contains the immediate previews, then each full image replaces its own preview.
+backgrounds.forEach((img,i)=>img.addEventListener('load',()=>applyScene(i)))
+faceoff.onload=()=>document.documentElement.style.setProperty('--faceoff','url("assets/faceoff.webp")')
+requestCourt(0)
+requestArt(faceoff,'assets/faceoff.webp')
+requestArt(spriteSheet,'assets/roster.webp')
 function head(p,x,y,size,ctx=c){
-  const [i,x0,y0,x1,y1]=portraits[p.frame],sheet=sheets[i]
-  if(!sheet.naturalWidth)return
-  const w=sheet.width,h=sheet.height,sw=(x1-x0)*w,sh=(y1-y0)*h
-  const scale=size/Math.max(sw,sh)
-  ctx.drawImage(sheet,x0*w,y0*h,sw,sh,x-sw*scale/2,y-sh*scale/2,sw*scale,sh*scale)
+  if(!hasArt(spriteSheet))return
+  const cell=spriteSheet.naturalWidth/5
+  ctx.drawImage(spriteSheet,p.frame%5*cell+2,Math.floor(p.frame/5)*cell+2,
+    cell-4,cell-4,x-size/2,y-size/2,size,size)
 }
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
 function oval(x,y,w,h,color,s,line=3){
@@ -49,10 +72,20 @@ function gradient(y1,y2,...colors){
   colors.forEach((color,i)=>paint.addColorStop(i/(colors.length-1),color))
   return paint
 }
+// Rasterize the still court once. Only the crowd lights, flags, water and nets move.
+const courtLayer=document.createElement('canvas')
+courtLayer.width=width;courtLayer.height=canvas.height
+let renderedVenue=-1
 function court(){
-  const theme=venues[venue],arena=backgrounds[venue]
-  if(arena.naturalWidth)c.drawImage(arena,0,0,width,venue?584:552)
-  rect(0,362,width,184,gradient(362,546,'#15082700','#15082938','#100e2460'))
+  if(renderedVenue!==venue&&hasArt(backgrounds[venue])){
+    c=courtLayer.getContext('2d',{alpha:false})
+    try{
+      c.lineJoin=c.lineCap='round'
+      paintCourt()
+      renderedVenue=venue
+    }finally{c=display}
+  }
+  c.drawImage(courtLayer,0,0)
   // Lights and tiny waving flags are drawn independently of the fixed fence.
   for(let i=0;i<37;i++){
     const x=(i*351)%width,y=430+i*31%70
@@ -85,6 +118,18 @@ function court(){
     }
     rect(0,524,width,5,'#55eaff')
   }
+  for(const side of [1,-1]){
+    c.save()
+    c.translate(side===1?hoop:width-hoop,rim)
+    c.scale(side,1)
+    net(side,false)
+    c.restore()
+  }
+}
+function paintCourt(){
+  const theme=venues[venue]
+  c.drawImage(backgrounds[venue],0,0,width,venue?584:552)
+  rect(0,362,width,184,gradient(362,546,'#15082700','#15082938','#100e2460'))
   rect(0,528,width,22,'#12102a')
   for(let i=0;i<11;i++){
     const x=93+136*i
@@ -125,12 +170,12 @@ function court(){
     rect(0,floor-169,53,165,ink)
     rect(0,floor-163,46,152,'#353461')
     rect(36,floor-163,8,152,'#6465a1')
-    hoopArt(side)
+    hoopArt()
     c.restore()
   }
 }
 
-function hoopArt(side){
+function hoopArt(){
   c.translate(hoop,rim)
   path(ink,0,-88,-136,-44,-119,-44,25,-88,38)
   path('#d6f6ff',0,-83,-129,-49,-115,-49,21,-83,31)
@@ -139,7 +184,6 @@ function hoopArt(side){
   oval(0,0,49,7,null,ink,8)
   oval(0,0,49,7,null,'#e94417',4)
   path(ink,10,-50,0,-43,0)
-  net(side,false)
 }
 // The rear cords are behind the ball. The front cords and front lip
 // pass over it and stretch around the ball as it drops through.
@@ -253,7 +297,8 @@ function pose(p){
   const run=clamp(Math.abs(p.run)/345,0,1)
   const flight=clamp((floor-p.y)/75,0,1)
   const stride=Math.sin(p.stride), drive=Math.sign(p.run)*p.dir
-  const fake=pulse(p.fake/.36)
+  const feint=pulse(p.fake/.36)
+  const fake=p.hesi?0:feint,hesi=p.hesi?feint:0
   const landing=pulse(p.landing/.15)
   const slam=p.slam?pulse(p.slam.t/p.slam.duration):0
   const fade=pulse(p.fade/.39)
@@ -264,8 +309,8 @@ function pose(p){
   const low=12*p.plant+10*pulse(p.reach/swipeTime)+11*cross+10*stepThru+10*landing
   const stagger=pulse(p.stunned/stunTime)
   const cover=p.coverPose*(1-stretch)
-  const hip=low+cover*11+stagger*11+3*fake-bounce+breathe*(1-flight)
-  const lean=cover*12-14*stagger+9*pulse(p.reach/swipeTime)+drive*run*10+stepThru*9-fade*23-11*pulse(p.evaded/.54)+p.posture*38
+  const hip=low+cover*11+stagger*11+3*fake-10*hesi-bounce+breathe*(1-flight)
+  const lean=cover*12-15*hesi-14*stagger+9*pulse(p.reach/swipeTime)+drive*run*10+stepThru*9-fade*23-11*pulse(p.evaded/.54)+p.posture*38
   const phase=Math.abs(Math.sin(p.dribble))
   const lift=Math.max(stretch,p.catchPose/.22)
   let bx=mix(55,63,lift)-22*fade
@@ -273,6 +318,10 @@ function pose(p){
   if(cover){
     bx=mix(bx,-54,cover)
     by=mix(by,-22-phase*35,cover)
+  }
+  if(hesi){
+    bx=mix(bx,43,hesi)
+    by=mix(by,-101,hesi)
   }
   if(cross){
     bx=55*(1-2*cross)
@@ -335,7 +384,7 @@ function player(p,a){
   legs(p,a)
   c.translate(0,hip)
   const passOut=pulse(p.passPose/.26)
-  const tipping=tip>0&&p.slot<2?flight:0
+  const tipping=tip>0&&p===activePlayer(p.team)?flight:0
   const hands=Math.max(p.raised,tipping)
   const wave=p.call>0?.8+.2*Math.sin(elapsed*14):0
   const chase=owner!==p?run:0
@@ -511,7 +560,7 @@ function basketball(a){
 function indicator(p,labels){
   const team=teamColor(p)
   const me=viewer(),ally=p.team===localTeam&&p!==me
-  let label=p===me?'YOU':ally?'ALLY':online?(p.slot<2?'FRIEND':'RIVAL'):p===cpu?'CPU':'CPU 2'
+  let label=p===me?'YOU':ally?'ALLY':online?(controlled(p)?'FRIEND':'RIVAL'):p===cpu?'CPU':'CPU 2'
   let color=team
   if(ally&&owner===me&&!me.slam&&!resetTime){
     const option=passingOption(me,p),play=playCall[p.team]
@@ -527,8 +576,11 @@ function indicator(p,labels){
   if(p.covering)label='PROTECT'
   if(p===me&&p.moveTime&&!resetTime)label=p.moveLabel
   if(p.contestTime&&!grounded(p))label='CONTEST'
-  if(p.settingPick&&owner===mate(p))label='SCREEN'
-  if(p.screened)label='SCREENED'
+  if(p.seekingPick&&owner===mate(p))label='COMING!'
+  if(p.settingPick&&owner===mate(p)){label='PICK SET';color='#ffdc4d'}
+  if(p.switchTime>.85&&!p.screened&&owner&&owner.team!==p.team)label='SWITCH!'
+  if(p.rolling&&owner===mate(p)&&gap(p,owner)<200)label='ROLL'
+  if(p.screened){label='SCREENED';color='#ffcd4f'}
   if(p.chilled)label='SLOWED'
   if(p.stunned){label='STUNNED';color='#ffda4b'}
   if(p.boxing)label=p.push?(p.push>0?'BOX OUT →':'← BOX OUT'):'BOX OUT'
@@ -549,7 +601,8 @@ function indicator(p,labels){
   }
 }
 function hud(){
-  for(const p of [human,cpu]){
+  for(const team of [0,1]){
+    const p=activePlayer(team)
     const d=p.team===0?1:-1,x=mid-d*337,a=d===1?'left':'right'
     c.save()
     if(d<0){c.translate(width,0);c.scale(-1,1)}
@@ -580,7 +633,7 @@ function hud(){
     if(meter.gain&&elapsed-meter.gain.at<1.15){
       word('+'+meter.gain.amount+' '+meter.gain.reason,x+d*50,doubles?165:128,20,'#ffe46b',5)
     }
-    word(p.score,mid-d*133,64,60)
+    word(meter.score,mid-d*133,64,60)
     if(attackSide()===p.side)oval(mid-d*190,60,6,6,'#ffbe2b')
   }
   path(ink,0,mid-82,11,mid+82,11,mid+58,123,mid-58,123)
@@ -625,7 +678,19 @@ function draw(){
     const span=57-Math.min(21,(floor-p.y)*.1)
     oval(p.x,floor+(p.slot>1?-32:0),span,span*.2,'#44153377')
   }
-  // Draw the local captain last so a close defender never hides their controls.
+  // Keep the controlled player in front, even when playing in the rear lane.
+  if(switching&&doubles){
+    const since=elapsed-controllers[localTeam].switchedAt
+    const y=floor+laneY(me)+1
+    oval(me.x,y,58,11,null,'#11162c',7)
+    oval(me.x,y,58,11,null,teamColor(me),4)
+    if(!reduceMotion&&since<.38){
+      const t=since/.38
+      c.globalAlpha=1-t
+      oval(me.x,y,60+45*t,13+14*t,null,'#fff3a3',5)
+      c.globalAlpha=1
+    }
+  }
   let holder
   for(const p of order){
     powerEffects(p)
@@ -636,7 +701,8 @@ function draw(){
   for(const a of particles)rect(a.x,a.y,6,9,a.c)
   hud()
   const labels=[]
-  for(const p of players)indicator(p,labels)
+  indicator(me,labels)
+  for(const p of players)if(p!==me)indicator(p,labels)
   if(banner&&banner.age<banner.time){
     const b=banner
     const size=Math.min(51+8*pulse(b.age*6),1840/b.label.length)
@@ -659,10 +725,16 @@ function draw(){
     else if(owner&&owner.team!==localTeam)hint='HOLD SHIFT TO GUARD   •   L TO STEAL'
     else if(owner)hint='K TO CALL FOR THE BALL'
   }
+  if(doubles&&owner===me){
+    const teammate=mate(me)
+    if(teammate.seekingPick)hint='SCREEN ON THE WAY'
+    if(teammate.settingPick)hint='DRIVE OFF THE SCREEN   •   K   PASS TO THE ROLL'
+    if(teammate.rolling&&teammate.pickWait>0)hint='K   PASS TO THE ROLL   •   W + K   LOB'
+  }
   if(superReady(me)&&!tip&&!resetTime&&!interval){
     const cast=availablePower(localTeam)
     if(cast)hint='Z   '+cast.name.toUpperCase()+'  /  '+powers[cast.power].name.toUpperCase()
-    else hint='SUPER READY   •   '+superHint(me)
+    else hint='SUPER READY   •   '+superHint(captain(me))
   }
   if(interval){if(mode!=='halftime')halftime();return}
   if(hint){

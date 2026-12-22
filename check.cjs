@@ -4,12 +4,17 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const browser=fs.existsSync(chrome)?chrome:edge
 const modeName=process.argv[2]||'test'
-const viewports={'small':'900,600','wide':'1550,880'}
+const viewports={'small':'900,600','victorySmall':'900,600','wide':'1550,880'}
 const layouts={
   home:'',
   cup:'$("#tournament").click();$("#tipOff").click()',
   squad:'$("#tournament").click()',
-  trophy:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();human.score=18;cpu.score=12;finishMatch()',
+  victory:'begin();human.score=17;cpu.score=12;human.points=11;mate(human).points=6;human.threes=3;mate(human).dunks=2;finishMatch()',
+  victorySmall:'begin();human.score=3;cpu.score=0;mate(human).points=3;mate(human).threes=1;finishMatch()',
+  soloWin:'setSize(false);lineup=[9,2,3,4];begin();human.score=12;cpu.score=10;human.points=12;human.dunks=3;human.blocks=1;finishMatch()',
+  medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#stats").click();$("[aria-controls=medalCase]").click()',
+  loss:'begin();human.score=3;cpu.score=6;finishMatch()',
+  trophy:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();human.score=18;cpu.score=12;human.points=8;mate(human).points=10;human.assists=4;mate(human).steals=3;finishMatch()',
   settings:'$("#settings").click()',
   tactics:'$("#settings").click();$("#tacticTab").click();$("[data-play=cut]").click()',
   courts:'$("#venue").click()',
@@ -21,6 +26,10 @@ const layouts={
   stun:'begin();setup(1);cpu.x=551;cpu.hold=.7;cpu.from=mate(cpu);tap("KeyL");advance(.15)',
   halftime:'begin();setup(1);clock=.1;advance(1.81);draw()',
   whistle:'begin();setup(1);clock=.1;advance(.77);draw()',
+  screen:'begin(true);human.x=705;cpu.x=820;mate(cpu).x=1240;mate(human).x=494;tap("KeyE");advance(.77)',
+  hesi:'begin(true);human.x=780;cpu.x=908;down("ShiftLeft");Math.random=()=>.51;tap("KeyS");advance(.19)',
+  legend:'$("#settings").click();document.querySelectorAll("[data-level]")[6].click()',
+  switching:'$("#settings").click();$("#controlsTab").click();$("#switchPlayer").click();$("#done").click();begin(true);tap("Tab");advance(.14)',
   controlPanel:'$("#settings").click();$("#controlsTab").click()',
   defense:'$("#settings").click();$("#tacticTab").click();$("[data-page=defense]").click()',
   protect:'begin(true);setup(0);down("ShiftLeft");down("KeyD");advance(.48)',
@@ -68,6 +77,8 @@ Math.random=()=> (seed=seed*16807%2147483647)/2147483647
 </script><title>`)
 const scenario=modeName==='test'?'('+tests.toString()+')()':layouts[modeName]
 const page=html.replace('</body>',`<script>
+// Preload every court for the synchronous scenarios that exercise all venues.
+venues.forEach((_,i)=>requestCourt(i))
 const down=code=>dispatchEvent(new KeyboardEvent('keydown',{code,cancelable:true}))
 const up=code=>dispatchEvent(new KeyboardEvent('keyup',{code}))
 function tap(code){down(code);up(code)}
@@ -77,6 +88,12 @@ onload=()=>{
   try{
     ${scenario}
     if(mode==='play')draw()
+    if(mode==='end'&&localWon()){
+      // Capture one settled frame rather than the first beat of the entrance.
+      for(const animation of document.getAnimations())if(isFinite(animation.effect.getComputedTiming().endTime))animation.finish()
+      paintVictory(.72)
+      lastCelebration=Infinity
+    }
     if('${modeName}'==='test'){
       const t=elapsed
       document.title='Waiting for frame · '+document.title
@@ -121,7 +138,7 @@ function tests(){
     cup=null;gameLength=60;lineup=[0,1,2,3];setSize(two);practice=training;init();show('play')
   }
   const oldRand=Math.random
-  check(sheets.every(s=>s.naturalWidth)&&backgrounds.every(s=>s.naturalWidth),'art loaded')
+  check(hasArt(spriteSheet)&&backgrounds.every(hasArt),'all compressed art loaded')
   check(!$('#home').hidden,'home')
   click('#guide');check(info.open,'rules');info.close()
   click('#moves');check($('#sheet').textContent.includes('Step-through'),'moves');info.close()
@@ -143,6 +160,7 @@ function tests(){
     click('#flipCard')
     check(!flipped&&focusId===p.frame,'return to portrait '+p.name)
     check(active.textContent.includes(p.name)&&$('#signature').textContent.includes(powers[p.power].name),'player card '+p.name)
+    check($('#scout').textContent.includes(secondJumpDelay(p).toFixed(2)+'s to jump again'),'card recovery time '+p.name)
     check([...$('#scout').querySelectorAll('b')].map(el=>+el.textContent).join()===rating(p).join(),'visible stats '+p.name)
     check($('#lineup').scrollHeight<=$('#lineup').clientHeight+1&&$('#profile').scrollWidth<=$('#profile').clientWidth+1,'fit '+p.name)
   }
@@ -359,13 +377,13 @@ function tests(){
   fresh(true)
   human.charge=10;tap('KeyZ');advance(.61)
   check(ball.swish&&ball.y>rim&&ball.y<rim+54,'ball in net')
-  setup(2);tap('KeyZ')
+  setup(0);receive(mate(human));tap('KeyZ')
   check(owner===mate(human)&&human.uses===1&&!human.charge,'shared meter')
   secondHalf()
   check(human.side===-1&&human.target===hoop&&human.uses===1&&human.score===3,'switch teams and retain score')
   human.x=995;human.charge=10;tap('KeyZ');advance(.61)
   check(human.uses===0&&human.score===6&&cpu.score===0&&ball.x===hoop,'left hoop allocation')
-  setup(2);earn(human,10,'TEST');tap('KeyZ')
+  setup(0);receive(mate(human));earn(human,10,'TEST');tap('KeyZ')
   check(owner===mate(human)&&cpu.uses===2,'two-use limit across halves')
   for(const team of [0,1])for(const period of [1,2]){
     fresh(true)
@@ -392,9 +410,80 @@ function tests(){
   check(distance(mate(human))>=arc&&distance(mate(human))<arc+70,'spot up at arc')
   offense[0]='cut';setup(0);advance(2.6)
   check(inOopRange(mate(human)),'cut into lob range')
-  offense[0]='screen';setup(0);cpu.x=610;mate(human).x=650;advance(.05)
-  check(cpu.screened&&mate(human).rolling&&!cpu.stance,'screen frees handler')
+  offense[0]='screen';setup(0);cpu.x=610;mate(human).x=684;advance(.05)
+  check(cpu.screened&&mate(human).settingPick&&!cpu.stance,'screen frees handler while planted')
+  advance(.48);check(mate(human).rolling&&!mate(human).settingPick,'release the pick before rolling')
   advance(2);check(inOopRange(mate(human)),'roll after screen')
+  for(const period of [1,2]){
+    offense[0]='three';fresh(true,true)
+    if(period===2)secondHalf()
+    setup(0)
+    const handler=human,roller=mate(handler),help=mate(cpu)
+    handler.x=mid;cpu.x=mid+handler.side*120;help.x=mid+handler.side*448
+    roller.x=mid-handler.side*204
+    tap('KeyE')
+    check(roller.seekingPick&&roller.pick.mark===cpu&&!cpu.screened,'E tracks the on-ball defender')
+    const start=roller.x
+    advance(.15)
+    check((roller.x-start)*handler.side>30&&!cpu.screened&&!help.screened,'teammate travels to the screen')
+    for(let i=0;i<200&&!cpu.screened;i++)advance(step)
+    check(cpu.screened&&roller.settingPick&&grounded(roller)&&gap(cpu,roller)<=106,'contact plants the screen')
+    check(help.mark===handler&&cpu.mark===roller&&help.switchTime>0,'help switches onto handler')
+    const planted=roller.x,frozen=cpu.x
+    const direction=handler.side>0?'KeyD':'KeyA'
+    down(direction);advance(.35)
+    check(roller.x===planted&&cpu.x===frozen&&(handler.x-frozen)*handler.side>0,'drive past a planted pick')
+    up(direction);advance(.12)
+    check(roller.rolling&&playCall[0]==='three','roll overrides play for one possession')
+    tap('KeyE');check(!roller.pick,'no chained stuns')
+    setup(0)
+    check(!roller.rolling&&!roller.settingPick&&playCall[0]==='three','return to selected play')
+    tap('KeyE');tap('KeyK')
+    check(!roller.pick&&!roller.settingPick&&ball.to===roller,'pass cancels a pending screen')
+  }
+  fresh();tap('KeyE')
+  check(owner===human&&!cpu.screened,'1v1 ignores screen')
+  fresh(true);setup(1);tap('KeyE')
+  check(!mate(human).pick&&!mate(cpu).pick,'defender cannot request a screen')
+  fresh(true,true);tap('KeyE');advance(.04)
+  check(mate(human).pick,'screen starts with alternate tactic')
+  setup(0);receive(mate(human));mate(human).x=mid;cpu.x=mid+111;human.x=mid+181
+  down('ShiftLeft');advance(.04)
+  check(cpu.screened&&mate(cpu).mark===owner,'hold Shift off ball to screen manually')
+  up('ShiftLeft')
+  for(const level of [0,1,2,3,4,5,6]){
+    quickLevel=level;fresh();cpu.x=human.x+128
+    Math.random=()=>.5;tap('KeyS')
+    check(human.fake&&!human.hesi&&grounded(cpu),'plain pump can be read at '+level)
+    setup(0);cpu.x=human.x+128;down('ShiftLeft');tap('KeyS');up('ShiftLeft')
+    check(human.hesi&&human.moveLabel==='HESI'&&!grounded(cpu),'hesitation baits at '+level)
+    check(biteChance(cpu,true)>biteChance(cpu,false)&&biteChance(cpu,true)<1,'hesi probability balanced at '+level)
+  }
+  Math.random=oldRand;quickLevel=0
+  fresh();cpu.x=human.x+240;down('ShiftLeft');tap('KeyS');up('ShiftLeft')
+  check(grounded(cpu),'no bait outside contest range')
+  const waits=[]
+  for(const rating of [940,770]){
+    fresh();setup(1);cpu.delay=10;cpu.x=width-hoop;human.x=hoop
+    human.jump=rating
+    tap('Space');advance(.1);tap('Space')
+    check(human.leaps===1&&!human.jumpQueued,'airborne taps cannot double jump')
+    for(let i=0;i<150&&!grounded(human);i++)advance(step)
+    check(grounded(human)&&human.jumpWait>0,'land before second jump')
+    tap('Space')
+    check(human.jumpQueued&&grounded(human),'buffer a tap on landing')
+    const landTime=elapsed
+    for(let i=0;i<50&&grounded(human);i++)advance(step)
+    waits.push(elapsed-landTime)
+    check(human.leaps===2&&human.v<0,'second takeoff')
+    for(let i=0;i<150&&!grounded(human);i++)advance(step)
+    tap('Space');advance(.36);tap('Space')
+    check(grounded(human)&&!human.jumpQueued,'two jump limit and recovery')
+    advance(.21);tap('Space')
+    check(human.leaps===1&&human.v<0,'fresh pair after recovery')
+  }
+  check(waits[0]<.085&&waits[1]>.24,'rating controls actual landing delay')
+  fresh(true,true)
   offense[0]='random';setup(0)
   const call=playCall[0];advance(.3)
   check(offensivePlays.includes(call)&&call===playCall[0],'random play holds')
@@ -424,9 +513,11 @@ function tests(){
   click('#matchTab');check(!$('#matchPanel').hidden,'match settings')
   setSize(true)
   check(quickLevel===0&&$('[data-level="0"]').getAttribute('aria-pressed')==='true','classic default')
-  for(const level of [1,2,3,4]){
+  for(const level of [1,2,3,4,5,6]){
     click('[data-level="'+level+'"]')
-    check(quickLevel===level&&$('#aiDetail').textContent.includes(stages[level-1].toLowerCase()),'cup setting '+level)
+    const round=cupLevels.indexOf(level)
+    check(quickLevel===level&&$('#aiDetail').textContent.length>10,'quick setting '+level)
+    if(round>=0)check($('#aiDetail').textContent.includes(stages[round].toLowerCase()),'cup setting '+level)
   }
   for(const seconds of [30,60,120,180,300,90]){
     click('[data-time="'+seconds+'"]')
@@ -435,7 +526,7 @@ function tests(){
   click('#done')
   click('#go')
   check(halfLength===45&&clock===45,'custom clock')
-  check(oppositionLevel(cpu)===4&&oppositionLevel(mate(cpu))===4&&oppositionLevel(mate(human))===0,'legend opponents only')
+  check(oppositionLevel(cpu)===6&&oppositionLevel(mate(cpu))===6&&oppositionLevel(mate(human))===0,'legend opponents only')
   setup(0);human.charge=10;secondBall=1;clock=.04;tap('KeyZ');advance(.4)
   check(half===1&&!interval&&ball.live,'wait for first half buzzer shot')
   advance(1.4);check(interval>0&&human.score===3,'half break')
@@ -444,7 +535,7 @@ function tests(){
   check(playCall[0]==='cut'&&defense[0]==='full'&&defense[1]==='half'&&offense[1]==='auto','halftime plans')
   check(half===2&&human.side===-1&&owner===cpu,'second half inbound')
   click('#settings');click('[data-time="30"]');click('[data-level="2"]');click('#done')
-  check(roundLevel===4&&quickLevel===2,'difficulty does not change live match')
+  check(roundLevel===6&&quickLevel===2,'difficulty does not change live match')
   check(halfLength===45&&gameLength===30,'settings do not restart match')
   click('#quit')
   setSize(false);click('#go')
@@ -462,7 +553,7 @@ function tests(){
     check(mode==='draw'&&new Set(ids).size===(two?8:4)&&ids.every(i=>!cup.team.includes(i)),'unique opponents')
     for(let j=0;j<4;j++){
       click('#playRound')
-      check(mode==='play'&&roundLevel===j+1&&players.length===(two?4:2),'round '+j)
+      check(mode==='play'&&roundLevel===cupLevels[j]&&players.length===(two?4:2),'round '+j)
       check(clock===(j===3?30:15),'round length')
       check(human.uses===2&&cpu.uses===2&&human.score===0,'reset per game')
       for(let s=0;s<100&&half===1;s++){
@@ -478,6 +569,7 @@ function tests(){
       if(j!==3){click('#resume');check(mode==='draw'&&cup.index===j+1,'advance cup')}
     }
     check($('#medal').getBoundingClientRect().height>0&&$('#break h2').textContent==='Champions!','win cup')
+    check(prizes[0].key==='cup'&&$('#break').classList.contains('champion'),'championship medal on final round')
     click('#resume');check(mode==='lineup'&&!cup,'new cup')
     click('#tipOff');click('#playRound')
     secondHalf();clock=.01;cpu.score=human.score=2;advance(.2)
@@ -518,8 +610,14 @@ function tests(){
   mainMenu();click('#tournament');browse(8);click('#tipOff')
   check(cup.team[0]===8,'draw highlighted card')
   mainMenu();click('#settings');click('#controlsTab')
-  check(!$('#controlsPanel').hidden&&info.querySelectorAll('[data-key]').length===20,'binding panel')
+  check(!$('#controlsPanel').hidden&&info.querySelectorAll('[data-key]').length===22,'binding panel')
   const rebind=(i,code,alt=0)=>{click('[data-key="'+i+'"][data-alt="'+alt+'"]');tap(code)}
+  const oldKeys=defaults().slice(0,10)
+  oldKeys[5][0]='KeyE'
+  localStorage.setItem(inputStore,JSON.stringify(oldKeys))
+  check(loadBindings()[5][0]==='KeyE'&&loadBindings()[10][0]==='KeyQ','preserve E in old key layouts')
+  rebind(10,'KeyG')
+  check(actionFor('KeyG')==='KeyE'&&keyText('E   SCREEN').startsWith('G'),'remap screen')
   rebind(4,'KeyF');rebind(1,'KeyA');rebind(2,'KeyH',1);rebind(5,'Backspace',1)
   check(keyFor('KeyL')==='F'&&$('footer [data-bind="KeyL"]').textContent==='F','HUD binding')
   check(actionFor('KeyA')==='KeyD'&&actionFor('KeyD')==='KeyA','swap used binding')
@@ -537,6 +635,48 @@ function tests(){
   tap('KeyF');check(ball?.p===human,'new shoot binding')
   mainMenu();click('#settings');click('#controlsTab');click('#restoreKeys');click('#done')
   check(keyFor('KeyL')==='L'&&actionFor('KeyJ')==='KeyK','reset defaults')
+  // Switching changes the input target, never the identity of the ball or the team captain.
+  fresh(true)
+  check(!switching&&down('Tab')&&viewer()===human,'experimental switching defaults off')
+  up('Tab')
+  click('#settings');click('#controlsTab');click('#switchPlayer')
+  check($('#switchPlayer').getAttribute('aria-checked')==='true'&&localStorage.getItem(switchStore)==='on','switch preference persisted')
+  check(down('Tab')&&viewer()===human,'settings keeps keyboard focus traversal');up('Tab')
+  click('#done');click('#resume')
+  const partner=mate(human)
+  human.score=5;human.charge=6;partner.points=3
+  down('KeyD')
+  check(!down('Tab')&&viewer()===partner&&controlled(partner)&&!controlled(human),'handover from captain')
+  dispatchEvent(new KeyboardEvent('keydown',{code:'Tab',repeat:true,cancelable:true}))
+  up('Tab');advance(.11);up('KeyD')
+  check(viewer()===partner&&partner.vx>0&&owner===human&&controllers[0].combo==='','held movement without replaying input')
+  check(captain(partner).score===5&&captain(partner).charge===6&&partner.points===3,'switch preserves score and meter')
+  tap('KeyK');advance(.4)
+  check(owner===partner&&partner.from===human,'call for ball on partner')
+  tap('Space');advance(.23);tap('KeyL')
+  check(ball?.p===partner&&ball.live,'partner takes the shot')
+  setup(0,true)
+  check(owner===partner&&partner.x===hoop,'active player receives inbound')
+  tap('Tab')
+  check(owner===partner&&viewer()===human,'switch back leaves ball with partner')
+  setup(0);tap('KeyK');tap('Tab')
+  check(ball?.to===partner&&viewer()===partner,'switch to intended receiver')
+  advance(.4)
+  check(owner===partner,'controlled player catches pass')
+  setup(1);down('ShiftLeft');advance(.07);up('ShiftLeft')
+  check(partner.stance&&owner===cpu,'partner defends')
+  secondBall=0;secondHalf()
+  check(partner.side===-1&&viewer()===partner&&owner===partner,'keep selection through halftime')
+  click('#settings');click('#controlsTab');click('#switchPlayer');click('#done')
+  check(!switching&&viewer()===human&&owner===partner&&$('#switchHint').hidden,'turning off while paused returns to captain')
+  click('#settings');click('#controlsTab');click('#switchPlayer');click('#done')
+  fresh(false)
+  check(down('Tab')&&viewer()===human&&$('#switchHint').hidden,'Tab remains available outside doubles')
+  up('Tab');fresh(true);toss();tap('Tab')
+  check(viewer()===human&&tip,'switch locked during tip')
+  setup(0);tap('Tab');init()
+  check(viewer()===human&&owner===human&&activeSlots[1]===1,'new match resets control')
+  click('#settings');click('#controlsTab');click('#switchPlayer');click('#done')
   fresh(false,true);down('ShiftLeft');down('KeyD');advance(.22)
   check(human.covering&&human.coverPose===1&&pose(human).bx<0&&Math.abs(human.vx-human.speed*.48)<1,'protected dribble pose and speed')
   up('KeyD');tap('KeyD');advance(.06)
@@ -582,6 +722,34 @@ function tests(){
   check(interval>0&&!info.open&&elapsed===atBreak&&players.map(p=>[p.x,p.y]).join()===positions,'whistle freezes play')
   advance(.35);check(mode==='halftime'&&info.open&&$('#offenseGrid').querySelector('.playDiagram svg'),'tactics after 1.5 seconds')
   click('#done');quickLevel=0
+  // Award only real highlights, once per completed win, across rematches.
+  fresh(true)
+  const winsBefore=medalCounts.win||0
+  score(human,3);setup(0);receive(mate(human),human);score(mate(human),2,true)
+  check(mate(human).dunks===1&&human.threes===1&&human.assists===1,'count the finish and the assist')
+  finishMatch()
+  check($('#break').classList.contains('victory')&&$('#break h2').textContent==='You win!'&&$('#rivalLabel').textContent==='CPU','quick match win screen')
+  check(!$('#ceremony').hidden&&$('#honors').children.length===3&&confetti.length>0,'trophy, confetti and three medals')
+  check(prizes.map(p=>p.key).join()==='win,threes,dunks'&&prizes[1].detail==='1 three','team highlights ranked by actual performance')
+  check(medalCounts.win===winsBefore+1&&JSON.parse(localStorage.getItem(medalStore)).win===winsBefore+1,'match medals persist')
+  const finalState=players.map(p=>[p.x,p.y,p.v,p.dir,p.score,p.points]).join()
+  paintVictory(.7);show('end')
+  check(medalCounts.win===winsBefore+1&&c===display&&players.map(p=>[p.x,p.y,p.v,p.dir,p.score,p.points]).join()===finalState,'celebration is cosmetic and counted once')
+  click('#honors')
+  check(info.open&&!$('#medalCase').hidden&&document.querySelectorAll('.collection .award').length===9,'open medal case from win')
+  click('[aria-controls="numbers"]')
+  check(!$('#numbers').hidden&&info.querySelectorAll('table').length===2&&$('#medalCase').hidden,'return to player stats')
+  click('[aria-controls="medalCase"]')
+  check(!$('#medalCase').hidden&&info.scrollHeight<=info.clientHeight+1,'medal case fits')
+  info.close();click('#resume')
+  check(mode==='play'&&human.score===0&&!human.threes&&!mate(human).dunks&&$('#break').hidden,'rematch resets points and finishes')
+  show('pause');check($('#ceremony').hidden&&$('#honors').hidden&&$('#break h2').textContent==='Paused','pause hides rewards')
+  fresh();score(cpu,2);finishMatch()
+  check(!$('#break').classList.contains('victory')&&$('#ceremony').hidden&&medalCounts.win===winsBefore+1,'loss earns no win')
+  fresh();finishMatch()
+  check($('#ceremony').hidden&&$('#break h2').textContent==='Draw'&&medalCounts.win===winsBefore+1,'draw earns no win')
+  fresh();score(human,2);finishMatch()
+  check($('#ceremony').classList.contains('solo')&&prizes.length===2&&prizes[1].key==='scorer','solo podium, no invented highlights')
   // Drive every power through the actual keyboard listener and render mid-action.
   for(const two of [false,true])for(const card of roster){
     const rest=roster.filter(a=>a!==card).map(a=>a.frame)

@@ -33,18 +33,72 @@ function spaceTarget(p,handler){
   return choice
 }
 
+// Track a defender, not a fixed spot in front of the dribbler. The screener
+// has to get there on foot, stop and make contact before anyone is impeded.
+function clearScreen(p,keepRoll=false){
+  p.pick=null
+  p.settingPick=p.seekingPick=false
+  if(!keepRoll)p.rolling=false
+}
+function primaryGuard(handler){
+  const defenders=rivals(handler)
+  const nearest=defenders.sort((a,b)=>gap(a,handler)-gap(b,handler))[0]
+  const assigned=defenders.find(d=>d.mark===handler&&!d.evaded)
+  return assigned&&gap(assigned,handler)<=gap(nearest,handler)+125?assigned:nearest
+}
+function callScreen(handler,automatic=false){
+  if(!doubles||handler!==owner||tip||resetTime||handler.slam||handler.launch)return false
+  const p=mate(handler)
+  if(controlled(p)||p.pick||p.stunned||p.evaded||p.pickWait||automatic&&p.rolling)return false
+  const mark=primaryGuard(handler)
+  p.pick={mark,until:elapsed+3.2,release:0}
+  p.seekingPick=true
+  p.rolling=false;p.think=p.call=p.routeTime=0
+  p.route=null;p.aim=p.x
+  if(!automatic)beep(485,.13,860,.042)
+  return true
+}
+function screenTarget(p,handler){
+  const pick=p.pick
+  if(pick.release){
+    if(elapsed<pick.release)return p.x
+    clearScreen(p)
+    p.rolling=true
+    return calledTarget(p,handler,'cut')
+  }
+  if(elapsed>pick.until||handler.slam||handler.launch){
+    clearScreen(p)
+    p.pickWait=.75
+    return spaceTarget(p,handler)
+  }
+  if(p.settingPick)return p.x
+  const mark=pick.mark=primaryGuard(handler)
+  const x=inBounds(mark.x+handler.side*91)
+  if(grounded(p)&&Math.abs(p.x-x)<14){
+    p.move=null;p.vx=0;p.seekingPick=false;p.settingPick=true
+    pick.until=Math.min(pick.until,elapsed+1.3)
+    return p.x
+  }
+  if(grounded(p)&&!p.move&&!p.rest&&Math.abs(p.x-x)>320)skill(p,'dash',Math.sign(x-p.x))
+  return x
+}
 function resolveScreen(handler){
   const p=mate(handler)
-  if(!p.settingPick||p.rolling||!grounded(p)||handler.slam||gap(handler,p)>245)return
-  const mark=rivals(p).filter(d=>grounded(d)&&!d.evaded&&gap(d,p)<94&&
-    (d.x-handler.x)*handler.side>=-22).sort((a,b)=>gap(a,handler)-gap(b,handler))[0]
-  if(!mark)return
-  mark.screened=mark.evaded=.65
+  if(!p.settingPick||p.pick?.release||p.pickWait||!grounded(p)||handler.slam||handler.launch)return
+  const mark=p.pick?.mark||primaryGuard(handler)
+  if(!grounded(mark)||mark.evaded||mark.move||gap(mark,p)>106||gap(mark,handler)>250)return
+  mark.screened=mark.evaded=.7
   mark.stance=mark.hands=false
-  mark.guard=mark.reach=mark.vx=0
-  mark.move=null
-  p.settingPick=false;p.rolling=true;p.think=0
-  announce('SCREEN!',teamColor(p),.52)
+  mark.guard=mark.reach=mark.contestTime=mark.vx=0
+  p.pickWait=2.35
+  if(p.pick)p.pick.release=elapsed+.41
+  // The second defender takes the ball. The first picks up the roller on recovery.
+  const help=mate(mark)
+  mark.mark=p;help.mark=handler
+  mark.switchTime=help.switchTime=1.35
+  help.think=[.32,.46,.35,.29,.23,.16,.09][oppositionLevel(help)]
+  help.aim=help.x
+  announce('SCREEN!',teamColor(p),.47)
   beep(125,.14,65)
 }
 function calledTarget(p,q,play){
@@ -54,10 +108,9 @@ function calledTarget(p,q,play){
     const wing=arc+35
     return at(Math.abs(distance(q)-wing)<145?distance(q)+215:wing)
   }
-  if(play==='screen'&&!p.rolling&&distance(q)>240){
-    const target=inBounds(q.x+q.side*165)
-    p.settingPick=grounded(p)&&Math.abs(p.x-target)<60
-    return target
+  if(play==='screen'&&!p.rolling&&distance(q)>220){
+    if(callScreen(q,true))return screenTarget(p,q)
+    return spaceTarget(p,q)
   }
   p.settingPick=false
   if(distance(q)<190)return at(arc+32)
@@ -66,6 +119,8 @@ function calledTarget(p,q,play){
 }
 function getOpen(p,q){
   p.stance=p.hands=false
+  if(p.pick)return screenTarget(p,q)
+  if(p.rolling)return calledTarget(p,q,'cut')
   const {free,lane,open}=passingOption(q,p)
   if(controlled(q)&&open&&!p.callWait&&grounded(p)&&!p.move&&distance(p)<1130){
     p.call=1.15;p.callWait=2.6
@@ -132,7 +187,7 @@ function rememberShot(shooter,made){
   shooter.shotZone=null
   const direction=zone==='arc'?1:zone==='paint'?-1:0
   tendency=tendency*.76+direction*(made?1:.43)
-  const threshold=[2.94,Infinity,2.5,2.05,1.6][roundLevel]
+  const threshold=[2.94,Infinity,2.5,2.05,1.6,1.3,.97][roundLevel]
   if(Math.abs(tendency)>=threshold)adjustment=tendency>0?'arc':'paint'
   else if(Math.abs(tendency)<threshold*.53)adjustment=''
 }
@@ -147,7 +202,7 @@ function defenseRead(){
 function coverage(p,q){
   if(!doubles)return true
   const partner=mate(p)
-  if(p.mark===null||p.mark===q&&gap(p,q)>gap(partner,q)+235){
+  if(p.mark===null||!p.switchTime&&p.mark===q&&!partner.evaded&&gap(p,q)>gap(partner,q)+235){
     const nearer=gap(p,q)<gap(partner,q)?p:partner
     nearer.mark=q;mate(nearer).mark=mate(q)
   }
@@ -157,12 +212,19 @@ function guardTarget(p,q){
   const onBall=coverage(p,q)
   const plan=practice?'full':coveragePlan[p.team]
   const read=p.team===1&&!online&&!practice?adjustment:''
+  const level=oppositionLevel(p)
+  const elite=level>=5,legend=level===6
   const chaseArc=read==='arc'
   const pack=read==='paint'
-  const tight=chaseArc&&distance(q)>arc-55
+  const tight=(chaseArc||legend&&q.three>=80)&&distance(q)>arc-55
   const pickup=plan==='back'?375:plan==='half'?width/2-hoop:Infinity
   const line=chaseArc?Math.max(pickup,arc+325):pickup
-  if(distance(q)>line&&gap(p,q)>155){
+  // Sprint to recover a switch or close the gap on a known shooter.
+  if(elite&&onBall&&grounded(p)&&!p.rest&&!p.move&&gap(p,q)>(legend?335:405)&&
+      (p.switchTime||distance(q)<line&&(tight||p.side*(q.x-p.x)<0))){
+    skill(p,'dash',Math.sign(q.x-p.x))
+  }
+  if(!p.switchTime&&distance(q)>line&&gap(p,q)>155){
     p.hands=p.stance=false
     let depth=plan==='half'?(onBall?535:290):(onBall?265:95)
     if(chaseArc)depth=onBall?arc+185:arc+12
@@ -171,6 +233,19 @@ function guardTarget(p,q){
   }
   if(!onBall){
     p.hands=p.stance=false
+    if(elite){
+      const outlet=p.mark
+      const lane=(outlet.x-q.x)*q.side
+      const beat=(q.x-mate(p).x)*q.side>20||mate(p).evaded
+      if((beat||pack)&&distance(q)<390){
+        p.hands=gap(p,q)<183
+        return inBounds(q.x+q.side*110)
+      }
+      if(Math.abs(lane)>255&&distance(outlet)<690){
+        p.hands=gap(p,outlet)<147
+        return inBounds(outlet.x+q.side*(lane>0?-1:1)*(legend?89:113))
+      }
+    }
     if(pack&&distance(q)<650){
       p.hands=gap(p,q)<230
       return q.target-q.side*68
@@ -194,7 +269,7 @@ function guardTarget(p,q){
     if(ahead>0)return inBounds(q.x-q.side*285)
     return inBounds(Math.abs(behind-q.x)>300?behind:q.x-q.side*350)
   }
-  const d=gap(p,q),level=oppositionLevel(p)
+  const d=gap(p,q)
   const goalSide=(p.x-q.x)*q.side>0
   const driving=q.vx*q.side>50
   if(pack&&distance(q)>340&&goalSide&&d>168){
@@ -204,19 +279,30 @@ function guardTarget(p,q){
   p.stance=grounded(p)&&!p.evaded&&!p.move&&goalSide&&d<167&&
     (pack||driving||practice||q.blocked>0||distance(q)<350||level>=3)
   p.hands=d<176&&!p.evaded&&(q.y<floor-25||q.hold>.85-.12*level||tight||pack||practice||distance(q)<260)
-  if(!p.evaded && !p.lock && !practice){
-    const closeout=tight?184:153
-    const shot=q.slam||q.y<floor-(tight?26:47)
-    if(d<closeout&&shot&&grounded(p)&&Math.random()<.36+.115*level){
-      jump(p);p.guard=.46;p.lock=.85
-    }else if(d<=132&&q.hold>.8-.065*level&&Math.random()<.088+.021*level)steal(p)
+  if(!p.evaded&&!p.lock&&!practice){
+    const closeout=tight?184:elite?174:153
+    const shot=q.slam||q.y<floor-(tight?26:elite?33:47)
+    if(d<closeout&&shot&&grounded(p)&&Math.random()<Math.min(.97,.36+.115*level)&&jump(p)){
+      // Use the same two counters as a human. Challenge a jumper with hands
+      // up or go for a swat at the basket. Neither action guarantees a stop.
+      if(elite&&!q.slam&&distance(q)>250&&Math.random()<(legend?.77:.33)){
+        p.contestTime=.65;p.hands=true
+      }else p.guard=.46
+      p.lock=.85
+    }else if(d<=132&&q.hold>(legend?.33:.8-.065*level)&&
+        (!elite||!q.fake&&!q.move&&(!q.covering||p.steal>80))&&
+        Math.random()<(legend?.33:.088+.021*level))steal(p)
   }
   if(!goalSide&&d<135&&!p.rest&&!practice&&grounded(p))skill(p,'dash',q.side)
-  const cushion=tight?76:pack?125:111-2*level
+  const cushion=tight?76:pack?125:elite?(legend?83:94):111-2*level
   return inBounds(q.x+q.side*(q.slam?55:cushion))
 }
 function runOffense(p){
   p.stance=p.hands=false
+  if(p.ordered&&p.release===null){
+    if(jump(p))p.release=-90
+    return p.x
+  }
   if(p.release!==null){
     if(p.v>=p.release)shoot(p)
     return p.x
@@ -227,17 +313,49 @@ function runOffense(p){
   const contested=paintPressure(p)>.39||guarded&&(near.hands||near.stance)
   const charged=superReady(p)
   const stepBack=charged&&p.power==='Flare'&&dist>=arc
-  const deep=!stepBack&&p.plan<(p.style==='bolt'?.61:.18)
+  const elite=level>=5,legend=level===6
+  const needsThree=half===2&&clock<4&&human.score-cpu.score>=3
+  const deep=!stepBack&&(elite?(needsThree||p.three>=(legend?77:83)||p.plan<.19):p.plan<(p.style==='bolt'?.61:.18))
+  // Leave a brief window to call for the ball after taking control off the ball.
+  if(elapsed-controllers[p.team].switchedAt<.45&&grounded(p)&&clock>.8)return p.x
   // Give the user a chance to call for a return pass or order a shot.
   if(p.hold<.32&&controlled(p.from)&&!suddenDeath&&clock>.8)return p.x
   // Give a charged partner time to reach a useful spot for Solar Link.
   const linking=charged&&p.power==='Solar'&&p.hold<1.3&&playCall[p.team]==='auto'
-  if(p.hold>.44&&partner&&!p.from&&!linking){
+  const urgent=!suddenDeath&&clock<1.05
+  if(elite&&!urgent&&!linking&&grounded(p)&&!p.move&&!p.fake){
+    const pressure=gap(p,near)<164&&!near.evaded&&grounded(near)
+    p.covering=pressure&&p.hold>.19&&(near.reach>0||p.hold<.52)
+    if(pressure&&partner&&playCall[p.team]==='auto'&&!partner.rolling&&
+       !partner.pick&&p.hold>.38&&dist>320&&gap(partner,p)<420&&p.plan<.54){
+      callScreen(p,true)
+    }
+    if(pressure&&!p.rest&&p.hold>(legend?.34:.55)&&dist>176&&!partner?.pick&&(legend||p.plan>.44)){
+      // Sell a hesitation or turn the corner before taking a crowded jumper.
+      if(near.stance&&!p.usedFake&&p.plan<.26){
+        p.usedFake=true
+        fake(p,true)
+        return p.x
+      }
+      if(!deep||dist<arc+75||near.reach||near.stance){
+        skill(p,p.plan>.65?'dash':'spin',p.side)
+        return p.target
+      }
+    }
+    if(pressure&&partner?.pick&&p.hold<1.2&&gap(partner,near)<310){
+      p.covering=true
+      return p.x
+    }
+  }
+  if(elite&&(p.move||p.fake)&&!urgent)return p.target
+  if(p.hold>(elite?.32:.44)&&partner&&!p.from&&!linking){
     const {open,lane}=passingOption(p,partner)
     const play=playCall[p.team]
     const lob=(play==='cut'||partner.rolling)&&inOopRange(partner)
-    if(!online&&p.team===1&&open&&(lob||play==='three'&&Math.abs(distance(partner)-arc-35)<50)){
-      pass(p,lob)
+    const openThree=elite&&partner.three>=(legend?78:85)&&distance(partner)>=arc&&distance(partner)<635
+    const finish=elite&&inOopRange(partner)&&!needsThree
+    if(!online&&p.team===1&&open&&(lob||finish||openThree||play==='three'&&Math.abs(distance(partner)-arc-35)<50)){
+      pass(p,lob||finish||elite&&lane)
       if(ball?.to)ball.shootOnCatch=true
       return p.x
     }
@@ -248,12 +366,13 @@ function runOffense(p){
   }
   if(stepBack&&dist<arc+135&&grounded(p)&&!p.move&&!p.rest&&p.hold>.32)skill(p,'spin',p.side)
   const pullUp=!stepBack&&contested&&dist<565&&(p.blocked>.06||p.plan<.76||dist<320)
-  const urgent=!suddenDeath&&clock<1.05
-  if((p.hold>p.delay&&(dist<=(deep?arc+70:p.dunk-8)||pullUp||p.hold>3.35))||urgent){
-    if(grounded(p)){
-      jump(p)
-      // The final anticipates the apex; every side still uses the same shot odds.
-      p.release=urgent?-550:(Math.random()-.63)*(530-101*level)
+  const freeLook=legend&&!guarded&&((dist>=arc&&dist<=arc+120&&deep)||dist<p.dunk)
+  const ready=elite?Math.min(p.delay,legend?.37:.61):p.delay
+  const inRange=dist<=(deep?arc+70:p.dunk-8)
+  if(urgent||freeLook&&p.hold>.21||p.hold>ready&&(inRange||pullUp||p.hold>3.35)){
+    if(grounded(p)&&jump(p)){
+      const spread=[530,429,328,227,126,70,36][level]
+      p.release=urgent?-550:(Math.random()-.63)*spread
       // Pull away for a jumper instead of forcing a contested dunk.
       if(contested&&dist<275&&p.plan<.84)p.retreat=true
     }
@@ -294,6 +413,10 @@ function chase(p,b){
     }
   }
   if(!b.live&&gap(p,b)<120&&b.y<floor-192&&b.vy>0)jump(p)
+  if(oppositionLevel(p)>=5&&grounded(p)&&!p.move&&(!b.live||b.age>.32)){
+    const attacker=rivals(p).find(q=>grounded(q)&&gap(q,p)<114&&gap(q,{x:target})>Math.abs(p.x-target))
+    if(attacker&&Math.abs(p.x-target)<124)p.stance=true
+  }
   return target
 }
 function ai(p,dt){
@@ -301,7 +424,7 @@ function ai(p,dt){
   p.routeAge+=dt;p.think-=dt
   if(p===owner){
     p.aim=runOffense(p)
-  }else if(p.think<=0){
+  }else if(p.think<=0||p.pick){
     p.think=(.07+Math.random()*.052)*(1-oppositionLevel(p)*.115)
     if(!owner){
       p.aim=chase(p,ball)
@@ -317,7 +440,7 @@ function ai(p,dt){
   }
   if(p===owner&&p.release!==null)return p.retreat?-p.side:0
   let dir=Math.abs(p.aim-p.x)<13?0:Math.sign(p.aim-p.x)
-  if(owner&&owner!==p&&owner.team===p.team&&playCall[p.team]!=='auto')return dir
+  if(owner&&owner!==p&&owner.team===p.team&&(p.pick||p.rolling||playCall[p.team]!=='auto'))return dir
   if(!p.move && grounded(p)){
     // Avoid parking on another player. Give the ball handler priority;
     // allow deliberate runs through occupied spots on the way to a cut.

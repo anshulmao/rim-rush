@@ -8,6 +8,7 @@ async function test(){
   await click('#settings');await click('#controlsTab')
   await click('[data-key="4"][data-alt="0"]');await key('KeyF','f')
   assert.equal(await evaluate('actionFor("KeyF")'),'KeyL')
+  await click('#switchPlayer')
   await click('#done')
   await send('Page.reload')
   for(let i=0;i<150;i++){
@@ -15,6 +16,7 @@ async function test(){
     if(await evaluate('document.readyState==="complete" && typeof mode!=="undefined" && mode==="home" && !info.open && typeof actionFor==="function"'))break
   }
   assert.equal(await evaluate('document.querySelector("footer [data-bind=KeyL]").textContent'),'F','binding survives reload')
+  assert.equal(await evaluate('switching'),true,'switch preference survives reload')
   await click('#teams')
   await pause(360)
   assert.equal(await readCard(),'0')
@@ -44,6 +46,10 @@ async function test(){
   await click('#assign')
   assert.equal(await evaluate('document.querySelector("#slots [data-slot=\'2\'] b").textContent'),'Blaze')
   await click('#lineupDrill')
+  await key('Tab','Tab')
+  assert.equal(await evaluate('viewer()===mate(human)&&owner===human'),true,'native Tab switches to partner')
+  await key('Tab','Tab')
+  assert.equal(await evaluate('viewer()===human&&owner===human'),true,'native Tab returns to captain')
   await key('Space',' ');await pause(240)
   await key('KeyF','f')
   assert.equal(await evaluate('ball?.p===human'),true,'remapped shot')
@@ -51,6 +57,6 @@ async function test(){
   await click('#pause')
   assert.equal(await evaluate('document.querySelector("#break h2").textContent'),'Paused')
   assert.deepEqual(errors,[])
-  console.log('PASS · saved bindings after reload, remapped shot, local file, native mouse drag, touch swipe, keyboard swap, card flip and pick, practice and pause')
+  console.log('PASS · saved bindings after reload, remapped shot, Tab switching, local file, native mouse drag, touch swipe, keyboard swap, card flip and pick, practice and pause')
 }
 test().catch(error=>{console.error(error);process.exitCode=1}).finally(close)

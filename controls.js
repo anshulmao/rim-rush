@@ -6,7 +6,7 @@ const actions=[
   ['Space','Jump','ArrowUp'],['KeyS','Pump fake','ArrowDown'],
   ['KeyL','Shoot / steal','KeyX'],['KeyK','Pass / hands up','KeyJ'],
   ['ShiftLeft','Protect / guard','ShiftRight'],['KeyW','Spin / lob'],
-  ['KeyZ','Super'],['KeyR','Practice reset']
+  ['KeyZ','Super'],['KeyR','Practice reset'],['KeyE','Call screen']
 ]
 const allowedActions=new Set(actions.map(([code])=>code))
 const keyNames={
@@ -20,12 +20,25 @@ const keyNames={
 const validKey=code=>typeof code==='string'&&(/^(Key[A-Z]|Digit\d|Numpad\d)$/.test(code)||Object.hasOwn(keyNames,code))
 const keyName=code=>!code?'—':keyNames[code]||code.replace(/^(Key|Digit)/,'').replace('Numpad','N ')
 const inputStore='rimrush.keys.v1'
+const switchStore='rimrush.switch.v1'
+let switching=false
+try{switching=localStorage.getItem(switchStore)==='on'}catch{}
+function updateSwitchHint(){
+  $('#switchHint').hidden=!(switching&&doubles)
+  $('#screenHint').hidden=!doubles
+}
 function defaults(){
   return actions.map(([primary,,alt])=>[primary,alt||''])
 }
 function loadBindings(){
   try{
     const saved=JSON.parse(localStorage.getItem(inputStore))
+    // Keep older key layouts intact, including players who already assigned E.
+    if(Array.isArray(saved)&&saved.length===10){
+      const keys=saved.flat()
+      const code=[...'EQCVBFGHIJMNOPTUYZXADKLRSW'].map(k=>'Key'+k).find(k=>!keys.includes(k))
+      saved.push([code,''])
+    }
     const used=new Set()
     if(Array.isArray(saved)&&saved.length===actions.length&&saved.every(row=>
       Array.isArray(row)&&row.length===2&&row.every((code,i)=>
@@ -36,7 +49,7 @@ function loadBindings(){
 let bindings=loadBindings(),bindingEdit=null
 const physicalKeys=new Map()
 const keyFor=action=>keyName(bindings[actions.findIndex(([code])=>code===action)][0])
-const keyText=str=>str.replace(/\b(Space|Shift|SPACE|SHIFT|[ADSWLKZR])\b/g,t=>
+const keyText=str=>str.replace(/\b(Space|Shift|SPACE|SHIFT|[ADSWLKZRE])\b/g,t=>
   keyFor(t.length===1?'Key'+t:t.toUpperCase()==='SHIFT'?'ShiftLeft':'Space'))
 function actionFor(code){
   if(!code)return null
@@ -60,7 +73,10 @@ function updateLabels(){
   if(mode==='lineup')scout(roster[focusId])
 }
 function controlsPanel(){
-  return '<section id="controlsPanel" hidden><div class="bindingGrid">'+
+  return '<section id="controlsPanel" hidden>'+
+    '<button id="switchPlayer" role="switch" aria-checked="'+switching+'"><kbd>Tab</kbd>'+
+    '<span>Switch teammate <em>Experimental</em><small>Take control of your partner in 2v2. The ball stays in play.</small></span>'+
+    '<b>'+(switching?'On':'Off')+'</b><i></i></button><div class="bindingGrid">'+
     actions.map(([,name],i)=>'<div class="bindingRow"><strong>'+name+'</strong>'+
       [0,1].map(j=>'<button data-key="'+i+'" data-alt="'+j+'" aria-label="'+name+
         (j?' alternate':' primary')+'"></button>').join('')+'</div>').join('')+
@@ -81,11 +97,22 @@ function saveBindings(){
   catch{message='Keys changed for this session. Browser storage is unavailable.'}
   showBindings(message)
   updateLabels()
-  const cut=info.querySelectorAll('[data-play="cut"]')
-  for(const b of cut)b.querySelector('small').textContent=keyText(attackOptions[2][2])
+  for(const [key,,description] of attackOptions){
+    for(const b of info.querySelectorAll('[data-play="'+key+'"]'))b.querySelector('small').textContent=keyText(description)
+  }
 }
 function bindControls(){
   showBindings()
+  const toggle=$('#switchPlayer')
+  toggle.onclick=()=>{
+    switching=!switching
+    toggle.setAttribute('aria-checked',switching)
+    toggle.querySelector('b').textContent=switching?'On':'Off'
+    if(!switching)requestSwitch(true)
+    updateSwitchHint()
+    try{localStorage.setItem(switchStore,switching?'on':'off')}
+    catch{$('#bindingHint').textContent='Switching preference saved for this session.'}
+  }
   for(const b of info.querySelectorAll('[data-key]'))b.onclick=()=>{
     const i=+b.dataset.key,j=+b.dataset.alt
     showBindings('Press a key for '+actions[i][1]+'. Esc cancels.'+(j?' Backspace clears.':''))

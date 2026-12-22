@@ -5,10 +5,11 @@ const slotNames=['You','Opponent 1','Teammate','Opponent 2']
 let cupDraft=false,focusId=0,flipped=false
 const visibleSlots=()=>cupDraft?(doubles?[0,2]:[0]):doubles?[0,2,1,3]:[0,1]
 const mySlots=()=>visibleSlots().filter(i=>!online||i%2===localTeam)
-const localWon=()=>viewer().score>players[1-localTeam].score
+const localWon=()=>players[localTeam].score>players[1-localTeam].score
 let activeSlot=0,returnMode='home',savedSetup
 function show(state){
   mode=state
+  updateSwitchHint()
   physicalKeys.clear()
   resetKeys()
   for(const screen of ['home','lineup','draw','break']){
@@ -25,8 +26,10 @@ function show(state){
     const title=champion?'Champions!':cup&&!won?'Eliminated':human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
     $('#break h2').textContent=end?title:'Paused'
     $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
-    $('#result').textContent=viewer().score+'  –  '+players[1-localTeam].score
-    $('#medal').toggleAttribute('hidden',!champion)
+    $('#result').textContent=players[localTeam].score+'  –  '+players[1-localTeam].score
+    $('#break').classList.toggle('victory',end&&won)
+    $('#ceremony').hidden=$('#honors').hidden=!(end&&won)
+    if(end&&won)startVictory(champion)
     $('#editTeams').hidden=!!cup||online
     $('#outcome').hidden=!cup||!end
     if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:'Wins · '+cup.index+' / 4'
@@ -41,8 +44,24 @@ function enableAudio(){
     audio.resume().catch(()=>{})
   }
 }
+// A quick click on a cold connection should never start the clock behind missing art.
+function waitForCourt(start){
+  dialog('Loading court','<div id="prepare" role="status"><p>Getting '+venues[venue].name+' ready…</p><div class="track"></div></div>')
+  const panel=$('#prepare')
+  const current=()=>info.open&&panel.isConnected
+  prepareArt(venue).then(()=>{
+    if(!current())return
+    info.close()
+    start()
+  },()=>{
+    if(!current())return
+    panel.innerHTML='<p>Couldn’t load the players or court. Check the connection and try again.</p><button>Retry</button>'
+    panel.querySelector('button').onclick=()=>{info.close();waitForCourt(start)}
+  })
+}
 function begin(training=false){
   enableAudio()
+  if(!courtReady())return waitForCourt(()=>begin(training))
   practice=training
   init()
   if(!practice)toss()
@@ -52,8 +71,9 @@ function begin(training=false){
 function finishMatch(){
   if(cup)cup.rounds[cup.index].result=human.score+'–'+cpu.score
   show('end')
-  beep(localWon()?530:190,.6,localWon()?1040:80)
   if(online)syncPhase()
+  if(localWon())victoryChime()
+  else beep(190,.6,80)
 }
 function mainMenu(){
   if(online)leaveRoom()
@@ -67,8 +87,7 @@ function chooseTeams(forCup=false){
   show('lineup')
 }
 const stages=['First round','Quarterfinal','Semifinal','Final']
-const stageLevels=['Rookie','Pro','All-Star','Legend']
-const quickLevels=['Classic',...stageLevels]
+const stageLevels=cupLevels.map(i=>quickLevels[i])
 function buildCup(){
   const team=doubles?[lineup[0],lineup[2]]:[lineup[0]]
   // Rank balanced groups, randomizing close seeds. No repeat opponents.
@@ -134,6 +153,7 @@ function leaveDraw(){
 }
 
 function updateModes(){
+  updateSwitchHint()
   for(const b of document.querySelectorAll('[data-mode]')){
     b.setAttribute('aria-pressed',String(Number(b.dataset.mode)===(doubles?2:1)))
   }
@@ -155,7 +175,7 @@ const metrics=[
   ['three','3PT','Accuracy beyond the arc'],
   ['dunk','Dunk','Takeoff range and finishing'],
   ['dash','Speed','Movement across the court'],
-  ['full','Jump','Height on shots and rebounds'],
+  ['full','Jump','Height'],
   ['shield','Block','Shot pressure and dunk blocks'],
   ['steal','Steal','Reach and beating a protected dribble']
 ]
@@ -164,7 +184,8 @@ function scout(p){
   $('#scout').innerHTML=rating(p).map((v,i)=>{
     const [symbol,label,help]=metrics[i]
     return '<div class="rating">'+icon(symbol)+'<strong>'+label+'</strong><b>'+v+'</b>'+
-      '<div class="track"><div style="width:'+v+'%"></div></div><span>'+help+'</span></div>'
+      '<div class="track"><div style="width:'+v+'%"></div></div><span>'+help+
+      (label==='Jump'?' · '+secondJumpDelay(p).toFixed(2)+'s to jump again':'')+'</span></div>'
   }).join('')
   const s=powers[p.power]
   $('#signature').innerHTML=icon(s.icon)+'<div><h3>'+s.name+'<small> '+keyFor('KeyZ')+' &nbsp; / &nbsp; '+s.role+'</small></h3><p>'+s.desc+'</p></div>'
@@ -174,7 +195,16 @@ function portrait(p,mirror){
   pic.width=pic.height=300
   const ctx=pic.getContext('2d')
   if(mirror){ctx.translate(300,0);ctx.scale(-1,1)}
-  head(p,150,150,296,ctx)
+  if(hasArt(spriteSheet))head(p,150,150,296,ctx)
+  else{
+    pic.className='portraitPreview'
+    pic.style.backgroundPosition=(p.frame%5*25)+'% '+Math.floor(p.frame/5)*100+'%'
+    if(mirror)pic.style.transform='scaleX(-1)'
+    spriteSheet.addEventListener('load',()=>{
+      head(p,150,150,296,ctx)
+      pic.className='';pic.style.removeProperty('transform')
+    },{once:true})
+  }
   return pic
 }
 
@@ -186,22 +216,36 @@ function roleName(slot){
 }
 const wrap=i=>(i+roster.length)%roster.length
 const deck=$('#bench')
+function loadCard(card,frame,primary){
+  const pair=artPairs[Math.floor(frame/2)],front=card.querySelector('.faceArt')
+  if(!front.children.length)front.append(portrait(roster[frame],false))
+  if(!pair||front.querySelector('img'))return
+  const img=new Image()
+  img.alt=''
+  img.decoding='async'
+  img.fetchPriority=primary?'high':'low'
+  img.hidden=true
+  img.onload=()=>{
+    img.hidden=false
+    front.querySelector('canvas')?.remove()
+  }
+  img.onerror=()=>img.remove()
+  img.src='assets/cards-'+pair+'.webp'
+  front.append(img)
+}
 function buildDeck(){
   for(const p of roster){
     const b=document.createElement('button')
     b.className='collectible'
     b.dataset.player=p.frame
     b.style.setProperty('--tint',p.color)
-    const pair=artPairs[Math.floor(p.frame/2)]
-    if(pair)b.style.setProperty('--art','url("cards-'+pair+'.png")')
-    b.style.setProperty('--crop',p.frame%2?'right':'left')
+    b.dataset.crop=p.frame%2?'right':'left'
     const s=powers[p.power]
     b.innerHTML='<span class="cardSides"><span class="front"><span class="faceArt"></span><span class="foil"></span><span class="serial">#'+
       p.number+'</span><span class="cardName">'+p.name+'<small>'+p.trait+'</small></span></span>'+
       '<span class="cardBack"><span class="skillHead">'+icon(s.icon)+'<strong>'+p.name+' · '+s.role+'</strong></span>'+
       '<b>'+s.name+'</b><span>'+s.desc+'</span><strong>When to use it</strong><span>'+s.when+'</span>'+
       '<span class="cost"><kbd data-bind="KeyZ">'+keyFor('KeyZ')+'</kbd> 10 charge · 2 per team</span></span></span>'
-    if(!pair)b.querySelector('.faceArt').append(portrait(p,false))
     b.onclick=()=>p.frame===focusId?flipCard():browse(p.frame)
     deck.append(b)
     const pip=document.createElement('button')
@@ -234,6 +278,7 @@ function browse(id){
     b.style.setProperty('--offset',clamp(offset,-2,2))
     b.dataset.distance=Math.min(2,level)
     b.dataset.position=offset<0?'left':offset>0?'right':'center'
+    if(level<2)loadCard(b,n,primary)
     b.tabIndex=level<2?0:-1
     b.setAttribute('aria-hidden',level>1)
     b.classList.remove('flipped')
@@ -352,7 +397,10 @@ function togglePause(){
   if(mode==='play'&&interval)return
   if(online){requestPause();return}
   if(mode==='play')show('pause')
-  else if(mode==='pause')show('play')
+  else if(mode==='pause'){
+    if(!courtReady())return waitForCourt(()=>show('play'))
+    show('play')
+  }
 }
 $('#go').onclick=()=>begin()
 $('#friend').onclick=()=>openRoom()
@@ -417,13 +465,17 @@ function table(head,rows,cls=''){
 function courtChoices(){
   return '<div class="courts" role="group" aria-label="Court">'+
     venues.map((v,i)=>'<button data-venue="'+i+'" aria-pressed="'+(venue===i)+'" style="--tint:'+v.accent+'">'+
-      '<img alt="" src="'+v.file+'"><span>'+v.name+'</span></button>').join('')+'</div>'
+      '<i class="thumbnail" style="--thumbnail:'+courtPreview(i)+'"></i><span>'+v.name+'</span></button>').join('')+'</div>'
 }
 function setCourt(index){
   venue=index
   const v=venues[index]
+  const picture=requestCourt(index)
+  if(!hasArt(picture))picture.addEventListener('load',()=>{
+    if(venue===index&&(mode==='pause'||mode==='end'))draw()
+  },{once:true})
   $('#venue span').textContent=v.name
-  document.documentElement.style.setProperty('--scene','url("'+v.file+'")')
+  applyScene(index)
   const side=localTeam?'left':'right'
   canvas.setAttribute('aria-label',v.name+' basketball court. Attack '+side+' first, then switch baskets.')
 }
@@ -445,7 +497,7 @@ const attackOptions=[
   ['auto','Auto','Find space and react to your drive.'],
   ['three','3PT line','Stay outside the arc for a catch-and-shoot three.'],
   ['cut','Cut to rim','Lob with W + K and tap L in flight for an alley-oop.'],
-  ['screen','Screen','Set a screen on the defender, then roll to the basket.'],
+  ['screen','Screen','Pick and roll. Tap E to call one on any play.'],
   ['random','Random','Choose a three, cut or screen each possession.']
 ]
 const guardOptions=[
@@ -516,14 +568,14 @@ function bindTactics(){
     if(online)sendTeam()
     for(const p of players){
       p.think=0;p.mark=null
-      if(p.team===+team&&play){p.settingPick=p.rolling=false;p.route=null;p.routeTime=0}
+      if(p.team===+team&&play){clearScreen(p);p.route=null;p.routeTime=0}
     }
   }
 }
 onHalftime=()=>{
   show('halftime')
   const possession=secondBall===localTeam?'Your ball':online?'Friend ball':'CPU ball'
-  dialog('Halftime','<div id="durations"><div class="halfScore"><b>'+viewer().score+' – '+players[1-localTeam].score+
+  dialog('Halftime','<div id="durations"><div class="halfScore"><b>'+players[localTeam].score+' – '+players[1-localTeam].score+
     '</b> '+(localTeam?'Attack right →':'← Attack left')+' · '+possession+'</div>'+tacticRows(true)+
     '<button id="done">'+(online?'Ready for second half':'Start second half ▶')+'</button></div>')
   bindTactics()
@@ -560,8 +612,17 @@ $('#settings').onclick=()=>{
   function selectLevel(level){
     quickLevel=level
     for(const b of info.querySelectorAll('[data-level]'))b.setAttribute('aria-pressed',Number(b.dataset.level)===level)
-    const description=level?'Rooftop Cup '+stages[level-1].toLowerCase()+' AI':'Original Quick Match AI'
-    $('#aiDetail').textContent=description+(level>=2?' · Adjusts to outside shots and drives.':' · Applies to your next Quick Match or rematch.')
+    const round=cupLevels.indexOf(level)
+    const stage=round<0?'':'Rooftop Cup '+stages[round].toLowerCase()+' · '
+    $('#aiDetail').textContent=stage+[
+      'Original Quick Match AI. Changes apply to your next match or rematch.',
+      'Gives you room to shoot and sticks to the game plan.',
+      'Adjusts to repeat drives and outside shots.',
+      'Tighter contests and quicker passes to open players.',
+      'Former Legend level. Fast closeouts and well-timed shots.',
+      'Very hard. Uses screens, counters pressure and attacks open lanes.',
+      'Toughest AI. Switches quickly, cuts off drives and hunts open threes.'
+    ][level]
   }
   for(const b of info.querySelectorAll('[data-level]'))b.onclick=()=>selectLevel(Number(b.dataset.level))
   selectLevel(quickLevel)
@@ -584,32 +645,50 @@ $('#settings').onclick=()=>{
   }
   $('#done').onclick=closeDialog
 }
-$('#stats').onclick=()=>{
+$('#stats').onclick=()=>showStats(false)
+$('#honors').onclick=()=>showStats(true)
+function showStats(collection){
   const ratings=table(['Player',...metricNames,'Super'],roster.map(p=>[
     '<strong style="color:'+p.color+'">'+p.name+'</strong>',...rating(p),powers[p.power].name
   ]))
   const live=['play','pause','end'].includes(mode)
-  const box=live?table(['Player','Points','Assists','Steals','Blocks','Rebounds'],players.map(
-    p=>[p.name,p.points,p.assists,p.steals,p.blocks,p.rebounds]))+'<h3>Ratings</h3>':''
-  dialog('Player stats',box+ratings+'<p>Ratings out of 100. Earn 10 charge per super. Each team can use two per game.</p>')
+  const box=live?table(['Player','Points','Threes','Dunks','Assists','Steals','Blocks','Rebounds'],players.map(
+    p=>[p.name,p.points,p.threes,p.dunks,p.assists,p.steals,p.blocks,p.rebounds]))+'<h3>Ratings</h3>':''
+  dialog('Player stats','<div id="statsViews" class="settingsTabs" role="group" aria-label="Stats section">'+
+    '<button aria-controls="numbers">'+icon('ball')+'Players</button>'+
+    '<button aria-controls="medalCase">'+icon('trophy')+'Medal case</button></div>'+
+    '<div id="numbers">'+box+ratings+'<p>Ratings out of 100. Earn 10 charge per super. Each team can use two per game.</p></div>'+
+    '<div id="medalCase">'+medalCase()+'</div>')
+  const tabs=$('#statsViews').children
+  function selectTab(selected){
+    for(const item of tabs){
+      item.setAttribute('aria-pressed',item===selected)
+      document.getElementById(item.getAttribute('aria-controls')).hidden=item!==selected
+    }
+  }
+  for(const item of tabs)item.onclick=()=>selectTab(item)
+  selectTab(tabs[Number(collection)])
 }
 $('#guide').onclick=()=>dialog('How to play',table([],[
   ['A / D','Move. Double-tap either direction to sprint through a defender.'],
-  ['Space','Jump at tip-off. Land with the ball to shoot automatically. Switch baskets at halftime.'],
+  ['Space','Jump at tip-off. Land with the ball to shoot. Tap again after landing for a quick second jump, then recover. Higher Jump ratings shorten the first wait.'],
   ['L · Attack','Shoot near the peak. Tap L during or after a pass to tell your teammate to shoot.'],
   ['K · Attack','Pass or call for a return pass in 2v2. Use W + K to lob over traffic. Near the rim, tap L during the lob for an alley-oop.'],
+  ['E · Screen','Call your teammate to screen your defender. Drive past the pick or pass to the roller. Hold Shift off the ball to set a screen yourself.'],
   ['K · Defense','Hold for hands up. Space + K contests a shot in the air. Cover a receiver tightly to intercept.'],
   ['L · Defense','Strip a dribbler to stun them for half a second. Swipe near a receiver to intercept. Jump and tap L to block.'],
   ['Shift · Attack','Shield the dribble at half speed. Double-tap a direction to burst out. Strong defenders can still strip you.'],
   ['Shift · Defense','Stop drives. During a rebound, hold Shift and move into a grounded opponent with A or D to push them away.'],
-  ['S','Pump fake on offense. Try D D A S D for a step-through.'],
+  ['S / Shift + S','Pump fake with S. Sell a hesitation with Shift + S to draw more defenders into the air, then drive.'],
   ['Z','Spend 10 charge for a super. Use the ball handler on offense or an eligible defender. Two per team each game.'],
+  ['Tab','Enable Switch teammate in Settings → Controls. In 2v2, switch after the tip. Tap again to switch back.'],
   ['Esc','Pause or resume. In practice, press R to reset the play.']
 ],'rules')+'<p><strong>Charge</strong> &nbsp; +1 for a two, +2 for a dunk or three, +3 for a three after a move. Add 1 for an assist, steal, steal leading to a basket, block or defensive rebound.</p>')
 $('#moves').onclick=()=>dialog('Skill moves',table([],[
   ['D D  or  A A','Sprint. Double-tap to burst past a set defender.'],
   ['D D A','Crossover. Sprint right, then snap back left with a low dribble.'],
   ['D D A S D','Step-through. Cross back, sell the fake with S, then push right through the opening.'],
+  ['Shift + S','Hesitation. Rise briefly with the ball, then drive past a defender who jumps. S alone is a pump fake.'],
   ['W + D  or  W + A','Spin. Hold W and tap the direction you want to exit.'],
   ['Space + '+(localTeam?'D':'A')+', then L','Fadeaway. Jump away from the hoop and shoot at the peak. Use '+(localTeam?'A':'D')+' after halftime.'],
   ['Shift + D or A','Protect the ball as you move, then double-tap to sprint. Moves also work without Shift.'],
@@ -646,6 +725,11 @@ window.addEventListener('keydown',e=>{
     if(mode==='lineup'&&/^Digit[0-9]$/.test(code))draft((Number(code.at(-1))||10)-1)
     return
   }
+  if(code==='Tab'&&switching&&doubles){
+    e.preventDefault()
+    if(!e.repeat)requestSwitch()
+    return
+  }
   if(!actionFor(code))return
   e.preventDefault()
   if(e.repeat||interval)return
@@ -679,11 +763,13 @@ function loop(now){
       if(online&&mode==='play')sendFrame(now)
     }
     draw()
-  }else lag=0
+  }else{
+    lag=0
+    if(mode==='end'&&localWon())animateVictory(now)
+  }
   last=now
   requestAnimationFrame(loop)
 }
-for(const sheet of sheets)sheet.onload=()=>{if(mode==='lineup')renderTeams()}
 updateModes()
 updateLabels()
 show('home')

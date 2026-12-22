@@ -57,7 +57,7 @@ function browserSession(){
   }
   const touch=(type,pos)=>send('Input.dispatchTouchEvent',{type,touchPoints:pos?[pos]:[]})
   async function key(code,key){
-    const value=key===' '?32:key==='ArrowRight'?39:key.charCodeAt(0)
+    const value=key==='Tab'?9:key===' '?32:key==='ArrowRight'?39:key.charCodeAt(0)
     const params={code,key,windowsVirtualKeyCode:value}
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',...params})
     await send('Input.dispatchKeyEvent',{type:'keyUp',...params})
@@ -70,6 +70,7 @@ function browserSession(){
       await send('Runtime.enable')
     }
     await send('Page.navigate',{url})
+    if(url==='about:blank')return
     for(let i=0;i<300;i++){
       if(await evaluate('document.readyState==="complete" && !!document.querySelector("#teams")'))return
       await pause(80)

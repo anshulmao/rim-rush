@@ -69,7 +69,7 @@ async function loadCourt(){
   room.status='linked'
   roomUI()
   try{
-    await Promise.all([...sheets,backgrounds[venue]].map(img=>img.decode()))
+    await prepareArt(venue)
     if(room!==current)return
     room.assets=true
     renderTeams()
@@ -174,7 +174,10 @@ function acceptTeam(msg){
   if(offense[team]!==msg.attack||defense[team]!==msg.guard){
     offense[team]=msg.attack;defense[team]=msg.guard
     pickTactics(team)
-    for(const p of players)if(p.team===team){p.think=0;p.mark=null;p.route=null}
+    for(const p of players)if(p.team===team){
+      p.think=0;p.mark=null;p.route=null;p.routeTime=0
+      clearScreen(p)
+    }
   }
   if(['lineup','halftime','end'].includes(mode))room.ready[team]=msg.ready
   if(mode==='lineup')renderTeams()
@@ -240,6 +243,11 @@ function syncPhase(start=false){
   room.epoch++
   room.link.send({type:'phase',mode,start,pausedBy:room.pausedBy,...snapshot()})
 }
+function requestSwitch(reset=false){
+  if(!doubles||!['play','pause'].includes(mode))return
+  if(online&&localTeam)room.link.send({type:'switch',reset,epoch:room.epoch})
+  else if(switchPlayer(0,reset)&&online)room.lastSent=-100
+}
 function sendKey(code,down){
   room.link.send({type:'key',code,down,epoch:room.epoch})
 }
@@ -274,13 +282,17 @@ function receivePacket(msg,fast){
   if(msg.type==='team'&&acceptTeam(msg)){startIfReady();return}
   if(localTeam)return
   if(msg.type==='pause'&&typeof msg.pause==='boolean')changePause(msg.pause,1)
+  if(msg.type==='switch'&&typeof msg.reset==='boolean'&&['play','pause'].includes(mode)){
+    if(switchPlayer(1,msg.reset))room.lastSent=-100
+    return
+  }
   if(mode!=='play'||interval)return
   const held=controllers[1].held
   if(msg.type==='release'){held.clear();controllers[1].combo='';return}
   if(msg.type==='key'&&allowedActions.has(msg.code)&&msg.code!=='KeyR'){
     if(msg.down===false)held.delete(msg.code)
     else if(msg.down===true&&!held.has(msg.code)){
-      control(msg.code,cpu)
+      control(msg.code,activePlayer(1))
       room.lastSent=-100
     }
   }

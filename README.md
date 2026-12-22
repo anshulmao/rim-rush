@@ -2,7 +2,7 @@
 
 [Play Rim Rush](https://anshulmao.github.io/rim-rush/) in a desktop browser. For solo play, open [index.html](index.html) directly. The local game needs no internet connection, installation, or server.
 
-[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Artwork and generation prompts](ART.md)
+[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Artwork and generation prompts](ART.md)
 
 ## Play a friend
 
@@ -16,15 +16,19 @@
 
 ## Start a game
 
-Choose **Settings → Match → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Rookie, Pro, All-Star and Legend match the four tournament rounds. Changes apply to the next Quick Match or rematch and leave your chosen game length, teammate, practice and tournament progression unchanged.
+Choose **Settings → Match → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Rookie, Pro, All-Star and Legend match the four tournament rounds. **Superstar** is the former Legend tier. **MVP** adds tougher pressure, better off-ball decisions and quicker switches. **Legend** is now the hardest level, closing on shooters earlier and punishing open passing lanes. Shot odds and the two-super limit apply equally to both teams. Changes apply to the next Quick Match or rematch and leave your chosen game length, teammate, practice and tournament progression unchanged.
 
 - **Quick Match** uses the current lineup. Open **Choose teams**, pick a slot, then swipe, drag, scroll or press ← / → to browse. Click the center card or **Flip for super** to see its effect and timing. **Select** below the card or Space confirms the pick and advances to the next slot. **Play match**, **Practice**, **View draw** and **Ready** also select the highlighted card. Choosing an assigned player swaps slots. Use 1–9 and 0 for direct picks in roster order.
 - **Tournament** starts the Rooftop Cup. Pick yourself and, in 2v2, your teammate. Choose **View draw** to see four different opponents or four different pairs. Win all four rounds to lift the cup. The AI reacts faster and times shots better each round. The Legend final lasts 30 seconds longer.
 - **Practice court** gives you unlimited time and returns possession after turnovers. Use R to reset a drill.
 - **Courts** can be changed with the court name in the header or in **Settings → Match**. Rooftop Arena, Pacific Pier and Neon Dome have the same basket and court dimensions. Changing courts in a local match pauses play and preserves the score.
-- **Settings → Match** offers 30, 60, 90, 120, 180 and 300 seconds of live play. Set the length before starting a match or the first round of a cup. Later changes apply to the next match or cup. Match settings, lineups and cup progress last until you reload or leave the game. Key bindings are saved separately.
+- **Settings → Match** offers 30, 60, 90, 120, 180 and 300 seconds of live play. Set the length before starting a match or the first round of a cup. Later changes apply to the next match or cup. Match settings, lineups and cup progress last until you reload or leave the game. The browser saves key bindings, the switching preference and your medals separately when storage is available.
 
 After a basket, the other team starts directly under its own hoop. Bring the ball upcourt or pass ahead. Even a well-timed shot from your own baseline has low odds.
+
+## Winning and medals
+
+A win brings your lineup to the podium with a trophy and confetti. Click the medals or open **Player stats → Medal case** to see nine collectible awards. Each match win earns Winner, with Champion taking its place after the fourth straight cup win. Up to two more medals recognize your strongest team highlights from points, threes, dunks, assists, blocks, steals and rebounds. Each game counts once. Reduced motion keeps the podium still.
 
 ## Tactics
 
@@ -33,7 +37,7 @@ Open **Settings → Tactics**. The **Offense** and **Defense** pages each offer 
 - **Auto** finds space as the play develops.
 - **3PT line** keeps the receiver outside the arc. Pass with K, then tap L to call for a shot.
 - **Cut to rim** sends the receiver to the hoop. Use W + K then L for an alley-oop.
-- **Screen** briefly holds up a grounded defender, then the screener rolls to the rim. Drive through the opening or pass.
+- **Screen** automatically sends your teammate to pick the ball handler’s defender. **E** calls one screen on demand even when you picked a different play. Wait for **Pick set**, then drive through the opening or pass to the roller with K. A grounded defender caught on the screen loses pursuit briefly. Watch for the other defender switching onto you. An opponent who jumps or sprints through can avoid contact.
 - **Random** selects a play each possession. Defense has a separate Random option.
 
 **Settings → Tactics → Defense** applies immediately in matches. Choose separately for the opposing AI and your 2v2 teammate. **Stay back** protects the paint. **Half-court press** picks up the ball at midcourt and is the default. **Full-court press** challenges the ball handler from the baseline and can leave room for cuts behind the defense.
@@ -46,6 +50,8 @@ Timed matches have two equal halves, 30 seconds each by default. Your player is 
 
 Open **Settings → Controls**, click a primary or alternate key and press its replacement. Assigning a key already used by another action swaps the bindings. Esc cancels an edit and Backspace clears an alternate. Use **Restore defaults** to start over. The game remembers your layout in this browser when local storage is available. In-game prompts, the guide and move sequences use your current keys. The table below shows the defaults.
 
+**Experimental 2v2 switching** is off by default. Turn on **Settings → Controls → Switch teammate** to use **Tab** on offense or defense during live play. The ring and **You** marker follow the player you control. Your previous player becomes AI-controlled and keeps the ball if they had it. Use K for a return pass or L to call for their shot. Your team shares the same score and super meter. Each side can switch independently in a friend match. Selection lasts through halftime and resets for a new game.
+
 | Key | On offense | On defense |
 | --- | --- | --- |
 | A / D or ← / → | Move, double-tap to sprint | Move, double-tap to sprint |
@@ -54,12 +60,17 @@ Open **Settings → Controls**, click a primary or alternate key and press its r
 | K | Pass or call for the ball in 2v2 | Hold for hands up, jump with Space + K to contest |
 | W + K | Lob or call for a lob | Jump with Space and tap L near the receiver |
 | S or ↓ | Pump fake | — |
-| Shift | Protect your dribble or box out on a rebound | Hold a defensive stance or box out on a rebound |
+| Shift + S | Hesitate to draw a defender into a jump | — |
+| E | Call for a screen in 2v2 | — |
+| Shift | Protect the dribble, set an off-ball screen or box out | Hold a defensive stance or box out on a rebound |
+| Tab | Switch teammate when enabled | Switch teammate when enabled |
 | Z | Use the ball handler’s super | Use an available defensive or rebound super |
 | Esc | Pause or resume | Pause or resume |
 
-X also shoots and steals. J also passes or calls for a pass. **Player stats** shows arcade ratings and live points, assists, steals, blocks and rebounds.
+X also shoots and steals. J also passes or calls for a pass. **Player stats** shows arcade ratings and live points, threes, dunks, assists, steals, blocks and rebounds.
 
+- **Second jumps** — Tap Space again after you land. A higher Jump rating cuts the wait for a quick second takeoff. The card shows each player’s recovery time. Taps during that first landing delay are queued. A second leap within 0.62 seconds of landing triggers a 0.52-second rest. Airborne taps have no effect.
+- **Hesitation** — Press Shift + S with the ball. A nearby CPU defender is more likely to jump than on a regular S pump fake. Drive or shoot after they bite. Disciplined defenders may stay down.
 - **Shooting** — Tap L near the peak of a jump for the best odds. A standing shot can still go in. If you jump with the ball and keep possession until landing, you automatically shoot. Shots from beyond the arc count for three.
 - **Passing** — K passes to your teammate. Tap L during a pass for a catch-and-shoot. A defender overlapping the receiver at the catch intercepts automatically. Otherwise the defender needs a timed L swipe near the receiver as the ball arrives. Standing in the middle of the lane won't stop a pass.
 - **Alley-oops** — Look for **OOP · W + K** near the rim. Lob with W + K, then tap L while the ball is still in flight so your teammate jumps for the catch and dunk. A defender can jump to intercept or block the finish.
@@ -108,10 +119,12 @@ Chain taps less than 0.38 seconds apart while dribbling on the ground. Swap A an
 
 ## Files
 
-- **game.js** contains the roster, controls, match rules, movement, physics and scoring. To add a player, append a new roster entry, add its head rectangle to **art.js**, and choose a power key or define a signature in **powers.js**. Add card sheets in pairs to `artPairs` in **ui.js**. The left half uses an even frame and the right half uses the next odd frame. A player with no card pair uses the in-game portrait.
+- **game.js** contains the roster, controls, match rules, movement, physics and scoring. To add a player, append a new roster entry, add its source and head rectangle to **optimize.cjs**, and choose a power key or define a signature in **powers.js**. Add card sheets in pairs to the encoder and to `artPairs` in **ui.js**, then run `node optimize.cjs`. The left half uses an even frame and the right half uses the next odd frame. A player with no card pair uses the in-game portrait.
 - **powers.js** handles the team meter, signature conditions, activations and AI timing. **icons.js** defines the inline SVG icons.
 - **ai.js** handles adaptive coverage, defensive assignments, passing lanes, off-ball cuts, shot selection and rebound targets.
 - **art.js** draws the court, player poses, ball, net and scoreboard. [ART.md](ART.md) documents the artwork. The game combines static portrait sheets with animated bodies drawn on the canvas.
+- **assets/** contains the delivery images. Embedded previews appear while the first court, faceoff and roster load. Card sheets follow the carousel, and another full court loads only when selected. A match waits for the active court and portraits before starting its clock.
+- **celebration.js** draws the winning lineup, podium and confetti, ranks highlights and keeps medal counts in browser storage.
 - **controls.js** stores physical key bindings and translates them into match actions.
 - **wire.js** handles WebSocket signaling, invitation verification and native WebRTC channels. **online.js** coordinates room membership, ready states and pauses. **sync.js** sends snapshots from the host and smooths player and ball positions for the guest.
 - **ui.js**, **index.html** and **style.css** handle the menus, tournament draw, settings and browser interaction.
@@ -122,14 +135,16 @@ The game itself needs only a browser. For development, run these optional checks
 
 | Command | Coverage |
 | --- | --- |
-| `node check.cjs` | Browser controls, timing, defense, player poses, full matches, settings, cup progression and rendering. Updates preview.png. |
-| `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, card flips, selection, practice and pause in a clean local browser. |
+| `node check.cjs` | Controls, screens, jump recovery, hesitations, settings, full matches, cup progression, medals and rendering. Updates preview.png. |
+| `node speed.cjs` | Measures cold startup, court changes, card loading and frame pacing. Simulates delayed and failed assets on a loopback server. Add `--live` for the public load and menu checks. |
+| `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. |
+| `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, saved controls, Tab switching, card flips, selection, practice and pause in a clean local browser. |
 | `node online.cjs` | Two separate Chrome profiles using real signaling and WebRTC. Covers both team sizes, guest inputs, pauses, halftime, controlled end scores, rematches and exit. Requires internet access. |
 | `node online.cjs --full` | Plays both online formats through two real 15-second halves using keyboard events. Compares both box scores. Add `--live` to use the published game. Add `--lag` to simulate 65 ms of extra delay each way. |
 | `node powers.cjs` | Both halves and team sizes, ten signature moves, charge rules, counters and steal recovery. |
 | `node balance.cjs 2` | Seeded round robins with and without supers. Reports relative performance and how often each player uses a super. |
 | `node spacing.cjs` | Off-ball spacing drills across the roster. |
 | `node scrimmage.cjs 144` | Repeatable mixed 1v1 and 2v2 games with movement, steals, passes, blocks and rebounds. |
-| `node difficulty.cjs 32` | Compares first-round and final AI on the same rosters with equal clocks. Each level plays 32 games per team size. |
+| `node difficulty.cjs 32` | Compares Rookie, Superstar, MVP and Legend on identical rosters and clocks. Each level plays 32 games per team size. |
 
 The browser checks use Chrome or Edge at the standard Windows paths and remove their temporary profile from this folder afterward. The cup progression checks control the end scores to cover wins, elimination and overtime. The difficulty and balance simulations use AI on both sides. The balance comparison counts each draw as half a win and runs a second game from the same starting seed with both teams’ supers disabled.

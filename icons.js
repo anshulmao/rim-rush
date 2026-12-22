@@ -1,6 +1,11 @@
 'use strict'
 // One stroke vocabulary for tactics, ratings and player abilities.
 const glyphs={
+  star:'<path d="M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z" fill="currentColor"/>',
+  trophy:'<use href="#goblet"/>',
+  pass:'<path d="M3 9H20L15 4M21 15H4L9 20"/>',
+  rebound:'<path d="M2 18H22M5 18 7 22H17L19 18M12 12V3M7 8 12 3 17 8"/>',
+  ball:'<circle cx="12" cy="12" r="10"/><path d="M4 6Q14 10 17 20M3 16Q15 14 18 4M10 3Q10 11 22 11M3 9Q12 14 10 22"/>',
   controls:'<rect x="1.5" y="5" width="21" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/>',
   flip:'<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M4 9c-5 4 1 7 8 7s13-3 8-7M6 13l-3 3 3 3"/>',
   auto:'<circle cx="12" cy="12" r="4"/><path d="M4 10A8 8 0 0 1 18 6L21 9m0-5v5h-5M20 14A8 8 0 0 1 6 18l-3-3m0 5v-5h5"/>',

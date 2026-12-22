@@ -3,9 +3,9 @@
 // Snapshots carry render state, never a second copy of the simulation. Reuse the
 // local roster and index players by slot so no circular references cross the wire.
 const actorFields=('x y v dir run stride dribble coverPose plant guard contestTime reach swipeDir '+
-  'fake throwing passPose catchPose raised landing fade shield chilled protected stunned evaded '+
-  'posture moveTime recover call hold push score uses charge points assists steals blocks rebounds '+
-  'hands covering rolling ordered settingPick screened boxing stance').split(' ')
+  'fake hesi throwing passPose catchPose raised landing fade shield chilled protected stunned evaded '+
+  'posture moveTime recover call hold push score uses charge points assists steals blocks rebounds threes dunks '+
+  'hands covering rolling ordered seekingPick settingPick screened switchTime pickWait boxing stance').split(' ')
 const actorDetails=['move','slam','launch','burst','gain','moveLabel']
 const ballFields=['x','y','age','live','lob','shootOnCatch','special','solar','swish','trail']
 const compact=n=>typeof n==='boolean'?+n:Math.round((n||0)*1000)/1000
@@ -18,7 +18,7 @@ const packetPlayer=p=>[
 function snapshot(){
   return {
     epoch:room.epoch,seq:++room.seq,h:half,t:compact(elapsed),c:compact(clock),i:compact(interval),
-    z:compact(tip),r:compact(resetTime),s:secondBall,o:slotOf(owner),a:players.map(packetPlayer),
+    seats:[...activeSlots],z:compact(tip),r:compact(resetTime),s:secondBall,o:slotOf(owner),a:players.map(packetPlayer),
     b:ball?[slotOf(ball.p),slotOf(ball.to),...ballFields.map(k=>k==='trail'?
       ball.trail.map(([x,y])=>[Math.round(x),Math.round(y)]):ball[k])]:null,
     n:banner&&banner.age<banner.time?banner:null,f:playCall,
@@ -26,7 +26,7 @@ function snapshot(){
   }
 }
 onTone=(...tone)=>{
-  if(onlineHost()&&room?.linked&&room.tones.length<8)room.tones.push(tone)
+  if(mode==='play'&&onlineHost()&&room?.linked&&room.tones.length<8)room.tones.push(tone)
 }
 function sendFrame(now){
   if(now-room.lastSent<1000/30-1)return
@@ -38,6 +38,7 @@ const point=a=>Array.isArray(a)&&finite(a[0])&&finite(a[1])
 function validSnapshot(m){
   const n=actorFields.length
   if(!Number.isSafeInteger(m.seq)||m.seq<=room.seq||![m.t,m.c,m.i,m.z,m.r].every(finite)||
+     !Array.isArray(m.seats)||m.seats.length!==2||!m.seats.every((slot,t)=>slot===t||doubles&&slot===t+2)||
      ![1,2].includes(m.h)||![0,1].includes(m.s)||!Number.isInteger(m.o)||m.o<-1||m.o>=players.length||
      !Array.isArray(m.a)||m.a.length!==players.length||!m.a.every(a=>Array.isArray(a)&&
        a.length===n+actorDetails.length+1&&a.slice(0,n).every(finite)&&typeof a[n+5]==='string'&&
@@ -65,6 +66,10 @@ function readSnapshot(msg,snap){
   half=msg.h;elapsed=msg.t;clock=msg.c;interval=msg.i
   tip=msg.z;resetTime=msg.r;secondBall=msg.s
   owner=players[msg.o]||null
+  for(const team of [0,1]){
+    if(activeSlots[team]!==msg.seats[team])controllers[team].switchedAt=elapsed
+    activeSlots[team]=msg.seats[team]
+  }
   playCall[0]=msg.f[0];playCall[1]=msg.f[1]
   for(const p of players){
     const data=msg.a[p.slot],previous={x:p.x,y:p.y}

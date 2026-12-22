@@ -8,14 +8,14 @@ function benchmark(){
   const stats=[]
   for(const two of [false,true]){
     doubles=two
-    for(const level of [1,4]){
+    for(const level of [1,4,5,6]){
       let wins=0,margin=0,dunks=0,shots=0,steals=0,blocks=0
       for(let i=0;i<rounds;i++){
         let seed=i+1700
         Math.random=()=>(seed=seed*16807%2147483647)/2147483647
         const options=roster.map(p=>p.frame)
         lineup=[0,1,2,3].map(()=>options.splice(Math.floor(Math.random()*options.length),1)[0])
-        cup={rounds:Array.from({length:4},()=>({ids:[lineup[1],lineup[3]],seconds:60})),index:level-1}
+        cup=null;quickLevel=level
         mode='play';init();toss()
         userIntent=()=>ai(human,step)
         let dunk=null,shot=null
@@ -34,7 +34,7 @@ function benchmark(){
         margin+=cpu.score-human.score
         for(const p of players.filter(p=>p.team===1)){steals+=p.steals;blocks+=p.blocks}
       }
-      stats.push({two,level,wins,rounds,avgMargin:(margin/rounds).toFixed(2),dunks,shots,steals,blocks})
+      stats.push({two,level:quickLevels[level],wins,rounds,avgMargin:(margin/rounds).toFixed(2),dunks,shots,steals,blocks})
     }
   }
   console.table(stats)

@@ -104,7 +104,8 @@ function usablePower(p){
 }
 function availablePower(team){
   if(owner?.team===team)return usablePower(owner)?owner:null
-  return players.find(p=>p.team===team&&usablePower(p))
+  const active=activePlayer(team)
+  return usablePower(active)?active:players.find(p=>p.team===team&&usablePower(p))
 }
 function activate(p){
   if(!superReady(p)||!usablePower(p)||resetTime||tip||interval||clock<=0)return false

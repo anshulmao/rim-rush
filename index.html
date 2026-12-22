@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0a0b17">
 <title>Rim Rush · Arcade Basketball</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="assets/previews.css?v=3">
+<link rel="preload" as="image" href="assets/stands.webp">
+<link rel="preload" as="image" href="assets/faceoff.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/roster.webp" fetchpriority="high">
 </head>
 <body>
 <main>
@@ -124,13 +128,61 @@
    <div class="row cupFooter"><span id="upNext"></span><button class="gold" id="playRound">Play round</button></div>
   </div>
   <div id="break" class="screen" hidden>
+   <div id="ceremony" hidden aria-hidden="true">
+    <div class="rays"></div>
+    <canvas id="confetti" width="1480" height="740"></canvas>
+    <canvas id="podium" width="990" height="900"></canvas>
+    <svg id="medal" viewBox="0 0 240 240">
+     <defs>
+      <linearGradient id="cupGold">
+       <stop stop-color="#e6780a"/><stop offset=".15" stop-color="#ffc028"/><stop offset=".31" stop-color="#fff8a3"/>
+       <stop offset=".5" stop-color="#ffd02e"/><stop offset=".77" stop-color="#ff9e08"/><stop offset=".9" stop-color="#ef6909"/><stop offset="1" stop-color="#ffdb33"/>
+      </linearGradient>
+      <linearGradient id="cupEdge" x2="0" y2="1">
+       <stop stop-color="#fffec7"/><stop offset=".38" stop-color="#ffe946"/><stop offset=".48" stop-color="#ffbb00"/><stop offset="1" stop-color="#e56908"/>
+      </linearGradient>
+      <g id="cupHandle" stroke-linejoin="round">
+       <path d="M56 44H17Q17 106 80 114" stroke="#321529" stroke-width="25"/>
+       <path d="M56 44H17Q17 106 80 114" stroke="url(#cupEdge)" stroke-width="16"/>
+       <path d="M50 40H12Q14 87 48 99" stroke="#fff489" stroke-width="4"/>
+       <path d="M32 47L38 108 24 99 14 110 19 47Z" fill="#ba1640" stroke="#451533" stroke-width="3"/>
+       <path d="M20 49L22 94 27 87 35 98 31 49Z" fill="#ff4435" stroke="none"/>
+      </g>
+      <path id="cupStar" d="M120 51 131 72 156 76 138 94 142 118 120 106 98 118 102 94 84 76 109 72Z"/>
+      <path id="glint" d="M0 -23Q2 -2 17 0Q2 2 0 23Q-2 2 -17 0Q-2 -2 0 -23Z" fill="white"/>
+     </defs>
+     <g stroke-linejoin="round" stroke-width="6" stroke="#260f24">
+      <use href="#cupHandle"/><use href="#cupHandle" transform="translate(240) scale(-1 1)"/>
+      <path fill="url(#cupGold)" d="M101 143Q114 178 78 189V202H162V189Q126 178 139 143Z"/>
+      <path d="M52 27Q48 144 120 155Q192 144 188 27Z" fill="url(#cupGold)"/>
+      <path d="M56 42Q61 111 88 128L70 97 66 46M75 47Q80 90 93 103L86 45Z" fill="#fffcaf" stroke="none"/>
+      <path d="M181 45Q177 132 120 151L93 138Q157 138 181 45Z" fill="#de4709" stroke="none"/>
+      <rect x="42" y="17" width="156" height="23" rx="8" fill="url(#cupEdge)"/>
+      <rect x="94" y="145" width="52" height="14" rx="6" fill="url(#cupEdge)"/>
+      <use href="#cupStar" transform="translate(0 3)" fill="#c24c07" stroke="#a84805"/>
+      <use href="#cupStar" fill="url(#cupEdge)" stroke="#fffee3" stroke-width="3"/>
+      <path d="M120 53V87L86 77 109 72M120 87 139 114 120 105ZM120 87 100 115 104 94Z" fill="#ffef83" stroke="none"/>
+      <rect x="71" y="187" width="98" height="15" rx="6" fill="url(#cupEdge)"/>
+      <path fill="#302543" d="M75 201H165L174 226H66Z"/>
+      <path fill="url(#cupGold)" stroke-width="3" d="M89 206H151L153 220H87Z"/>
+      <path fill="url(#cupEdge)" d="M62 224H178L181 235H59Z"/>
+     </g>
+     <g stroke="none" class="sparkles">
+      <use href="#glint" x="69" y="22"/><use href="#glint" transform="translate(173 65) scale(.74)"/>
+      <use href="#glint" transform="translate(98 155) scale(.55)"/>
+     </g>
+    </svg>
+   </div>
    <div class="pausePanel">
-    <svg id="medal" viewBox="0 0 24 24" hidden><use href="#goblet"/></svg>
     <small id="matchType"></small>
     <h2></h2>
-    <div id="result"></div><span id="outcome" hidden></span>
-    <button class="gold" id="resume"></button>
-    <button class="dark" id="editTeams">Choose teams</button>
+    <div class="scoreLine"><span>You</span><div id="result"></div><span id="rivalLabel"></span></div>
+    <span id="outcome" hidden></span>
+    <button id="honors" hidden title="View medal case"></button>
+    <div class="resultActions">
+     <button class="gold" id="resume"></button>
+     <button class="dark" id="editTeams">Choose teams</button>
+    </div>
     <button class="textBtn" id="quit">Main menu</button>
    </div>
   </div>
@@ -146,18 +198,21 @@
   <span><kbd data-bind="KeyK">K</kbd> Pass / Hands up</span>
   <span><kbd data-bind="ShiftLeft">Shift</kbd> Protect / Guard</span>
   <span><kbd data-bind="KeyZ">Z</kbd> Super</span>
+  <span id="screenHint"><kbd data-bind="KeyE">E</kbd> Screen</span>
+  <span id="switchHint" hidden><kbd>Tab</kbd> Switch</span>
   <button id="moves">Skill moves &nbsp; ›</button>
  </footer>
 </main>
-<script src="game.js?v=2"></script>
-<script src="powers.js?v=2"></script>
-<script src="ai.js?v=2"></script>
-<script src="art.js?v=2"></script>
-<script src="icons.js?v=2"></script>
-<script src="controls.js?v=2"></script>
-<script src="wire.js?v=2"></script>
-<script src="online.js?v=2"></script>
-<script src="sync.js?v=2"></script>
-<script src="ui.js?v=2"></script>
+<script src="game.js?v=3"></script>
+<script src="powers.js?v=3"></script>
+<script src="ai.js?v=3"></script>
+<script src="art.js?v=3"></script>
+<script src="icons.js?v=3"></script>
+<script src="controls.js?v=3"></script>
+<script src="wire.js?v=3"></script>
+<script src="online.js?v=3"></script>
+<script src="sync.js?v=3"></script>
+<script src="celebration.js?v=3"></script>
+<script src="ui.js?v=3"></script>
 </body>
 </html>

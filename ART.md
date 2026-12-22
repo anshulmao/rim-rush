@@ -1,6 +1,10 @@
 # Rim Rush artwork
 
-The built-in GPT Image tool generated the following original local assets. The game reads these files directly. There are no remote image requests. The image tool also keeps automatic copies in its own cache.
+The built-in GPT Image tool generated the following original local assets. The PNGs remain the editable sources. The game serves compact WebP copies from [assets](assets) and uses embedded previews during loading. No external image service is needed to play.
+
+## Delivery assets
+
+Run `node optimize.cjs` in this folder to regenerate the court and card images, faceoff, padded roster atlas and [previews.css](assets/previews.css). The script uses the local browser’s built-in WebP encoder on the original PNGs. The roster frame index selects a square in the atlas. The victory ceremony reuses those portraits and draws the trophy, medals, platform and confetti in SVG and canvas.
 
 ## [stands.png](stands.png)
 
