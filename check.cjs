@@ -4,13 +4,20 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 const browser=fs.existsSync(chrome)?chrome:edge
 const modeName=process.argv[2]||'test'
-const viewports={'small':'900,600','victorySmall':'900,600','wide':'1550,880'}
+const viewports={'small':'900,600','victorySmall':'900,600','wide':'1550,880','cupRoundSmall':'900,600'}
 const layouts={
   home:'',
+  rushMenu:'$("#challenge").click()',
+  rushPlay:'startChallenge(2);down("KeyD");advance(.83)',
+  rushFinish:'startChallenge(0);challenge.waveCleared=rushCount();retireDefender();human.x=995;advance(.1)',
+  rushEnd:'startChallenge(2);Object.assign(challenge,{wave:6,wavesDone:5,cleared:26,score:41,buckets:4,bestChain:3,lives:0});endChallenge()',
+  cupLeaderboard:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:9,points:9,fieldGoals:3,fieldGoalAttempts:5,threes:3,threeAttempts:5});finishMatch();$("#cupLeaderboard").click()',
+  cupLost:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();Object.assign(cpu,{score:13,points:13,fieldGoals:5,fieldGoalAttempts:8,threes:3,threeAttempts:5});human.score=9;finishMatch()',
   cup:'$("#tournament").click();$("#tipOff").click()',
   squad:'$("#tournament").click()',
   victory:'begin();human.score=17;cpu.score=12;Object.assign(human,{points:11,threes:3,threeAttempts:4,fieldGoals:4,fieldGoalAttempts:6});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:5});Object.assign(cpu,{points:8,threes:2,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:8});Object.assign(mate(cpu),{points:4,rebounds:4,fieldGoals:2,fieldGoalAttempts:6});finishMatch()',
   roundWin:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:15,points:9,threes:3,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:7,assists:3});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:4});cpu.score=10;finishMatch()',
+  cupRoundSmall:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:15,points:9,threes:3,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:7,assists:3});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:4});cpu.score=10;finishMatch()',
   victorySmall:'begin();human.score=3;cpu.score=0;Object.assign(mate(human),{points:3,threes:1,threeAttempts:2,fieldGoals:1,fieldGoalAttempts:2});finishMatch()',
   soloWin:'setSize(false);lineup=[9,2,3,4];begin();human.score=12;cpu.score=10;human.points=12;human.dunks=3;human.blocks=1;finishMatch()',
   medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#stats").click();$("[aria-controls=medalCase]").click()',
@@ -577,6 +584,12 @@ function tests(){
       advance(.2)
       check(mode==='end'&&cup.rounds[j].result,'round result')
       check(!$('#matchBox').hidden&&$('#matchBox tbody').rows.length===players.length,'round box score')
+      check(!$('#matchMvp').hidden&&cup.rounds[j].stats.length===players.length,'round MVP and archived stats')
+      const totals=cupTotals()
+      check(totals.find(p=>p.frame===human.frame).games===j+1,'cumulative games')
+      check(totals.reduce((sum,p)=>sum+p.games,0)===(j+1)*players.length,'all played players counted')
+      const saved=JSON.stringify(totals);storeCupRound()
+      check(JSON.stringify(cupTotals())===saved,'record round exactly once')
       if(j!==3){
         check($('#ceremony').hidden&&$('#honors').hidden&&JSON.stringify(medalCounts)===medalsBefore,'interim round earns no medals')
         if(matchHighlights().length)check(!$('#roundBadges').hidden&&$('#roundBadges .statBadge'),'interim round highlights')
@@ -585,12 +598,17 @@ function tests(){
     }
     check($('#medal').getBoundingClientRect().height>0&&$('#break h2').textContent==='Champions!','win cup')
     check(prizes[0].key==='cup'&&$('#break').classList.contains('champion'),'championship medal on final round')
+    check($('#matchMvp').textContent.includes('Cup MVP'),'tournament MVP')
+    click('#cupLeaderboard')
+    check(info.open&&info.querySelector('.cupStats').rows.length===1+cupTotals().length,'tournament leaderboard')
+    info.close()
     click('#resume');check(mode==='lineup'&&!cup,'new cup')
     click('#tipOff');click('#playRound')
     secondHalf();clock=.01;cpu.score=human.score=2;advance(.2)
     check(suddenDeath&&tip&&mode==='play','sudden death')
     setup(1);cpu.score+=2;advance(.01)
     check(mode==='end'&&$('#break h2').textContent==='Eliminated','cup loss')
+    check(!$('#ceremony').hidden&&ceremonyTeam===1&&$('#medal').hidden,'early elimination round-winner podium')
     click('#quit')
   }
   check(swipePoint(.13)[0]>swipePoint(.04)[0]+45&&swipePoint(.22)[1]>swipePoint(.04)[1]+70,'swipe arc')
@@ -753,6 +771,7 @@ function tests(){
   check($('#break').classList.contains('victory')&&$('#break h2').textContent==='You win!'&&$('#rivalLabel').textContent==='CPU','quick match win screen')
   check(!$('#ceremony').hidden&&$('#honors').children.length===3&&confetti.length>0,'trophy, confetti and three medals')
   check($('#matchBox tbody').rows[0].cells[6].textContent==='1/2'&&$('#matchBox tbody').rows[0].cells[7].textContent==='1/2','final box score displays shooting splits')
+  check(matchMvp()===human&&$('#matchMvp').textContent.includes(human.name),'match MVP honours total impact')
   check(prizes.map(p=>p.key).join()==='win,threes,dunks'&&prizes[1].detail==='1 three','team highlights ranked by actual performance')
   check(medalCounts.win===winsBefore+1&&JSON.parse(localStorage.getItem(medalStore)).win===winsBefore+1,'match medals persist')
   const finalState=players.map(p=>[p.x,p.y,p.v,p.dir,p.score,p.points]).join()
@@ -799,6 +818,85 @@ function tests(){
   click('#venue');click('[data-venue="0"]')
   check(mode==='pause'&&!info.open&&venue===0&&clock===before,'midgame court switch pauses safely')
   tap('Escape');check(mode==='play'&&clock===before,'resume after choosing court')
+  mainMenu();setSize(true);const savedLineup=[...lineup]
+  click('#challenge');check(info.open&&$('#rushRoster').children.length===roster.length,'rush mode menu')
+  $('#rushRoster').children[2].click();click('#rushStart')
+  check(challenge&&human.frame===2&&!doubles&&rushCount()===2,'rush selected character, two defenders')
+  // Approach with real inputs, then sprint through the planted defender.
+  Math.random=()=>.99
+  down('KeyD');advance(.63);up('KeyD')
+  check(human.x>220,'rush movement')
+  human.x=cpu.x-108;cpu.stance=true
+  challenge.nextSwipe=elapsed+1
+  tap('KeyD');tap('KeyD');down('KeyD');advance(.34);up('KeyD')
+  check(challenge.cleared===1&&challenge.score>=1,'sprint beats the rush defender')
+  advance(.25)
+  check(challenge.phase==='run'&&challenge.waveCleared===1,'next defender arrives')
+  human.x=cpu.x-115;challenge.nextSwipe=elapsed+2;human.rest=0
+  tap('KeyD');tap('KeyD');tap('KeyA')
+  check(challenge.chain.has('dash')&&challenge.chain.has('cross'),'rush records distinct combo moves')
+  human.x=cpu.x+90;cpu.evaded=.6;advance(.02)
+  check(challenge.cleared===2&&challenge.bestChain>=2&&challenge.score>=3,'combo bonus on crossing')
+  advance(.7);check(challenge.phase==='finish'&&!challenge.active,'rim unlocked after wave')
+  human.x=human.target-90;Math.random=()=>.01
+  tap('Space');advance(.22);tap('KeyL');advance(1.2)
+  check(challenge.wavesDone===1&&challenge.buckets===1,'rush bucket bonus')
+  advance(1);check(challenge.wave===2&&rushCount()===3,'wave increases defender count')
+  // Exercise all later waves and the terminal score without waiting through a whole run.
+  for(let wave=2;wave<=rushWaves;wave++){
+    check(challenge.wave===wave,'rush wave '+wave)
+    for(let n=0;n<rushCount();n++){
+      human.x=cpu.x+85;cpu.evaded=.6;challenge.nextSwipe=elapsed+2
+      advance(.02)
+      for(let i=0;i<170&&challenge.phase==='chase';i++)advance(step)
+    }
+    check(challenge.phase==='finish'&&challenge.waveCleared===wave+1,'clear all defenders '+wave)
+    human.x=human.target;advance(.03);advance(1.1)
+  }
+  check(mode==='end'&&challenge.wavesDone===10&&challenge.cleared===65&&$('#challengeSummary').textContent.includes('Personal best'),'ten wave finish and record')
+  click('#resume');check(challenge.wave===1&&challenge.score===0&&challenge.lives===3,'rush replay reset')
+  challenge.wave=7;human.x=cpu.x+90;cpu.steal=97;cpu.evaded=0;advance(.02)
+  check(challenge.phase==='chase'&&challenge.pursuit,'elite defender pursues after being beaten')
+  owner=cpu;advance(.02);check(challenge.lives===2&&challenge.phase==='turnover','backtap costs life')
+  click('#pause');check(mode==='pause','rush pauses')
+  click('#quit');check(!challenge&&doubles&&lineup.join()===savedLineup.join(),'rush restores normal team selection')
+  // Play a complete run through controls, without moving actors by hand.
+  startChallenge(2)
+  let rushSeed=73
+  Math.random=()=> (rushSeed=rushSeed*16807%2147483647)/2147483647
+  for(let i=0;i<150000&&mode==='play';i++){
+    const r=challenge,p=human,d=cpu.x-p.x
+    if(r.phase==='run'){
+      keys.add('KeyD')
+      if(!p.move&&d<215&&d>0)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
+      if(!p.move&&!p.rest&&d>0&&d<185&&grounded(p)){
+        endCombo()
+        if(r.cleared%2===0){
+          challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
+        }else{
+          keys.add('KeyW');challengeControl('KeyD');keys.delete('KeyW')
+        }
+      }
+    }else if(r.phase==='chase'){
+      keys.add('KeyD')
+      if(r.pursuit&&d>-158&&!p.move)keys.add('ShiftLeft');else keys.delete('ShiftLeft')
+      if(r.pursuit&&d>-118&&!p.move&&!p.rest){
+        endCombo();challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
+      }
+    }else if(r.phase==='finish'){
+      keys.delete('ShiftLeft')
+      if(!r.shot&&owner===p&&distance(p)>135)keys.add('KeyD')
+      else keys.delete('KeyD')
+      if(!r.shot&&owner===p&&distance(p)<=135){
+        if(grounded(p)){challengeControl('Space');keys.delete('Space')}
+        else if(p.v>-130)challengeControl('KeyL')
+      }
+    }
+    tick(step)
+  }
+  check(challenge.wavesDone===10&&challenge.cleared===65&&challenge.buckets===10&&challenge.score===85,'complete challenge through genuine movement and shots')
+  click('#quit')
+  Math.random=oldRand
   fresh(true);advance(1.3);tap('Space');advance(.39);tap('KeyL');advance(.085)
   document.title=total+' checks'
 }

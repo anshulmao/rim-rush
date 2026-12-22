@@ -2,7 +2,7 @@
 
 [Play Rim Rush](https://anshulmao.github.io/rim-rush/) in a desktop browser. For solo play, open [index.html](index.html) directly. The local game needs no internet connection, installation, or server.
 
-[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Artwork and generation prompts](ART.md)
+[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Artwork and generation prompts](ART.md)
 
 ## Play a friend
 
@@ -28,7 +28,19 @@ After a basket, the other team starts directly under its own hoop. Bring the bal
 
 ## Winning and medals
 
-A standalone match win or Rooftop Cup championship brings your lineup to the podium for an animated medal and trophy presentation. Earlier cup rounds show match highlights as stat badges. Click the medals or open **Player stats → Medal case** to see nine collectible awards. Up to two performance medals recognize your team's best plays alongside Winner or Champion. Each eligible win counts once. After every match, both teams' player box scores show points, rebounds, assists, steals, blocks, three-pointers made/attempted and field goals made/attempted. Reduced motion keeps the podium still.
+A standalone match win or Rooftop Cup championship brings the winning lineup to the podium for an animated medal and trophy presentation. Earlier cup rounds show match highlights as stat badges. Click the medals or open **Player stats → Medal case** to see nine collectible awards. Up to two performance medals recognize your team's best plays alongside Winner or Champion. Each eligible win counts once. After every match, both teams' player box scores show points, rebounds, assists, steals, blocks, three-pointers made/attempted and field goals made/attempted. Reduced motion keeps the podium still.
+
+Every match names an MVP using points, rebounds, assists, steals, blocks and missed shots. In the Rooftop Cup, the **Leaderboard** adds the stats from each completed round and ranks all participating players by cumulative impact, including games played and MVP awards. The cup MVP is announced at the end of your run. A final loss presents the opposing champions on the podium. An earlier elimination presents the round winners and the standings from the games played.
+
+## Dribble Rush
+
+Select **Dribble Rush** on the home screen and pick a player. Beat one defender at a time along a scrolling court. Wave 1 starts with two opponents, wave 10 has eleven, and a complete run clears 65 defenders.
+
+- **D D** bursts past a defender, **D D A** crosses over, **D D A S D** steps through, and **W + D** spins. **Shift + S** hesitates. Hold **Shift** to protect the ball.
+- Each defender cleared adds one point. Chain different moves close to a defender within 1.9 seconds to earn extra points when you get past them.
+- Later waves feature better defenders who can pursue and attempt one backtap after being beaten. Protect the ball until they peel away.
+- At the open hoop, shoot for two or three bonus points and restore one of your three lives, or run to the rim to continue. Three lost lives end the run. The personal best is saved on this browser.
+- **R** restarts the run and **Esc** pauses. All movement and shooting controls follow the current key bindings.
 
 ## Tactics
 

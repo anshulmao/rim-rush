@@ -30,7 +30,7 @@ const captain=p=>players[p.team]
 const recoveryTime=.38
 const formatClock=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0')
 let gameLength=60, halfLength=30, half=1, interval=0, secondBall=0, suddenDeath=false
-let cup=null, roundLevel=0, quickLevel=0
+let cup=null, challenge=null, roundLevel=0, quickLevel=0
 const quickLevels=['Classic','Rookie','Pro','All-Star','Superstar','MVP','Legend']
 const cupLevels=[1,2,3,6]
 const defense=['half','half'], offense=['auto','auto']
@@ -357,7 +357,10 @@ function resolveSwipe(p){
      !grounded(p)||!canStrip(p,owner))return
   // Resolve a protected dribble once per swipe, never once per animation frame.
   if(owner.covering){
-    const chance=clamp(.10+(p.steal-55)*.009+(gap(p,owner)<79?.08:0),.1,.62)
+    let chance=clamp(.10+(p.steal-55)*.009+(gap(p,owner)<79?.08:0),.1,.62)
+    // A protected dribble gives the handler an extra edge against a trailing
+    // defender in the wave drill, especially before the hardest waves.
+    if(challenge&&challenge.phase==='chase')chance*=.35+challenge.wave*.025
     p.swipeTarget=null
     if(Math.random()>=chance){
       owner.moveLabel='PROTECTED'
@@ -465,6 +468,7 @@ function skill(p,name,dir){
   p.move={...spec,name,dir,t:0}
   p.covering=false;p.rest=spec.rest;p.fake=0;p.stance=false
   p.moveLabel=spec.label;p.moveTime=name==='dash'?.29:.5
+  if(challenge)noteChallengeMove(p,name)
   if(controlled(p))beep(name==='step'?570:375,.13,86)
 }
 function biteChance(q,hesi){
@@ -478,6 +482,7 @@ function fake(p,hesi=false){
   if(hesi){
     p.vx*=.12;p.skillAt=elapsed;p.moveLabel='HESI';p.moveTime=.43
     beep(235,.11,520,.04)
+    if(challenge)noteChallengeMove(p,'hesi')
   }
   // One read per feint. A real jump shot is judged separately on release.
   for(const q of rivals(p)){
@@ -771,6 +776,7 @@ function animatePlayer(p,dir,dt){
 }
 function tick(dt){
   if(mode!=='play')return
+  if(challenge){tickChallenge(dt);return}
   if(interval){
     interval=Math.max(0,interval-dt)
     if(!interval){

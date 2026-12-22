@@ -186,6 +186,10 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #friend svg{color:var(--cyan)}
 #tournament{background:linear-gradient(#563488,#281c4e);box-shadow:0 .3cqw var(--navy),inset 0 0 0 .11cqw #9468cf}
 #tournament svg,#medal{color:var(--gold)}
+#challenge{background:linear-gradient(#1b5b4f,#15303b);box-shadow:0 .3cqw var(--navy),inset 0 0 0 .11cqw #6ef0ab}
+#challenge svg{color:#8bffb9}
+#home h1 svg{width:31cqw;height:16.2cqw}
+#menuActions{gap:.66cqw}
 
 #outcome{font-size:1.2cqw;margin-bottom:1cqw;color:var(--gold)}
 #draw{padding:2.2cqw 5.4cqw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(105deg,#0c1028ae,#13102bf2 57%),var(--scene) center/cover}
@@ -422,3 +426,62 @@ td button{width:100%;font-style:italic;height:2.65cqw}
   @keyframes slam{from{scale:1.13;opacity:.85}}
   @keyframes gleam{0%,38%,68%,100%{opacity:.18}48%,60%{opacity:1}}
 }
+
+/* Match honours, cup standings, and Dribble Rush */
+#matchMvp{display:flex;justify-content:center;gap:.5cqw;width:100%;margin:.15cqw 0}
+.mvpBadge{display:flex;align-items:center;gap:.55cqw;min-width:0;padding:.35cqw .75cqw;
+  background:linear-gradient(120deg,#3b3150,#23223c);border:1px solid #655479;border-radius:.55cqw;text-align:left}
+.mvpBadge svg{width:2.1cqw;height:2.1cqw;color:#ffd768;flex:none}
+.mvpBadge span{display:flex;flex-direction:column;min-width:0}
+.mvpBadge small{font:700 .83cqw 'Segoe UI',sans-serif;color:#f4cc79;text-transform:uppercase;letter-spacing:.07cqw}
+.mvpBadge strong{font:italic 1.55cqw var(--sport);color:var(--mvp)}
+.mvpBadge b{color:#e4ddf7;font-size:.9cqw;margin-left:.25cqw;white-space:nowrap}
+.victory #matchMvp .mvpBadge{flex:1;padding:.27cqw .4cqw;gap:.35cqw}
+.victory #matchMvp .mvpBadge svg{width:1.6cqw;height:1.6cqw}
+.victory #matchMvp .mvpBadge strong{font-size:1.3cqw}
+.victory #matchMvp .mvpBadge b{font-size:.79cqw;white-space:normal}
+#cupLeaderboard{height:2.5cqw;width:100%;font-size:1.1cqw;color:#a3e6ff;background:#252641}
+.finished:not(.victory) #cupLeaderboard{width:55%;height:2.6cqw}
+.finished:not(.victory) .pausePanel{gap:.2cqw;padding:.75cqw 3.2cqw;max-height:calc(100% - 1.4cqw);overflow:auto}
+.finished:not(.victory) h2{font-size:3.7cqw}
+.finished:not(.victory) #result{font-size:3.4cqw}
+.finished:not(.victory) .resultActions button{height:3.8cqw}
+.finished:not(.victory) #matchBox .boxScore td,.finished:not(.victory) #matchBox .boxScore th{padding:.34cqw .45cqw}
+.finished:not(.victory) .mvpBadge{padding:.25cqw .65cqw}
+.finished:not(.victory) #roundBadges{margin:.1cqw 0}
+.finished:not(.victory) .statBadge{padding:.4cqw .65cqw}
+.finished:not(.victory) #quit{min-height:2.4cqw}
+.victory .pausePanel{gap:.3cqw;inset:.65cqw 1.7cqw .55cqw auto}
+.victory h2{font-size:6.65cqw;margin:0}
+.victory.champion h2{font-size:5.7cqw}
+.victory #result{font-size:3.35cqw}
+.victory .resultActions button{height:3.9cqw}
+.victory .resultActions #resume{font-size:1.9cqw}
+.victory #quit{height:2.1cqw}
+.victory #honors .award i{width:3.05cqw;height:3.05cqw;margin-bottom:.85cqw}
+.victory #matchBox .boxScore td,.victory #matchBox .boxScore th{padding:.32cqw .28cqw}
+#podiumLabel{position:absolute;left:5cqw;top:7cqw;width:44cqw;color:#ffde83;text-align:center;font:italic 4cqw var(--sport);text-transform:uppercase;text-shadow:0 .2cqw #17142e}
+.leaderSummary{display:flex;align-items:center;justify-content:space-between;margin:.7cqw 0 1cqw;color:#d6cce8}
+.cupStats{font-size:1.05cqw;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cupStats th{font-size:.97cqw}
+.cupStats td:nth-child(4),.cupStats td:last-child{color:#ffd768;font-weight:800}
+.rushIntro{display:grid;grid-template-columns:1fr 15cqw;gap:1.2cqw;align-items:center}
+.rushIntro h3{color:#8bffb9;font-style:italic}
+.rushRecord{background:#24243e;border:1px solid #47776b;padding:1.25cqw;text-align:center;border-radius:.7cqw}
+.rushRecord small{display:block;text-transform:uppercase;color:#98ebc0;letter-spacing:.08cqw;font-size:1.05cqw}
+.rushRecord strong{display:block;font:4cqw var(--sport);color:#ffe278}
+#rushRoster{display:grid;grid-template-columns:repeat(5,1fr);gap:.6cqw;margin:.7cqw 0 1cqw}
+#rushRoster button{display:flex;flex-direction:column;height:9cqw;padding:.5cqw;color:white;gap:0;font:italic 1.45cqw var(--sport)}
+#rushRoster canvas{width:6.3cqw;height:6.3cqw;object-fit:contain}
+#rushRoster button[aria-pressed=true]{border-color:#8dffbd;background:#285147;color:#caffdd}
+#rushStart{margin-left:auto}
+.rushResult .scoreLine span{display:none}
+.rushStats{display:grid;grid-template-columns:repeat(5,1fr);gap:.65cqw;margin:.75cqw 0}
+.rushStats div{background:#20203b;border:1px solid #504b67;border-radius:.6cqw;padding:.8cqw .45cqw;text-align:center}
+.rushStats small{display:block;font-size:.86cqw;letter-spacing:0}
+.rushStats strong{display:block;color:#a2ffbf;font:2.2cqw var(--sport);margin:.4cqw 0}
+#challengeSummary{width:100%;text-align:center}
+#challengeSummary p{color:#ffda68;font:italic 1.65cqw var(--sport);margin:.2cqw 0 .6cqw}
+#rushReset{display:none}
+.rushMode #rushReset{display:flex}
+.rushMode footer span:has(kbd[data-bind="KeyK"]),.rushMode footer span:has(kbd[data-bind="KeyZ"]){display:none}

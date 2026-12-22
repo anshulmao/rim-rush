@@ -9,42 +9,53 @@ const localWon=()=>players[localTeam].score>players[1-localTeam].score
 let activeSlot=0,returnMode='home',savedSetup
 function show(state){
   mode=state
+  $('main').classList.toggle('rushMode',!!challenge)
   updateSwitchHint()
   physicalKeys.clear()
   resetKeys()
   for(const screen of ['home','lineup','draw','break']){
     $('#'+screen).hidden=screen==='break'?!['pause','end'].includes(mode):screen!==state
   }
-  $('#where').textContent=online?'Friend match':mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
+  $('#where').textContent=challenge?'Dribble Rush':online?'Friend match':mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
     practice&&mode!=='lineup'?'Practice court':'Rim Rush'
   $('#pause').hidden=mode!=='play'
   if(mode==='lineup')renderTeams()
   if(mode==='draw')renderCup()
   if(mode==='pause'||mode==='end'){
     const end=mode==='end'
+    if(challenge){renderChallengeBreak(end);return}
+    $('#break').classList.remove('rushResult')
+    $('#challengeSummary').hidden=true
     const won=localWon(),champion=end&&cup&&won&&cup.index===3
-    const title=champion?'Champions!':cup&&!won?'Eliminated':human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
+    const terminalCup=end&&!!cup&&(!won||cup.index===3)
+    const title=champion?'Champions!':cup&&!won?(cup.index===3?'Runner-up':'Eliminated'):human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
     $('#break h2').textContent=end?title:'Paused'
     $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
     $('#result').textContent=players[localTeam].score+'  –  '+players[1-localTeam].score
     $('#rivalLabel').textContent=online?'Friend':'CPU'
     $('#break').style.setProperty('--local-team',colors[localTeam])
     $('#break').style.setProperty('--rival-team',colors[1-localTeam])
-    const ceremony=end&&won&&(!cup||champion)
+    const ceremony=end&&(terminalCup||won&&!cup)
+    const trophy=ceremony&&(!cup||cup.index===3)
     $('#break').classList.toggle('finished',end)
     $('#break').classList.toggle('victory',ceremony)
     $('#break').classList.toggle('champion',!!champion)
-    $('#ceremony').hidden=$('#honors').hidden=!ceremony
+    $('#ceremony').hidden=!ceremony
+    $('#honors').hidden=!(ceremony&&trophy&&won)
     $('#roundBadges').hidden=!end||ceremony
     $('#matchBox').hidden=!end
+    $('#matchMvp').hidden=!end
+    $('#cupLeaderboard').hidden=!(end&&cup)
     if(end){
       $('#matchBox').innerHTML=matchBoxScore()
-      if(ceremony)startVictory(champion)
+      renderMatchMvp(terminalCup)
+      if(ceremony)startVictory(champion,won?localTeam:1-localTeam,trophy,won)
       else renderMatchHighlights()
     }
     $('#editTeams').hidden=!!cup||online
     $('#outcome').hidden=!cup||!end
-    if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:'Wins · '+cup.index+' / 4'
+    if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:
+      cup.index===3?'CPU wins the Rooftop Cup':'Round winners · '+players.filter(p=>p.team===1).map(p=>p.name).join(' + ')
     $('#resume').textContent=!end?'Resume':!cup?'Rematch':won&&!champion?'Continue':'New cup'
   }
   if(online)roomUI()
@@ -81,7 +92,7 @@ function begin(training=false){
   show('play');draw();beep(360,.18,780)
 }
 function finishMatch(){
-  if(cup)cup.rounds[cup.index].result=human.score+'–'+cpu.score
+  if(cup)storeCupRound()
   show('end')
   if(online)syncPhase()
   if(localWon()&&!$('#ceremony').hidden)victoryChime()
@@ -90,6 +101,7 @@ function finishMatch(){
 }
 function mainMenu(){
   if(online)leaveRoom()
+  exitChallenge()
   cup=null;practice=false;cupDraft=false;show('home')
 }
 function chooseTeams(forCup=false){
@@ -138,6 +150,7 @@ function renderCup(){
     $('#rounds').append(row)
   })
   $('#upNext').textContent=cup.index===3?'Legend final  ·  30 extra seconds':'Round '+(cup.index+1)+' of 4  ·  Single elimination'
+  $('#drawLeaderboard').hidden=!cup.rounds.some(r=>r.stats)
   $('#playRound').textContent=cup.index===3?'Play final  ▶':'Play round  ▶'
 }
 
@@ -149,6 +162,7 @@ function launch(){
 }
 function resume(){
   if(mode==='pause'){togglePause();return}
+  if(challenge){startChallenge(challenge.frame);return}
   if(online){readyForMatch();return}
   if(!cup){begin();return}
   if(human.score>cpu.score&&cup.index<3){
@@ -424,6 +438,8 @@ $('#friend').onclick=()=>openRoom()
 $('#copyInvite').onclick=copyInvitation
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
+$('#challenge').onclick=openChallenge
+$('#drawLeaderboard').onclick=$('#cupLeaderboard').onclick=showCupLeaderboard
 $('#teams').onclick=$('#editTeams').onclick=()=>chooseTeams(false)
 $('#drawBack').onclick=leaveDraw
 $('#playRound').onclick=()=>begin()
@@ -681,7 +697,7 @@ function showStats(collection){
   const ratings=table(['Player',...metricNames,'Super'],roster.map(p=>[
     '<strong style="color:'+p.color+'">'+p.name+'</strong>',...rating(p),powers[p.power].name
   ]))
-  const live=['play','pause','end'].includes(mode)
+  const live=!challenge&&['play','pause','end'].includes(mode)
   const box=live?matchBoxScore()+'<h3>Ratings</h3>':''
   dialog('Player stats','<div id="statsViews" class="settingsTabs" role="group" aria-label="Stats section">'+
     '<button aria-controls="numbers">'+icon('ball')+'Players</button>'+
@@ -765,10 +781,12 @@ window.addEventListener('keydown',e=>{
   const action=pressKey(code)
   if(!action)return
   if(action==='KeyR'){
-    if(practice){init();physicalKeys.clear();announce('READY!',colors[0])}
+    if(challenge)startChallenge(challenge.frame)
+    else if(practice){init();physicalKeys.clear();announce('READY!',colors[0])}
     return
   }
-  if(online&&localTeam)sendKey(action,true)
+  if(challenge)challengeControl(action)
+  else if(online&&localTeam)sendKey(action,true)
   else control(action)
 })
 window.addEventListener('keyup',e=>{

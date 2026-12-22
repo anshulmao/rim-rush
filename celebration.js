@@ -71,6 +71,7 @@ function medalCase(){
 }
 
 let victoryStart=0,lastCelebration=0,confetti=[]
+let ceremonyTeam=0,ceremonyTrophy=true
 function victoryChime(){
   const match=players
   for(const [i,note] of [523,659,784,1047].entries()){
@@ -79,9 +80,15 @@ function victoryChime(){
     },i*98)
   }
 }
-function startVictory(champion){
-  awardMedals(champion)
-  $('#honors').innerHTML=prizes.map(m=>medalBadge(m.key,m.detail)).join('')
+function startVictory(champion,team=localTeam,trophy=true,collect=true){
+  ceremonyTeam=team;ceremonyTrophy=trophy
+  if(collect&&trophy){
+    awardMedals(champion)
+    $('#honors').innerHTML=prizes.map(m=>medalBadge(m.key,m.detail)).join('')
+  }else $('#honors').innerHTML=''
+  $('#medal').hidden=!trophy
+  $('#podiumLabel').hidden=trophy
+  $('#podiumLabel').textContent=doubles?'Round winners':'Round winner'
   $('#ceremony').classList.toggle('solo',!doubles)
   $('#break').classList.toggle('champion',!!champion)
   victoryStart=performance.now()
@@ -114,7 +121,7 @@ function winnerPose(player,x,y,dir,scale,t,medalTime){
   legs(p,{run:0,stride:0,flight:0,hip:0,stepThru:0,slam:0})
   glove(p,46,-60-12*wave,-.49,false)
   jersey(p,0)
-  if(award>0){
+  if(award>0&&ceremonyTrophy){
     c.save()
     c.globalAlpha=clamp(award*4,0,1)
     c.translate(0,-80*(1-award)**2)
@@ -186,7 +193,7 @@ function drawPodium(t){
     c.clearRect(0,0,layer.width,layer.height)
     c.scale(layer.width/550,layer.height/500)
     c.lineCap=c.lineJoin='round'
-    const squad=players.filter(p=>p.team===localTeam)
+    const squad=players.filter(p=>p.team===ceremonyTeam)
     const center=doubles?270:355
     const baseWidth=doubles?496:432
     oval(22+baseWidth/2,450,baseWidth*.54,19,'#100c2ba8')

@@ -669,6 +669,7 @@ function halftime(){
   word(possession+(doubles?'   ·   CHOOSE TACTICS':'   ·   SECOND HALF IN '+Math.ceil(interval)),mid,449,27,'#ffda7f')
 }
 function draw(){
+  if(challenge){drawChallenge();return}
   c.lineJoin=c.lineCap='round'
   court()
   const me=viewer()

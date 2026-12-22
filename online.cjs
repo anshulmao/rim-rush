@@ -168,6 +168,8 @@ async function play(size){
     const result='[human.score,cpu.score,...players.flatMap(p=>[p.points,p.blocks,p.steals,p.rebounds,p.assists,p.threes,p.dunks,p.fieldGoals,p.fieldGoalAttempts,p.threeAttempts])]'
     const stats=await host.evaluate(result)
     assert.deepEqual(stats,await friend.evaluate(result),'identical box score')
+    assert.equal(await host.evaluate('matchMvp().slot'),await friend.evaluate('matchMvp().slot'),'same match MVP')
+    for(const b of [host,friend])assert.equal(await b.evaluate('!$("#matchMvp").hidden&&$("#matchMvp").textContent.includes(matchMvp().name)'),true,'match MVP shown')
     assert.equal(await host.evaluate('players.every(p=>p.fieldGoals<=p.fieldGoalAttempts&&p.threes<=p.threeAttempts&&p.points===2*p.fieldGoals+p.threes)'),true,'shooting totals match points')
     for(const b of [host,friend])assert.equal(await b.evaluate('!$("#matchBox").hidden&&$("#matchBox tbody").rows.length===players.length'),true,'final player stats visible')
     assert.ok(stats[0]+stats[1]>0)
