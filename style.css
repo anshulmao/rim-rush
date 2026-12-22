@@ -284,7 +284,9 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #lineup:has(#roomIdentity:not([hidden])) #slots small{text-transform:none;font-size:1.09cqw;letter-spacing:.025cqw}
 #lineup:has(#roomIdentity:not([hidden])) #slots canvas{flex:none;width:4.85cqw}
 #lineup:has(#roomIdentity:not([hidden])) #slots button{gap:.6cqw;padding-inline:.7cqw}
-#roomActions{display:flex;gap:.7cqw}
+#lineupTools,#roomActions{display:flex;gap:.7cqw;align-items:center}
+#lineupTactics{color:var(--gold)}
+#lineup:has(#roomActions:not([hidden])) h2{font-size:2.6cqw}
 #roomSettings,#copyInvite{min-width:12cqw}
 #copyInvite,#roomActions:has(#copyInvite[hidden]) #roomSettings{background:var(--side);color:var(--navy)}
 #roomStatus{display:block;padding:0 1.3cqw;font-size:1.12cqw;text-align:center;color:var(--cyan);overflow-wrap:anywhere}

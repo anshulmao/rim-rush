@@ -7,7 +7,7 @@
 ## Play a friend
 
 1. Choose **Play a friend → Copy invite link**. Send the link privately to one friend and keep the tab open. If clipboard access is unavailable, copy the selected URL.
-2. Open **Room settings** at any time in the lobby. The host can change **1v1 / 2v2**, the game length and the court. The same invite still works. Both players must press **Ready** again after a change. Each person can edit their own controls and 2v2 tactics.
+2. Open **Room settings** at any time in the lobby. The host can change **1v1 / 2v2**, the game length and the court. The same invite still works. Both players must press **Ready** again after a change. Each person can edit their own controls. In 2v2, use **Tactics** beside **Room settings** to choose your offense and defense.
 3. Your friend opens the link and chooses **Join friend**. Each of you can enter a **Username** of up to 14 characters. The host is blue and attacks right first. The guest is orange and attacks left first.
 4. Pick a captain and, in 2v2, an AI teammate. If both teams pick the same character, the guest’s copy wears a black jersey with white trim. A jersey icon marks that pick in the lobby. Both players press **Ready**, then jump at the tip.
 5. Both teams switch sides at halftime. In 2v2, choose your own offense and defense and both press **Ready for second half**. The player who pauses resumes play.

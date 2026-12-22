@@ -334,6 +334,7 @@ function renderTeams(){
   const slots=$('#slots')
   $('#back').textContent='‹ Back'
   $('#lineup .modes').hidden=online
+  $('#lineupTactics').hidden=!doubles
   $('#browseHint').hidden=online
   $('#roomActions').hidden=$('#roomStatus').hidden=$('#roomIdentity').hidden=!online
   $('#tipOff').disabled=$('#assign').disabled=$('#shuffle').disabled=false
@@ -449,6 +450,12 @@ $('#go').onclick=()=>begin()
 $('#friend').onclick=()=>openRoom()
 $('#copyInvite').onclick=copyInvitation
 $('#roomSettings').onclick=()=>$('#settings').click()
+$('#lineupTactics').insertAdjacentHTML('afterbegin',icon('screen'))
+$('#lineupTactics').onclick=()=>{
+  $('#settings').click()
+  $('#tacticTab').click()
+  $('#tacticTab').focus({preventScroll:true})
+}
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
 $('#challenge').onclick=openChallenge

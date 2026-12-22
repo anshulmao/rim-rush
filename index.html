@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0b17">
 <title>Rim Rush · Arcade Basketball</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Ccircle cx='21' cy='21' r='19' fill='%23ff9933'/%3E%3Cpath fill='none' stroke='%23100e24' stroke-width='2.8' d='M8 6Q30 18 33 36M2 28Q21 26 33 5M17 2Q17 19 40 19M2 15Q20 13 21 40'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <link rel="stylesheet" href="assets/previews.css?v=3">
 <link rel="preload" as="image" href="assets/stands.webp">
 <link rel="preload" as="image" href="assets/faceoff.webp" fetchpriority="high">
@@ -81,12 +81,15 @@
     <label id="roomIdentity" hidden>Username
      <input id="roomName" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Your name">
     </label>
-    <div id="roomActions" hidden>
-     <button id="roomSettings">Room settings</button>
-     <button id="copyInvite">Copy invite link</button>
-    </div>
-    <div class="modes" role="group" aria-label="Match size">
-     <button data-mode="1">1v1</button><button data-mode="2">2v2</button>
+    <div id="lineupTools">
+     <button id="lineupTactics" aria-haspopup="dialog">Tactics</button>
+     <div id="roomActions" hidden>
+      <button id="roomSettings">Room settings</button>
+      <button id="copyInvite">Copy invite link</button>
+     </div>
+     <div class="modes" role="group" aria-label="Match size">
+      <button data-mode="1">1v1</button><button data-mode="2">2v2</button>
+     </div>
     </div>
    </div>
    <div id="slots"></div>
@@ -231,6 +234,6 @@
 <script src="challenge.js?v=2"></script>
 <script src="showcase.js?v=2"></script>
 <script src="tournament.js?v=2"></script>
-<script src="ui.js?v=8"></script>
+<script src="ui.js?v=9"></script>
 </body>
 </html>
