@@ -371,7 +371,12 @@ function jersey(p,lean){
   path(ink,0,-25,-90,-12,-102,15,-102,26,-90,23,-61,34,-32,7,-28,1,-38,-5,-28,-35,-33,-25,-62)
   path(p.kit,0,-21,-89,-9,-98,10,-98,22,-89,19,-60,29,-36,9,-33,1,-46,-8,-33,-30,-36,-20,-61)
   path('#0003',0,-21,-88,-10,-79,-13,-65,12,-60,-21,-58)
-  path(p.color,5,-22,-86,-18,-60,-25,-40)
+  path(p.blackKit?white:p.color,5,-22,-86,-18,-60,-25,-40)
+  if(p.blackKit){
+    path('#ff9d51',4,22,-86,18,-60,25,-40)
+    path(white,3,-19,-90,-9,-82,9,-82,19,-90)
+    path(white,3,-19,-56,19,-56)
+  }
   path(white,3,-28,-40,-9,-37)
   path(white,3,10,-37,27,-40)
   path(ink,4,-20,-57,20,-57)
@@ -597,7 +602,10 @@ function indicator(p,labels){
   if(p.chilled)label='SLOWED'
   if(p.stunned){label='STUNNED';color='#ffda4b'}
   if(p.boxing)label=p.push?(p.push>0?'BOX OUT →':'← BOX OUT'):'BOX OUT'
-  const w=Math.max(56,15+label.length*10)
+  const alias=online&&label==='FRIEND'?room.names[p.team]:''
+  if(alias)label=alias
+  c.font='18px Impact,"Arial Black",sans-serif'
+  const w=Math.max(56,15+c.measureText(label).width)
   const x=clamp(p.x,w/2+4,width-w/2-4)
   let y=p.y+laneY(p)-218
   while(labels.some(t=>Math.abs(t.x-x)<(t.w+w)/2+3&&Math.abs(t.y-y)<39)){
@@ -635,7 +643,13 @@ function hud(){
       word(title,x-d*33,128,19,ally.color,0,a)
       word(ally.points+' PTS',x+d*102,127,15,white)
     }
-    word(p.name.toUpperCase(),x,46,35,p.color,0,a,true)
+    const alias=online&&room.names[team]
+    if(alias){
+      c.font='italic 24px Impact,"Arial Black",sans-serif'
+      c.textAlign=a;c.textBaseline='middle';c.fillStyle=teamColor(p)
+      c.fillText(alias,x,34,140)
+      word(p.name.toUpperCase(),x,55,17,white,0,a)
+    }else word(p.name.toUpperCase(),x,46,35,p.color,0,a,true)
     const meter=supers(p),ready=superReady(p)
     const caster=ready?availablePower(p.team):null
     const status=!meter.uses?'USED':ready?(caster?(p.team!==localTeam?'READY':keyFor('KeyZ')+' READY'):'FULL'):meter.charge+' / '+chargeMax

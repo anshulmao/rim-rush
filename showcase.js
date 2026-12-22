@@ -59,7 +59,7 @@ const demoTips={
 }
 function demoKeys(steps){
   return steps.map(([chord])=>'<span>'+chord.split('+').map(key=>
-    '<kbd>'+(key==='Tab'?key:keyText(key))+'</kbd>').join('+')+'</span>').join('<i>›</i>')
+    '<kbd>'+keyText(key)+'</kbd>').join('+')+'</span>').join('<i>›</i>')
 }
 
 function openShowcase(tab){

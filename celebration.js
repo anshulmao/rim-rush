@@ -81,6 +81,7 @@ function victoryChime(){
   }
 }
 function startVictory(champion,team=localTeam,trophy=true,collect=true){
+  const doubles=players.length===4
   ceremonyTeam=team;ceremonyTrophy=trophy
   if(collect&&trophy){
     awardMedals(champion)
@@ -194,6 +195,8 @@ function drawPodium(t){
     c.scale(layer.width/550,layer.height/500)
     c.lineCap=c.lineJoin='round'
     const squad=players.filter(p=>p.team===ceremonyTeam)
+    // The host may change the next game's size while these results are open.
+    const doubles=squad.length===2
     const center=doubles?270:355
     const baseWidth=doubles?496:432
     oval(22+baseWidth/2,450,baseWidth*.54,19,'#100c2ba8')

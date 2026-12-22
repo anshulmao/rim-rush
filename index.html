@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0a0b17">
 <title>Rim Rush · Arcade Basketball</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Ccircle cx='21' cy='21' r='19' fill='%23ff9933'/%3E%3Cpath fill='none' stroke='%23100e24' stroke-width='2.8' d='M8 6Q30 18 33 36M2 28Q21 26 33 5M17 2Q17 19 40 19M2 15Q20 13 21 40'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="assets/previews.css?v=3">
 <link rel="preload" as="image" href="assets/stands.webp">
 <link rel="preload" as="image" href="assets/faceoff.webp" fetchpriority="high">
@@ -78,7 +78,13 @@
    <div class="row">
     <button id="back">‹ &nbsp; Back</button>
     <h2>Choose teams</h2>
-    <button id="copyInvite" hidden>Copy invite link</button>
+    <label id="roomIdentity" hidden>Username
+     <input id="roomName" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Your name">
+    </label>
+    <div id="roomActions" hidden>
+     <button id="roomSettings">Room settings</button>
+     <button id="copyInvite">Copy invite link</button>
+    </div>
     <div class="modes" role="group" aria-label="Match size">
      <button data-mode="1">1v1</button><button data-mode="2">2v2</button>
     </div>
@@ -179,7 +185,7 @@
    <div class="pausePanel">
     <small id="matchType"></small>
     <h2></h2>
-    <div class="scoreLine"><span>You</span><div id="result"></div><span id="rivalLabel"></span></div>
+    <div class="scoreLine"><span id="localLabel">You</span><div id="result"></div><span id="rivalLabel"></span></div>
     <span id="outcome" hidden></span>
     <div id="matchMvp" hidden></div>
     <button id="honors" hidden title="View medal case"></button>
@@ -207,24 +213,24 @@
   <span><kbd data-bind="ShiftLeft">Shift</kbd> Protect / Guard</span>
   <span><kbd data-bind="KeyZ">Z</kbd> Super</span>
   <span id="screenHint"><kbd data-bind="KeyE">E</kbd> Screen</span>
-  <span id="switchHint" hidden><kbd>Tab</kbd> Switch</span>
+  <span id="switchHint" hidden><kbd data-bind="Tab">Tab</kbd> Switch</span>
   <span id="rushReset"><kbd data-bind="KeyR">R</kbd> Restart run</span>
   <button id="moves">Skill moves &nbsp; ›</button>
  </footer>
 </main>
-<script src="game.js?v=7"></script>
+<script src="game.js?v=8"></script>
 <script src="powers.js?v=3"></script>
 <script src="ai.js?v=3"></script>
-<script src="art.js?v=7"></script>
+<script src="art.js?v=8"></script>
 <script src="icons.js?v=3"></script>
-<script src="controls.js?v=3"></script>
+<script src="controls.js?v=4"></script>
 <script src="wire.js?v=3"></script>
-<script src="online.js?v=3"></script>
+<script src="online.js?v=4"></script>
 <script src="sync.js?v=5"></script>
-<script src="celebration.js?v=6"></script>
+<script src="celebration.js?v=7"></script>
 <script src="challenge.js?v=2"></script>
-<script src="showcase.js?v=1"></script>
-<script src="tournament.js?v=1"></script>
-<script src="ui.js?v=7"></script>
+<script src="showcase.js?v=2"></script>
+<script src="tournament.js?v=2"></script>
+<script src="ui.js?v=8"></script>
 </body>
 </html>

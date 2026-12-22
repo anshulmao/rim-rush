@@ -48,6 +48,8 @@ let online=false, localTeam=0
 const activeSlots=[0,1]
 const activePlayer=team=>players[activeSlots[team]]
 const controlled=p=>!!p&&(p.team===0||online)&&p===activePlayer(p.team)
+const needsBlackKit=(slot,ids)=>online&&slot%2===1&&
+  (ids[slot]===ids[0]||doubles&&ids[slot]===ids[2])
 const viewer=()=>activePlayer(localTeam)
 const oppositionLevel=p=>!online && p.team===1?roundLevel:0
 const isRebound=()=>!!ball&&!ball.to&&!tip&&!resetTime
@@ -118,6 +120,7 @@ function init(){
   roundLevel=round?cupLevels[cup.index]:practice?0:quickLevel
   players=ids.slice(0,doubles?4:2).map((id,i)=>({
     ...roster[id],slot:i,team:i%2,score:0,uses:superLimit,charge:0,gain:null,
+    ...(needsBlackKit(i,ids)?{blackKit:true,kit:'#080912'}:{}),
     points:0,assists:0,steals:0,blocks:0,rebounds:0,threes:0,dunks:0,
     fieldGoals:0,fieldGoalAttempts:0,threeAttempts:0
   }))

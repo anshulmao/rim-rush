@@ -6,11 +6,12 @@
 
 ## Play a friend
 
-1. The host selects **1v1** or **2v2** on the home screen. Pick the court and game length before opening the room.
-2. Choose **Play a friend → Copy invite link**. Send the link privately to one friend and keep the tab open. If clipboard access is unavailable, copy the selected URL.
-3. Your friend opens the link and chooses **Join friend**. The host is blue and attacks right first. The guest is orange and attacks left first.
-4. Each player picks their own captain. For **2v2**, each player also picks one AI teammate. Opposing sides can use the same character. Both players press **Ready**, then jump at the tip.
-5. Both teams switch sides at halftime. In 2v2, choose your own offense and defense and both press **Ready for second half**. The player who pauses resumes play. Both players can request a rematch.
+1. Choose **Play a friend → Copy invite link**. Send the link privately to one friend and keep the tab open. If clipboard access is unavailable, copy the selected URL.
+2. Open **Room settings** at any time in the lobby. The host can change **1v1 / 2v2**, the game length and the court. The same invite still works. Both players must press **Ready** again after a change. Each person can edit their own controls and 2v2 tactics.
+3. Your friend opens the link and chooses **Join friend**. Each of you can enter a **Username** of up to 14 characters. The host is blue and attacks right first. The guest is orange and attacks left first.
+4. Pick a captain and, in 2v2, an AI teammate. If both teams pick the same character, the guest’s copy wears a black jersey with white trim. A jersey icon marks that pick in the lobby. Both players press **Ready**, then jump at the tip.
+5. Both teams switch sides at halftime. In 2v2, choose your own offense and defense and both press **Ready for second half**. The player who pauses resumes play.
+6. On the results screen, choose **Rematch** to keep your lineup or **Change teams** to pick again. Either player can change teams independently. The host can also open **Change teams → Room settings** to change the next game. Your wins, losses and draws stay with you through lineup and format changes. Leaving or reloading clears the room’s names and series record.
 
 **Connection requirements.** Online play uses [PeerJS Cloud](https://peerjs.com/server/getting-started) to introduce the two browsers. Match traffic uses WebRTC data channels. The host runs the simulation and sends the guest court updates. The link contains a private room key in its URL fragment. Share it only with the intended player. A direct connection can reveal network addresses to the other player. Keep both tabs open. Leaving or refreshing ends the room. To play again after a disconnect, create a fresh invite. Some managed networks or firewalls may prevent a connection.
 
@@ -70,7 +71,7 @@ Timed matches have two equal halves, 30 seconds each by default. Your player is 
 
 Open **Settings → Controls**, click a primary or alternate key and press its replacement. Assigning a key already used by another action swaps the bindings. Esc cancels an edit and Backspace clears an alternate. Use **Restore defaults** to start over. The game remembers your layout in this browser when local storage is available. In-game prompts, the guide and move sequences use your current keys. The table below shows the defaults.
 
-**Experimental 2v2 switching** is off by default. Turn on **Settings → Controls → Switch teammate** to use **Tab** on offense or defense during live play. The ring and **You** marker follow the player you control. Your previous player becomes AI-controlled and keeps the ball if they had it. Use K for a return pass or L to call for their shot. Your team shares the same score and super meter. Each side can switch independently in a friend match. Selection lasts through halftime and resets for a new game.
+**Switch teammate** is off by default. Enable it under **Settings → Controls** and use **Tab** on offense or defense in 2v2. Click the primary or alternate key in the **Switch teammate** row to rebind it. The ring and **You** marker follow the player you control. Your previous player becomes AI-controlled and keeps the ball if they had it. Use K for a return pass or L to call for their shot. Your team shares the same score and super meter. Each side can switch independently in a friend match. Selection lasts through halftime and resets for a new game.
 
 | Key | On offense | On defense |
 | --- | --- | --- |
@@ -163,6 +164,7 @@ The game itself needs only a browser. For development, run these optional checks
 | `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. |
 | `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, saved controls, Tab switching, card flips, selection, practice and pause in a clean local browser. |
 | `node online.cjs` | Two separate Chrome profiles using real signaling and WebRTC. Covers both team sizes, guest inputs, pauses, halftime, controlled end scores, rematches and exit. Requires internet access. |
+| `node online.cjs --local --series` | Two local browser profiles exchange invite signals offline and play over WebRTC. Checks host changes after copying a link, usernames, matching jerseys, custom switching, independent lineup changes, series results and room cleanup. Omit `--local` to use public signaling. |
 | `node online.cjs --full` | Plays both online formats through two real 15-second halves using keyboard events. Compares both box scores. Add `--live` to use the published game. Add `--lag` to simulate 65 ms of extra delay each way. |
 | `node powers.cjs` | Both halves and team sizes, ten signature moves, charge rules, counters and steal recovery. |
 | `node balance.cjs 2` | Seeded round robins with and without supers. Reports relative performance and how often each player uses a super. |

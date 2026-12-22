@@ -32,7 +32,8 @@ function show(state){
     $('#break h2').textContent=end?title:'Paused'
     $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
     $('#result').textContent=players[localTeam].score+'  –  '+players[1-localTeam].score
-    $('#rivalLabel').textContent=online?'Friend':'CPU'
+    $('#localLabel').textContent=$('#localLabel').title='You'
+    $('#rivalLabel').textContent=$('#rivalLabel').title=online?'Friend':'CPU'
     $('#break').style.setProperty('--local-team',colors[localTeam])
     $('#break').style.setProperty('--rival-team',colors[1-localTeam])
     const ceremony=end&&(terminalCup||won&&!cup)
@@ -52,7 +53,8 @@ function show(state){
       if(ceremony)startVictory(champion,won?localTeam:1-localTeam,trophy,won)
       else renderMatchHighlights()
     }
-    $('#editTeams').hidden=!!cup||online
+    $('#editTeams').hidden=!!cup||online&&!end
+    $('#editTeams').textContent=online?'Change teams':'Choose teams'
     $('#outcome').hidden=!cup||!end
     if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:
       cup.index===3?'CPU wins the Rooftop Cup':'Round winners · '+players.filter(p=>p.team===1).map(p=>p.name).join(' + ')
@@ -93,6 +95,7 @@ function begin(training=false){
 }
 function finishMatch(){
   if(cup)storeCupRound()
+  if(online)recordRoomResult()
   show('end')
   if(online)syncPhase()
   if(localWon()&&!$('#ceremony').hidden)victoryChime()
@@ -238,8 +241,8 @@ function portrait(p,mirror){
 const artPairs=['storm','rush','orbit','ice','crown']
 function roleName(slot){
   if(!online)return slot===1&&!doubles?'Opponent':slotNames[slot]
-  if(slot%2===localTeam)return slot<2?'You':'Your teammate'
-  return slot<2?'Friend':'Friend’s CPU'
+  if(slot<2)return roomLabel(slot)
+  return slot%2===localTeam?'Your teammate':'Friend’s CPU'
 }
 const wrap=i=>(i+roster.length)%roster.length
 const deck=$('#bench')
@@ -329,9 +332,10 @@ function browse(id){
 }
 function renderTeams(){
   const slots=$('#slots')
+  $('#back').textContent='‹ Back'
   $('#lineup .modes').hidden=online
   $('#browseHint').hidden=online
-  $('#copyInvite').hidden=$('#roomStatus').hidden=!online
+  $('#roomActions').hidden=$('#roomStatus').hidden=$('#roomIdentity').hidden=!online
   $('#tipOff').disabled=$('#assign').disabled=$('#shuffle').disabled=false
   $('#lineup h2').textContent=online?'Friend match · '+(doubles?'2v2':'1v1'):cupDraft?'Pick your squad':'Choose teams'
   $('#lineupDrill').hidden=cupDraft||online
@@ -349,8 +353,16 @@ function renderTeams(){
     b.setAttribute('aria-pressed',slot===activeSlot)
     b.append(portrait(p,slot%2))
     const labels=document.createElement('span')
-    labels.innerHTML='<small>'+roleName(slot)+'</small><b>'+p.name+'</b>'
+    labels.innerHTML='<small></small><b>'+p.name+'</b>'
+    labels.querySelector('small').textContent=roleName(slot)
     b.append(labels)
+    if(room?.linked&&needsBlackKit(slot,lineup)){
+      const kit=document.createElement('span')
+      kit.className='blackKit'
+      kit.title='Black jersey · Both teams picked '+p.name
+      kit.innerHTML='<svg viewBox="0 0 30 30" aria-label="Black jersey"><path d="M9 3 4 6 2 13 7 15 7 26H23V15L28 13 26 6 21 3Q15 10 9 3Z"/><path d="M8 21H22"/></svg>'
+      b.append(kit)
+    }
     b.disabled=online&&slot%2!==localTeam
     b.onclick=()=>{activeSlot=slot;focusId=p.frame;flipped=false;renderTeams()}
     slots.append(b)
@@ -419,7 +431,7 @@ function draft(id){
   beep(410,.08,610)
 }
 function cancelDraft(){
-  if(online){mainMenu();return}
+  if(online)return returnMode==='end'?backToResult():mainMenu()
   lineup=savedSetup.lineup
   setSize(savedSetup.doubles)
   show(returnMode)
@@ -436,11 +448,14 @@ function togglePause(){
 $('#go').onclick=()=>begin()
 $('#friend').onclick=()=>openRoom()
 $('#copyInvite').onclick=copyInvitation
+$('#roomSettings').onclick=()=>$('#settings').click()
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
 $('#challenge').onclick=openChallenge
 $('#drawLeaderboard').onclick=$('#cupLeaderboard').onclick=showCupLeaderboard
-$('#teams').onclick=$('#editTeams').onclick=()=>chooseTeams(false)
+$('#teams').onclick=()=>chooseTeams(false)
+$('#editTeams').onclick=()=>online?changeRoomTeam():chooseTeams(false)
+$('#roomName').onchange=setRoomName
 $('#drawBack').onclick=leaveDraw
 $('#playRound').onclick=()=>begin()
 $('#practice').onclick=()=>begin(true)
@@ -451,7 +466,9 @@ $('#back').onclick=cancelDraft
 $('#quit').onclick=mainMenu
 $('#shuffle').onclick=()=>{
   const options=roster.map(p=>p.frame)
-  for(const slot of online?mySlots():lineup.keys())lineup[slot]=options.splice(Math.floor(Math.random()*options.length),1)[0]
+  // In singles, picking the reserve swaps slots so a later 2v2 team stays valid.
+  if(online&&!doubles)applyPick(options[Math.floor(Math.random()*options.length)])
+  else for(const slot of online?mySlots():lineup.keys())lineup[slot]=options.splice(Math.floor(Math.random()*options.length),1)[0]
   if(online)sendTeam()
   focusId=lineup[activeSlot]
   renderTeams()
@@ -506,7 +523,7 @@ function setCourt(index){
   const v=venues[index]
   const picture=requestCourt(index)
   if(!hasArt(picture))picture.addEventListener('load',()=>{
-    if(activeCourt()===index&&(mode==='pause'||mode==='end'))draw()
+    if(activeCourt()===index&&(mode==='pause'||mode==='end'&&!online))draw()
   },{once:true})
   $('#venue span').textContent=v.name
   applyScene(index)
@@ -515,7 +532,8 @@ function setCourt(index){
 }
 function bindCourts(close=false){
   for(const choice of info.querySelectorAll('[data-venue]'))choice.onclick=()=>{
-    setCourt(Number(choice.dataset.venue))
+    if(online)changeRoomRules({venue:Number(choice.dataset.venue)})
+    else setCourt(Number(choice.dataset.venue))
     for(const b of choice.parentElement.children)b.setAttribute('aria-pressed',b===choice)
     if(mode==='pause'||mode==='end')draw()
     if(close)info.close()
@@ -625,12 +643,12 @@ $('#settings').onclick=()=>{
     '<button id="matchTab" aria-pressed="true" aria-controls="matchPanel">'+icon('auto')+'Match</button>'+
     '<button id="tacticTab" aria-pressed="false" aria-controls="tacticPanel">'+icon('screen')+'Tactics</button>'+
     '<button id="controlsTab" aria-pressed="false" aria-controls="controlsPanel">'+icon('controls')+'Controls</button></div>'+
-    '<section id="matchPanel"><h3>Game length</h3><div class="choices">'+
+    '<section id="matchPanel">'+(online?'':'<h3>Game length</h3><div class="choices">'+
     lengths.map(t=>'<button data-time="'+t+'">'+formatClock(t)+'</button>').join('')+
     '</div><p id="lengthDetail" aria-live="polite"></p><p>'+notice+'</p>'+
     '<h3 id="aiTitle">Quick Match difficulty</h3><div class="choices" role="group" aria-labelledby="aiTitle">'+
     quickLevels.map((name,i)=>'<button data-level="'+i+'">'+name+'</button>').join('')+
-    '</div><p id="aiDetail" aria-live="polite"></p><h3>Court</h3>'+courtChoices()+'</section>'+
+    '</div><p id="aiDetail" aria-live="polite"></p><h3>Court</h3>'+courtChoices())+'</section>'+
     '<section id="tacticPanel" hidden>'+tacticRows(online)+'</section>'+controlsPanel()+'<button id="done">Done</button></div>')
   bindControls()
   const sections=[$('#matchTab'),$('#tacticTab'),$('#controlsTab')]
@@ -642,6 +660,8 @@ $('#settings').onclick=()=>{
     }
   }
   bindTactics()
+  $('#done').onclick=closeDialog
+  if(online)return renderRoomSettings()
   bindCourts()
   function selectLevel(level){
     quickLevel=level
@@ -672,12 +692,6 @@ $('#settings').onclick=()=>{
   }
   for(const b of info.querySelectorAll('[data-time]'))b.onclick=()=>selectLength(Number(b.dataset.time))
   selectLength(gameLength)
-  if(online){
-    $('#matchPanel').innerHTML='<h3>Friend match · '+(doubles?'2v2':'1v1')+'</h3><p>'+venues[venue].name+
-      ' · Two '+formatClock(gameLength/2)+' halves.</p><p>The host picks the court, size and time before opening the room.</p>'
-    if(!doubles)$('#tacticTab').hidden=true
-  }
-  $('#done').onclick=closeDialog
 }
 $('#stats').onclick=()=>showStats(false)
 $('#honors').onclick=()=>showStats(true)
@@ -721,6 +735,15 @@ window.addEventListener('keydown',e=>{
   if(info.open&&bindingEdit){captureKey(e);return}
   if(info.open||e.ctrlKey||e.metaKey||e.altKey)return
   const code=e.code
+  if(e.target===$('#roomName')){
+    if(e.isComposing)return
+    if(code==='Escape'||code==='Enter'){
+      e.preventDefault()
+      if(code==='Escape')e.target.value=room.names[localTeam]
+      e.target.blur()
+    }
+    return
+  }
   if(code==='Escape'){
     if(e.repeat)return
     if(mode==='lineup')cancelDraft()
@@ -747,16 +770,13 @@ window.addEventListener('keydown',e=>{
     if(mode==='lineup'&&/^Digit[0-9]$/.test(code))draft((Number(code.at(-1))||10)-1)
     return
   }
-  if(code==='Tab'&&switching&&doubles){
-    e.preventDefault()
-    if(!e.repeat)requestSwitch()
-    return
-  }
-  if(!actionFor(code))return
+  const bound=actionFor(code)
+  if(!bound||bound==='Tab'&&(!switching||!doubles))return
   e.preventDefault()
   if(e.repeat||interval)return
   const action=pressKey(code)
   if(!action)return
+  if(action==='Tab'){requestSwitch();return}
   if(action==='KeyR'){
     if(challenge)startChallenge(challenge.frame)
     else if(practice){init();physicalKeys.clear();announce('READY!',colors[0])}
@@ -768,7 +788,7 @@ window.addEventListener('keydown',e=>{
 })
 window.addEventListener('keyup',e=>{
   const action=releaseKey(e.code)
-  if(!action||mode!=='play')return
+  if(!action||mode!=='play'||action==='Tab'||action==='KeyR')return
   if(online&&localTeam)sendKey(action,false)
   else keys.delete(action)
 })

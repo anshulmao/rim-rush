@@ -6,11 +6,12 @@ const actions=[
   ['Space','Jump','ArrowUp'],['KeyS','Pump fake','ArrowDown'],
   ['KeyL','Shoot / steal','KeyX'],['KeyK','Pass / hands up','KeyJ'],
   ['ShiftLeft','Protect / guard','ShiftRight'],['KeyW','Spin / lob'],
-  ['KeyZ','Super'],['KeyR','Practice reset'],['KeyE','Call screen']
+  ['KeyZ','Super'],['KeyR','Practice reset'],['KeyE','Call screen'],
+  ['Tab','Switch teammate']
 ]
-const allowedActions=new Set(actions.map(([code])=>code))
+const allowedActions=new Set(actions.map(([code])=>code).filter(code=>code!=='Tab'&&code!=='KeyR'))
 const keyNames={
-  Space:'Space',ShiftLeft:'Shift',ShiftRight:'R Shift',
+  Tab:'Tab',Space:'Space',ShiftLeft:'Shift',ShiftRight:'R Shift',
   ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',
   Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',
   Semicolon:';',Quote:"'",Minus:'-',Equal:'=',Backquote:'`',Enter:'Enter',
@@ -39,6 +40,7 @@ function loadBindings(){
       const code=[...'EQCVBFGHIJMNOPTUYZXADKLRSW'].map(k=>'Key'+k).find(k=>!keys.includes(k))
       saved.push([code,''])
     }
+    if(Array.isArray(saved)&&saved.length===11)saved.push(['Tab',''])
     const used=new Set()
     if(Array.isArray(saved)&&saved.length===actions.length&&saved.every(row=>
       Array.isArray(row)&&row.length===2&&row.every((code,i)=>
@@ -49,8 +51,8 @@ function loadBindings(){
 let bindings=loadBindings(),bindingEdit=null
 const physicalKeys=new Map()
 const keyFor=action=>keyName(bindings[actions.findIndex(([code])=>code===action)][0])
-const keyText=str=>str.replace(/\b(Space|Shift|SPACE|SHIFT|[ADSWLKZRE])\b/g,t=>
-  keyFor(t.length===1?'Key'+t:t.toUpperCase()==='SHIFT'?'ShiftLeft':'Space'))
+const keyText=str=>str.replace(/\b(Tab|Space|Shift|SPACE|SHIFT|[ADSWLKZRE])\b/g,t=>
+  keyFor(t.length===1?'Key'+t:t==='Tab'?'Tab':t.toUpperCase()==='SHIFT'?'ShiftLeft':'Space'))
 function actionFor(code){
   if(!code)return null
   const i=bindings.findIndex(row=>row.includes(code))
@@ -74,8 +76,8 @@ function updateLabels(){
 }
 function controlsPanel(){
   return '<section id="controlsPanel" hidden>'+
-    '<button id="switchPlayer" role="switch" aria-checked="'+switching+'"><kbd>Tab</kbd>'+
-    '<span>Switch teammate <em>Experimental</em><small>Take control of your partner in 2v2. The ball stays in play.</small></span>'+
+    '<button id="switchPlayer" role="switch" aria-checked="'+switching+'"><kbd data-bind="Tab">'+keyFor('Tab')+'</kbd>'+
+    '<span>Switch teammate<small>Take control of your partner in 2v2. Set the key below.</small></span>'+
     '<b>'+(switching?'On':'Off')+'</b><i></i></button><div class="bindingGrid">'+
     actions.map(([,name],i)=>'<div class="bindingRow"><strong>'+name+'</strong>'+
       [0,1].map(j=>'<button data-key="'+i+'" data-alt="'+j+'" aria-label="'+name+

@@ -54,6 +54,7 @@ function renderMatchMvp(terminalCup){
   const mvp=$('#matchMvp')
   mvp.hidden=false
   mvp.innerHTML=mvpBadge(p,'Match MVP')
+  if(online)mvp.querySelector('small').textContent='Match MVP · '+room.lastResult.labels[p.team]
   if(terminalCup){
     const leader=cupTotals()[0]
     if(leader)mvp.innerHTML+=mvpBadge(leader,'Cup MVP',true)

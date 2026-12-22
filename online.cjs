@@ -1,4 +1,5 @@
-// Two independent browser profiles use the real invite service and WebRTC.
+// Two independent browser profiles use WebRTC. --local exchanges the initial
+// signaling messages here so the actual data channels can be tested offline.
 // Use --live after deployment to test the published Pages build.
 const assert=require('node:assert/strict')
 const {browserSession,pause,page}=require('./browser.cjs')
@@ -7,6 +8,8 @@ const base=live?'https://anshulmao.github.io/rim-rush/':page
 const host=browserSession(),friend=browserSession()
 const full=process.argv.includes('--full')
 const lag=process.argv.includes('--lag')
+const local=process.argv.includes('--local')
+const series=process.argv.includes('--series')
 async function capture(b,name){
   if(!process.argv.includes('--capture'))return
   const {data}=await b.send('Page.captureScreenshot',{format:'png'})
@@ -25,6 +28,41 @@ async function until(browser,expr,ms=7000){
 }
 const both=expr=>Promise.all([until(host,expr),until(friend,expr)])
 const pair=(sel)=>Promise.all([host.click(sel),friend.click(sel)])
+async function localSignaling(b){
+  if(!local)return
+  await b.evaluate(`(()=>{
+    iceServers.length=0
+    window.signals=[]
+    window.WebSocket=class{
+      static OPEN=1
+      constructor(url){
+        window.signalSocket=this
+        this.src=new URL(url).searchParams.get('id')
+        this.readyState=1
+        queueMicrotask(()=>this.onmessage({data:'{"type":"OPEN"}'}))
+      }
+      send(data){
+        const msg=JSON.parse(data)
+        if(msg.dst)window.signals.push({...msg,src:this.src})
+      }
+      close(){this.readyState=3}
+    }
+  })()`)
+}
+async function connectBrowsers(){
+  if(local){
+    const deadline=Date.now()+9000
+    while(Date.now()<deadline){
+      for(const [a,b] of [[friend,host],[host,friend]]){
+        const messages=await a.evaluate('window.signals.splice(0)')
+        if(messages.length)await b.evaluate('for(const m of '+JSON.stringify(messages)+')window.signalSocket.onmessage({data:JSON.stringify(m)})')
+      }
+      if(await host.evaluate('room?.linked')&&await friend.evaluate('room?.linked'))break
+      await pause(25)
+    }
+  }
+  await Promise.all([host,friend].map(b=>until(b,'room?.assets&&room.linked',local?5000:27000)))
+}
 async function play(size){
   const two=size===2
   await host.click('#home [data-mode="'+size+'"]')
@@ -36,18 +74,32 @@ async function play(size){
   }
   // Verify the Copy button without changing the system clipboard.
   await host.evaluate('Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async value=>{window.copied=value}}})')
+  await localSignaling(host)
   await host.click('#friend')
   await until(host,'room?.status==="waiting"',16000)
   if(two)await capture(host,'waiting')
   await host.click('#copyInvite')
   const invite=await host.evaluate('window.copied')
   assert.ok(invite.startsWith('https://anshulmao.github.io/rim-rush/#join='+size+'.'))
+  if(series){
+    await host.click('#roomSettings')
+    await host.click('[data-size="2"]')
+    await host.click('[data-time="90"]')
+    await host.click('[data-venue="1"]')
+    await capture(host,'room-settings')
+    await host.click('#done')
+    await username(host,'Sky Hook')
+    await capture(host,'room-waiting')
+    assert.equal(await host.evaluate('room.url'),invite)
+  }
   const link=live?invite:base+new URL(invite).hash
   await friend.open(link)
   await until(friend,'!!document.getElementById("join")')
   if(two)await capture(friend,'join')
+  await localSignaling(friend)
   await friend.click('#join')
-  await Promise.all([host,friend].map(b=>until(b,'room?.assets&&room.linked',27000)))
+  await connectBrowsers()
+  if(series)return playSeries()
   if(two){await pause(350);await capture(friend,'linked')}
   console.log('Linked '+size+'v'+size)
   if(lag){
@@ -207,6 +259,116 @@ async function play(size){
   await both('!online&&!info.open&&mode==="home"')
   console.log('PASS · '+size+'v'+size+' switch, score, rematch, leave and lobby cleanup')
 }
+async function username(b,name){
+  await b.click('#roomName')
+  await b.send('Input.insertText',{text:name})
+  await b.key('Enter','Enter')
+}
+async function playSeries(){
+  await both('doubles&&gameLength===90&&venue===1&&room.names[0]==="Sky Hook"')
+  await username(friend,'A & B <3')
+  await both('room.names[1]==="A & B <3"&&!room.ready.some(Boolean)')
+  await friend.click('#roomSettings')
+  assert.equal(await friend.evaluate('!!$("#matchPanel [data-time]")'),false)
+  await friend.click('#controlsTab')
+  await friend.click('#switchPlayer')
+  await friend.click('[aria-label="Switch teammate primary"]')
+  await friend.key('KeyQ','q')
+  await capture(friend,'room-keys')
+  await friend.click('#done')
+  assert.equal(await host.evaluate('!switching&&keyFor("Tab")==="Tab"'),true)
+  await friend.click('#tipOff')
+  await both('room.ready[1]')
+  await host.click('#roomSettings')
+  await host.click('[data-time="60"]')
+  await host.click('[data-venue="2"]')
+  await host.click('#done')
+  await both('gameLength===60&&venue===2&&room.assets&&!room.ready.some(Boolean)')
+  await friend.evaluate('room.link.send({type:"team",...teamInfo(),epoch:room.epoch-1,ready:true})')
+  await host.click('#pips button:nth-child(5)')
+  await friend.click('#pips button:nth-child(8)')
+  await pair('#assign')
+  await host.click('#pips button:nth-child(8)')
+  await friend.click('#pips button:nth-child(5)')
+  await pair('#assign')
+  await both('lineup.join()==="4,7,7,4"&&document.querySelectorAll(".blackKit").length===2')
+  await pause(300)
+  await capture(friend,'room-lineup')
+  await pair('#tipOff')
+  await both('mode==="play"&&halfLength===30&&room.seq>2')
+  await both('players.every(p=>!!p.blackKit===!!p.team)&&!roster.some(p=>p.blackKit)')
+  await host.evaluate('setup(0)')
+  await both('owner===human&&!tip')
+  await friend.key('KeyQ','q')
+  await both('activeSlots[1]===3&&activeSlots[0]===0')
+  await capture(host,'room-play')
+  console.log('PASS · original invite, host settings, ready reset, usernames, duplicate kits, custom guest switch key')
+  async function result(a,b){
+    await host.evaluate('secondHalf();human.score=human.points='+a+';cpu.score=cpu.points='+b+';clock=.05')
+    await both('mode==="end"&&human.score==='+a+'&&cpu.score==='+b)
+  }
+  await result(6,4)
+  await both('seriesGames()===1&&room.wins.join()==="1,0"&&!$("#editTeams").hidden')
+  assert.equal(await friend.evaluate('seriesRecord()'),'0W · 1L · 0D')
+  assert.equal(await host.evaluate('seriesRecord()'),'1W · 0L · 0D')
+  assert.equal(await host.evaluate('$("#rivalLabel").textContent'),'A & B <3')
+  await both('$("#matchMvp small").textContent==="Match MVP · Sky Hook"')
+  await pause(350)
+  await capture(host,'room-win')
+  await capture(friend,'room-loss')
+  await friend.click('#editTeams')
+  await friend.evaluate('$("#roomName").select()')
+  await friend.send('Input.insertText',{text:'River'})
+  await friend.key('Enter','Enter')
+  await until(host,'room.names[1]==="River"&&$("#rivalLabel").textContent==="A & B <3"')
+  await friend.click('#pips button:nth-child(6)')
+  await friend.click('#assign')
+  await until(host,'room.friendPicking&&lineup[1]===5')
+  await friend.click('#back')
+  await both('mode==="end"&&lineup[1]===7&&!room.friendPicking&&seriesGames()===1')
+  await host.click('#resume')
+  await friend.click('#editTeams')
+  await friend.click('#pips button:nth-child(3)')
+  await friend.click('#assign')
+  await friend.click('#pips button:nth-child(10)')
+  await friend.click('#tipOff')
+  await both('mode==="play"&&players.map(p=>p.frame).join()==="4,2,7,9"&&players.every(p=>!p.blackKit)')
+  await result(2,5)
+  await both('seriesGames()===2&&room.wins.join()==="1,1"')
+  assert.equal(await host.evaluate('$("#break h2").textContent'),'River wins')
+  await host.click('#editTeams')
+  await host.click('#roomSettings')
+  await host.click('[data-size="1"]')
+  await host.click('#done')
+  await both('!doubles&&room.assets&&players.length===4')
+  await until(friend,'mode==="end"&&$("#matchType").textContent.startsWith("2v2")')
+  await host.click('#pips button:nth-child(3)')
+  await host.click('#tipOff')
+  await friend.click('#resume')
+  await both('mode==="play"&&players.length===2&&human.frame===cpu.frame&&cpu.blackKit&&!human.blackKit')
+  await result(3,3)
+  await both('seriesRecord()==="1W · 1L · 1D"&&seriesGames()===3')
+  await pair('#editTeams')
+  await host.evaluate('(()=>{const random=Math.random;Math.random=()=>lineup[2]/roster.length;$("#shuffle").click();Math.random=random})()')
+  await host.click('#roomSettings')
+  await host.click('[data-size="2"]')
+  await host.click('#done')
+  await both('doubles&&room.assets&&lineup[0]!==lineup[2]')
+  await pair('#tipOff')
+  await both('mode==="play"&&players.length===4&&seriesGames()===3')
+  await host.click('#pause')
+  await both('mode==="pause"')
+  await host.click('#quit')
+  await until(friend,'!!$("#roomError")')
+  await friend.click('#returnCourt')
+  await both('!online&&!room&&mode==="home"&&!$("#roomName").value&&venue===0')
+  assert.equal(await host.evaluate('doubles'),false)
+  assert.equal(await friend.evaluate('switching&&keyFor("Tab")==="Q"'),true)
+  await host.click('#friend')
+  await until(host,'room&&seriesGames()===0&&!room.names.some(Boolean)')
+  await host.click('#back')
+  console.log('PASS · independent redraft, cancel, unchanged side, 2v2 → 1v1 → 2v2, win/loss/draw and room reset')
+}
 // Drive a complete game through keyboard events without writing simulation state.
 function playKeys(){
   const key=(code,down)=>dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,cancelable:true}))
@@ -239,10 +401,10 @@ async function test(){
   await host.open(base)
   await until(host,'typeof room!=="undefined"')
   await play(1)
-  await play(2)
+  if(!series)await play(2)
   assert.deepEqual(host.errors,[])
   assert.deepEqual(friend.errors,[])
-  console.log('PASS · '+(live?'GitHub Pages':'local')+' · two Chrome profiles, real invite service and WebRTC')
+  console.log('PASS · '+(live?'GitHub Pages':'local')+' · two Chrome profiles, '+(local?'offline':'public')+' signaling and WebRTC')
 }
 test().catch(async error=>{
   console.error(error)
