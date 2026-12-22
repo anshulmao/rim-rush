@@ -44,9 +44,12 @@ async function shot(name){
   fs.writeFileSync('review-'+name+'.png',Buffer.from(data,'base64'))
 }
 const resources=()=>evaluate(`performance.getEntriesByType('resource').map(e=>({
-  file:new URL(e.name).pathname.split('/').at(-1),bytes:e.encodedBodySize,
+  file:new URL(e.name).pathname.split('/').at(-1),bytes:e.encodedBodySize,status:e.responseStatus,
   done:Math.round(e.responseEnd)
 }))`)
+// Chrome reports the intrinsic width after reading an image header, well
+// before the content has finished downloading and replaced its preview.
+const readyCard='img=>img&&img.complete&&img.naturalWidth>0&&!img.hidden&&!img.parentElement.querySelector("canvas")'
 async function slowAssets(url){
   // Hold every detailed image back, including those requested when browsing the lineup.
   for(const name of fs.readdirSync('assets'))if(name.endsWith('.webp'))blocked.add('assets/'+name)
@@ -90,7 +93,7 @@ async function missingAssets(url){
   await until('mode==="play"&&courtReady()&&!info.open')
   await click('#pause');await click('#quit')
   await click('#teams')
-  await until('document.querySelector("[data-position=center] img")?.naturalWidth>0')
+  await until('('+readyCard+')(document.querySelector("[data-position=center] img"))')
   assert.deepEqual(errors,[])
   console.log('PASS · failed images keep a preview, cancel is safe and retry restores the game')
 }
@@ -124,11 +127,14 @@ async function measure(){
   })`)
   console.log('Play',frames,'total bytes',size(await resources()))
   await click('#pause');await click('#quit');await click('#teams')
-  await until('Array.from(deck.children).filter(b=>b.dataset.distance<2).every(b=>b.querySelector("img")?.naturalWidth)')
+  await until(`(()=>{
+    const cards=Array.from(deck.children).filter(b=>b.dataset.distance<2)
+    return cards.length===3&&cards.map(b=>b.querySelector('img')).every(${readyCard})
+  })()`)
   assert.equal((await resources()).filter(r=>r.file.startsWith('cards-')).length,2,'first 3 portraits use two card sheets')
   await pause(350);await shot('cards')
   for(let i=0;i<10;i++){await click('#next');await pause(90)}
-  await until('Array.from(deck.querySelectorAll("img")).filter(img=>img.naturalWidth).length===10')
+  await until(`Array.from(deck.querySelectorAll("img")).filter(${readyCard}).length===roster.length`)
   const all=await resources()
   console.log('Total after cards',size(all))
   assert.equal(art(all).length,8)
@@ -137,7 +143,9 @@ async function measure(){
   assert.ok(await evaluate('Array.from(document.querySelectorAll(".courts .thumbnail")).every(b=>getComputedStyle(b).backgroundImage.includes("data:image/webp"))'))
   await click('[data-venue="1"]');await click('#done');await click('#tipOff')
   await until('mode==="play"&&courtReady()&&venue===1')
-  assert.equal(art(await resources()).length,9)
+  const transferred=await resources()
+  assert.equal(art(transferred).length,9)
+  assert.deepEqual(transferred.filter(r=>r.status>=400),[],'no missing resources on a clean visit')
   assert.deepEqual(errors,[])
   console.log('PASS · startup, first game, all cards and court change')
   if(!live){await slowAssets(url);await missingAssets(url)}

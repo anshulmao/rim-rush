@@ -225,7 +225,11 @@ function loadCard(card,frame,primary){
   img.decoding='async'
   img.fetchPriority=primary?'high':'low'
   img.hidden=true
-  img.onload=()=>{
+  img.onload=async()=>{
+    // Keep the portrait in place until the new card can actually be painted.
+    try{await img.decode()}catch{
+      if(!hasArt(img)){img.remove();return}
+    }
     img.hidden=false
     front.querySelector('canvas')?.remove()
   }
