@@ -20,7 +20,7 @@ function browserSession(){
   function send(method,params={},sessionId=session){
     return new Promise((resolve,reject)=>{
       const id=++serial
-      const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Timeout '+method))},10000)
+      const timeout=setTimeout(()=>{pending.delete(id);reject(Error('Timeout '+method))},method==='Page.navigate'?30000:10000)
       pending.set(id,{resolve,reject,timeout})
       app.stdio[3].write(JSON.stringify({id,method,params,sessionId})+'\0')
     })

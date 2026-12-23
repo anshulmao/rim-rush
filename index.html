@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0a0b17">
 <title>Rim Rush · Arcade Basketball</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 42 42'%3E%3Ccircle cx='21' cy='21' r='19' fill='%23ff9933'/%3E%3Cpath fill='none' stroke='%23100e24' stroke-width='2.8' d='M8 6Q30 18 33 36M2 28Q21 26 33 5M17 2Q17 19 40 19M2 15Q20 13 21 40'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=9">
-<link rel="stylesheet" href="assets/previews.css?v=3">
+<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="assets/previews.css?v=4">
 <link rel="preload" as="image" href="assets/stands.webp">
 <link rel="preload" as="image" href="assets/faceoff.webp" fetchpriority="high">
-<link rel="preload" as="image" href="assets/roster.webp" fetchpriority="high">
+<link rel="preload" as="image" href="assets/roster.webp?v=4" fetchpriority="high">
 </head>
 <body>
 <main>
@@ -21,9 +21,8 @@
    </svg><span id="where">Rooftop Arena</span>
   </div>
   <nav>
-   <button id="venue" title="Choose court"><svg viewBox="0 0 28 24"><rect x="1.5" y="4" width="25" height="16" rx="2"/><path d="M14 4V20M2 9H6V15H2M26 9H22V15H26"/><circle cx="14" cy="12" r="3.3"/></svg><span>Rooftop Arena</span><svg viewBox="0 0 24 24"><path d="M5 9l7 7 7-7"/></svg></button>
-   <button id="guide"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M5 9h2m2 0h2m2 0h2m2 0h2M5 12h2m2 0h2m2 0h2m2 0h2M8 15h8"/></svg>How to play</button>
-   <button id="stats"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M5 20V12m7 8V4m7 16V8"/></svg>Player stats</button>
+   <button id="rushHelp" title="Dribble Rush tutorial" hidden><b>?</b> Rush guide</button>
+   <button id="guide" title="How to play, skills, player stats and medals"><svg viewBox="0 0 24 24"><path d="M12 6v15c-3-3-6-3-10-3V3c4 0 7 0 10 3 3-3 6-3 10-3v15c-4 0-7 0-10 3M6 8h2m-2 4h2m8-4h2m-2 4h2"/></svg>Playbook</button>
    <button id="settings"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10" cy="7" r="2.7"/><circle cx="15.5" cy="17" r="2.7"/></svg>Settings</button>
    <button id="pause" aria-label="Pause" title="Pause (Esc)" hidden><svg viewBox="0 0 24 24"><path stroke-width="5" d="M7 4v16M17 4v16"/></svg></button>
    <button id="sound" aria-label="Mute" title="Sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></svg></button>
@@ -62,12 +61,12 @@
      <div class="modes" role="group" aria-label="Game mode">
       <button data-mode="1">1v1</button><button data-mode="2" aria-pressed="true">2v2</button>
      </div>
-     <button id="go" class="gold"><svg viewBox="0 0 24 24"><path d="M5 3L21 12 5 21Z" fill="currentColor"/></svg>Quick Match</button>
+     <button id="go" class="gold">Quick Match<svg viewBox="0 0 24 24"><path d="M5 3L21 12 5 21Z" fill="currentColor"/></svg></button>
      <button id="friend" class="dark"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.3" ry="10"/><path d="M2 12h20"/></svg>Play a friend</button>
      <button id="tournament" class="dark"><svg viewBox="0 0 24 24"><use href="#goblet"/></svg>Tournament</button>
      <button id="challenge" class="dark"><svg viewBox="0 0 24 24"><path d="M3 6h6l4 6-4 6H3m10-12h5l4 6-4 6h-5"/></svg>Dribble Rush</button>
      <button id="teams" class="dark"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="4"/><path d="M1 21v-2a7 5 0 0 1 14 0v2M15 5a4 4 0 0 1 0 7m2 3q6 1 6 6"/></svg>Choose teams</button>
-     <button id="practice" class="textBtn">Practice court</button>
+     <button id="practice" class="textBtn">Practice court <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
     </div>
    </div>
   </div>
@@ -103,6 +102,7 @@
     <section id="profile" aria-label="Player ratings and super">
      <div class="row">
       <div><small>Picking for</small><h3 id="selectTitle"></h3></div>
+      <span id="overall" title="Average of all seven ratings"></span>
       <button id="flipCard" aria-pressed="false"></button>
      </div>
      <span id="rosterReadout" class="srOnly" role="status"></span>
@@ -221,19 +221,19 @@
   <button id="moves">Skill moves &nbsp; ›</button>
  </footer>
 </main>
-<script src="game.js?v=8"></script>
-<script src="powers.js?v=3"></script>
+<script src="game.js?v=9"></script>
+<script src="powers.js?v=4"></script>
 <script src="ai.js?v=3"></script>
-<script src="art.js?v=8"></script>
-<script src="icons.js?v=3"></script>
+<script src="art.js?v=9"></script>
+<script src="icons.js?v=4"></script>
 <script src="controls.js?v=4"></script>
 <script src="wire.js?v=3"></script>
-<script src="online.js?v=4"></script>
-<script src="sync.js?v=5"></script>
+<script src="online.js?v=5"></script>
+<script src="sync.js?v=6"></script>
 <script src="celebration.js?v=7"></script>
-<script src="challenge.js?v=2"></script>
-<script src="showcase.js?v=2"></script>
+<script src="challenge.js?v=3"></script>
+<script src="showcase.js?v=3"></script>
 <script src="tournament.js?v=2"></script>
-<script src="ui.js?v=9"></script>
+<script src="ui.js?v=10"></script>
 </body>
 </html>

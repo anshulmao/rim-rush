@@ -17,6 +17,8 @@ const venues=[
 let venue=0
 const backgrounds=venues.map(()=>new Image())
 const spriteSheet=new Image()
+const headColumns=6
+const spriteUrl='assets/roster.webp?v=4'
 const faceoff=new Image()
 const hasArt=img=>img.complete&&img.naturalWidth>0
 function requestArt(img,src){
@@ -38,7 +40,7 @@ function requestCourt(index){
   return requestArt(backgrounds[index],venues[index].file)
 }
 function prepareArt(index){
-  const sheet=requestArt(spriteSheet,'assets/roster.webp')
+  const sheet=requestArt(spriteSheet,spriteUrl)
   return Promise.all([requestCourt(index).decode(),sheet.decode()])
 }
 const courtReady=()=>hasArt(spriteSheet)&&hasArt(backgrounds[venue])
@@ -47,11 +49,11 @@ backgrounds.forEach((img,i)=>img.addEventListener('load',()=>applyScene(i)))
 faceoff.onload=()=>document.documentElement.style.setProperty('--faceoff','url("assets/faceoff.webp")')
 requestCourt(0)
 requestArt(faceoff,'assets/faceoff.webp')
-requestArt(spriteSheet,'assets/roster.webp')
+requestArt(spriteSheet,spriteUrl)
 function head(p,x,y,size,ctx=c){
   if(!hasArt(spriteSheet))return
-  const cell=spriteSheet.naturalWidth/5
-  ctx.drawImage(spriteSheet,p.frame%5*cell+2,Math.floor(p.frame/5)*cell+2,
+  const cell=spriteSheet.naturalWidth/headColumns
+  ctx.drawImage(spriteSheet,p.frame%headColumns*cell+2,Math.floor(p.frame/headColumns)*cell+2,
     cell-4,cell-4,x-size/2,y-size/2,size,size)
 }
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(x,y,w,h)}
@@ -296,7 +298,7 @@ function pose(p,{owner,elapsed}=courtView){
   const {move}=p
   const fraction=move?move.t/move.duration:0
   const effort=pulse(fraction)
-  const cross=move?.name==='cross'?effort:0
+  const cross=move?.name==='ghost'?Math.abs(Math.sin(fraction*Math.PI*3)):move?.name==='cross'?effort:0
   const spin=move?.name==='spin'?fraction:0
   const stepThru=move?.name==='step'?effort:0
   const run=clamp(Math.abs(p.run)/345,0,1)
@@ -316,7 +318,7 @@ function pose(p,{owner,elapsed}=courtView){
   const cover=p.coverPose*(1-stretch)
   const hip=low+cover*11+stagger*11+3*fake-10*hesi-bounce+breathe*(1-flight)
   const lean=cover*12-15*hesi-14*stagger+9*pulse(p.reach/swipeTime)+drive*run*10+stepThru*9-fade*23-11*pulse(p.evaded/.54)+p.posture*38
-  const phase=Math.abs(Math.sin(p.dribble))
+  const phase=Math.abs(Math.sin(p.bounce))
   const lift=Math.max(stretch,p.catchPose/.22)
   let bx=mix(55,63,lift)-22*fade
   let by=mix(-22-phase*56,-149,lift)
@@ -465,9 +467,34 @@ function drawSwipe(p,a){
   c.restore()
 }
 
-function powerEffects(p,{elapsed}=courtView){
+function powerEffects(p,{elapsed,owner}=courtView){
   c.save()
   const x=p.x,y=p.y+laneY(p)
+  if(p.power==='Ghost'&&p.burst&&owner===p&&elapsed-p.burst.at<1.8){
+    const time=elapsed-p.burst.at
+    const tint=p.color
+    if(!reduceMotion&&time<.7){
+      // Recreate the accelerating crossover at three earlier instants.
+      for(let i=3;i>0;i--){
+        const t=(time-i*.076)/.43
+        if(t<0||t>1)continue
+        const echo={...p,x:p.burst.x+p.side*353*(.7*t+.48/Math.PI*(1-Math.cos(Math.PI*t))),
+          y:floor,move:null,kit:tint,bounce:t*12,stride:t*11,run:p.side*440,throwing:0}
+        const view={elapsed,owner:echo,tip:0}
+        c.globalAlpha=.44-.094*i
+        player(echo,pose(echo,view),view)
+      }
+      c.globalAlpha=1
+    }
+    c.shadowColor=tint;c.shadowBlur=9
+    const until=1-time/1.8
+    c.beginPath();c.ellipse(x,y-4,66,15,0,-Math.PI/2,Math.PI*2*until-Math.PI/2)
+    c.strokeStyle=tint;c.lineWidth=5;c.stroke()
+    for(let j=0;j<2;j++){
+      const a=(reduceMotion?0:time*12)+j*Math.PI
+      oval(x+66*Math.sin(a),y-38-27*Math.cos(a),7,7,white,tint)
+    }
+  }
   if(p.shield){
     const gx=width-p.target
     c.shadowColor=p.color;c.shadowBlur=15

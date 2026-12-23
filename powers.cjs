@@ -54,6 +54,17 @@ function scenarios(){
         check(!p.shield&&ball?.blocked&&p.blocks===1&&!cpu.score,label('shield beats super'))
       }else if(p.power==='Tempest'){
         check(owner===p&&p.blocks===1&&p.recover>0,label('shot catch'))
+      }else if(p.power==='Ghost'){
+        const x=p.x
+        check(p.move?.name==='ghost'&&owner===p,label('triple cross retains possession'))
+        advance(.5)
+        check((p.x-x)*p.side>320&&!p.move&&!p.rest,label('burst clears a defender'))
+        cpu.x=p.x+p.side*70
+        check(!canStrip(cpu,p),label('ghost protects dribble'))
+        skill(p,'spin',-p.side);advance(.36)
+        check(!p.rest,label('free move chain'))
+        advance(1);cpu.x=p.x+p.side*70
+        check(canStrip(cpu,p)&&!ghosting(p)&&!p.score,label('protection expires without free basket'))
       }else if(p.power==='Blizzard'){
         check(p.protected&&rivals(p).every(q=>q.chilled===4),label('frozen defenders'))
         place(p,600);cpu.x=p.x+45;p.hold=.8

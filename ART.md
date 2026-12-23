@@ -6,6 +6,22 @@ The built-in GPT Image tool generated the following original local assets. The P
 
 Run `node optimize.cjs` in this folder to regenerate the court and card images, faceoff, padded roster atlas and [previews.css](assets/previews.css). The script uses the local browser’s built-in WebP encoder on the original PNGs. The roster frame index selects a square in the atlas. The victory ceremony reuses those portraits and draws the trophy, medals, platform and confetti in SVG and canvas.
 
+The roster atlas has six columns and two rows. Frame 10 uses [Silk’s head](silk.png). His [individual card](cards-silk.png) uses the full image, while the other sheets contain two players each.
+
+The four Dribble Rush lessons use actual screenshots of the local game. Run `node rush-guide.cjs` to recapture [driving](assets/rush-driving.webp), [combos](assets/rush-combo.webp), [finishing](assets/rush-finish.webp) and [pressure](assets/rush-pressure.webp). The guide renders your current key names alongside the screenshots.
+
+## [silk.png](silk.png)
+
+The built-in GPT Image tool used an existing Rim Rush head sheet as a style reference for the new fictional guard. The final prompt was
+
+Use case: stylized-concept. Create a new original character HEAD SPRITE for the arcade basketball game Rim Rush. The supplied sheet is ONLY a style and three-quarter angle reference. Output exactly ONE head in a square, genuinely transparent background, no neck, jersey or body. This is Silk, a fictional young adult Black point guard. Rich warm deep brown skin, large angular dark expressive brows, playful toothy grin with one small gold tooth, dark hazel eyes glancing to the RIGHT. Distinct silhouette: a high fan of chunky swept black twists with bright white-silver tips, shaved sides with two teal slash-shaped fade accents, thin mint green headband and a single little white diamond ear stud. Clean shaven. Match the reference's dynamic sports manga cel shading, glossy highlights, thick near-black ink contour and expressive proportions. Face at 3/4 toward the viewer's RIGHT with chin and entire hairstyle fully visible, centered filling 94 percent of the square. No other sprites, no backplate, no outside shadow, no text or logo. A purely fictional cartoon design without reference to a real person.
+
+## [cards-silk.png](cards-silk.png)
+
+The built-in GPT Image tool used [Silk’s head](silk.png) as the character reference. The final prompt was
+
+Use case: stylized-concept. One full-bleed vertical 4:5 basketball trading card illustration for the original arcade game Rim Rush, a single athlete. Use the attached original game sprite as the exact source for Silk's face and hair, with its distinctive high fan of chunky black twists with white silver tips, mint headband, brown skin with angular highlights, cheeky gold-toothed grin, diamond stud and teal double fade stripes. Keep his head proportion large. Athletic adult in a jet black sleeveless mesh jersey with white piping, mint stripes and only the white number 0. Three-quarter view taking a very low, fast crossover toward the right, one orange basketball under his outstretched right palm in the lower-left foreground and his other arm pulled back balancing. Exactly two arms. His face should be prominent and centered about 36 percent down from the top with ALL hair within the frame. Torso through the lower edge. Dynamic graphic ink contours, glossy cel-shaded highlights, motion swirls and streaks of luminous mint seafoam green against midnight charcoal stadium lights, striking dark/light contrast, sparse comic halftones. This is an original premium sports manga cover. No other characters, no lettering, logos, titles, watermarks, black bars, typography or borders. Do not introduce any recognizable real person.
+
 ## [stands.png](stands.png)
 
 Reference: [original arena](arena.png). Final prompt:

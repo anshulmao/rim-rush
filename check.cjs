@@ -9,9 +9,13 @@ const layouts={
   home:'',
   rushMenu:'$("#challenge").click()',
   rushPlay:'startChallenge(2);down("KeyD");advance(.83)',
-  rushFinish:'startChallenge(0);challenge.waveCleared=rushCount();resetRushPossession();human.x=995;advance(.1)',
-  rushElite:'startChallenge(2);Object.assign(challenge,{wave:25,wavesDone:24,buckets:24,bestChain:4,score:203,bank:2});beginRushWave();advance(.57)',
-  rushTrio:'startChallenge(3);Object.assign(challenge,{wave:21,wavesDone:20,buckets:20,bestChain:3,score:162,bank:1});beginRushWave();down("KeyD");advance(.51)',
+  rushGuide:'$("#challenge").click();$("#rushHow").click();$("#rushNext").click();$("#rushNext").click()',
+  silk:'$("#teams").click();browse(10)',
+  ghost:'lineup=[10,1,2,3];begin();setup(0);human.x=560;cpu.x=775;human.charge=10;tap("KeyZ");advance(.26)',
+  rushClear:'startChallenge(10);challenge.wave=8;challenge.wavesDone=7;beginRushWave();challenge.waveCleared=rushCount();resetRushPossession();finishRushWave(2);advance(.53)',
+  rushFinish:'startChallenge(0);challenge.wave=5;beginRushWave();challenge.waveCleared=rushCount();resetRushPossession();human.x=995;advance(.1)',
+  rushElite:'startChallenge(2);Object.assign(challenge,{wave:12,wavesDone:11,buckets:11,bestChain:4,score:203,bank:2});beginRushWave();advance(.57)',
+  rushTrio:'startChallenge(3);Object.assign(challenge,{wave:10,wavesDone:9,buckets:9,bestChain:3,score:162,bank:1});beginRushWave();down("KeyD");advance(.51)',
   rushEnd:'startChallenge(2);Object.assign(challenge,{wave:6,wavesDone:5,cleared:16,score:41,buckets:5,bestChain:3,lives:0});endChallenge()',
   cupLeaderboard:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:9,points:9,fieldGoals:3,fieldGoalAttempts:5,threes:3,threeAttempts:5});finishMatch();$("#cupLeaderboard").click()',
   cupLost:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();Object.assign(cpu,{score:13,points:13,fieldGoals:5,fieldGoalAttempts:8,threes:3,threeAttempts:5});human.score=9;finishMatch()',
@@ -22,15 +26,15 @@ const layouts={
   cupRoundSmall:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:15,points:9,threes:3,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:7,assists:3});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:4});cpu.score=10;finishMatch()',
   victorySmall:'begin();human.score=3;cpu.score=0;Object.assign(mate(human),{points:3,threes:1,threeAttempts:2,fieldGoals:1,fieldGoalAttempts:2});finishMatch()',
   soloWin:'setSize(false);lineup=[9,2,3,4];begin();human.score=12;cpu.score=10;human.points=12;human.dunks=3;human.blocks=1;finishMatch()',
-  medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#stats").click();$("[aria-controls=medalCase]").click()',
+  medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#guide").click();$("#stats").click();$("[aria-controls=medalCase]").click()',
   loss:'begin();human.score=3;cpu.score=6;finishMatch()',
   trophy:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();human.score=18;cpu.score=12;human.points=8;mate(human).points=10;human.assists=4;mate(human).steals=3;finishMatch()',
   settings:'$("#settings").click()',
   tactics:'$("#settings").click();$("#tacticTab").click();$("[data-play=cut]").click()',
-  courts:'$("#venue").click()',
-  pier:'$("#venue").click();info.querySelectorAll("[data-venue]")[1].click();begin();setup(0);clock=4.98;advance(.06)',
-  dome:'$("#venue").click();info.querySelectorAll("[data-venue]")[2].click();begin();secondHalf();setup(1);clock=3.14;advance(.25)',
-  shield:'$("#venue").click();info.querySelectorAll("[data-venue]")[2].click();begin();secondHalf();setup(0);cpu.charge=10;human.charge=10;human.x=930;activate(mate(cpu));tap("KeyZ");advance(.25)',
+  courts:'$("#settings").click()',
+  pier:'$("#settings").click();info.querySelectorAll("[data-venue]")[1].click();$("#done").click();begin();setup(0);clock=4.98;advance(.06)',
+  dome:'$("#settings").click();info.querySelectorAll("[data-venue]")[2].click();$("#done").click();begin();secondHalf();setup(1);clock=3.14;advance(.25)',
+  shield:'$("#settings").click();info.querySelectorAll("[data-venue]")[2].click();$("#done").click();begin();secondHalf();setup(0);cpu.charge=10;human.charge=10;human.x=930;activate(mate(cpu));tap("KeyZ");advance(.25)',
   cards:'chooseTeams();browse(7)',
   solo:'setSize(false);chooseTeams();browse(6)',
   stun:'begin();setup(1);cpu.x=551;cpu.hold=.7;cpu.from=mate(cpu);tap("KeyL");advance(.15)',
@@ -54,7 +58,7 @@ const layouts={
   small:'chooseTeams()',
   wide:'begin();advance(.16);tap("Space");advance(.47)',
   lineup:'chooseTeams()',
-  stats:'begin();$("#stats").click()',
+  stats:'begin();$("#guide").click();$("#stats").click()',
   help:'$("#guide").click()',
   moves:'$("#moves").click()',
   demoSteal:'$("#guide").click();$("[data-demo=steal]").click();$("#demoPause").click();paintShowcase($("#showcase canvas").getContext("2d"),roster[0],"steal",.754)',
@@ -155,11 +159,11 @@ function tests(){
   check(!$('#home').hidden,'home')
   click('#guide');check(info.open,'rules');info.close()
   click('#moves');check($('#sheet').textContent.includes('Step-through'),'moves');info.close()
-  click('#stats');check($('tbody').rows.length===roster.length,'ratings');info.close()
-  click('#venue')
+  click('#guide');click('#stats');check($('tbody').rows.length===roster.length,'ratings');info.close()
+  click('#settings')
   check(info.querySelectorAll('[data-venue]').length===3,'court picker')
-  click('[data-venue="1"]')
-  check(!info.open&&venue===1&&$('#venue span').textContent==='Pacific Pier','pier selection')
+  click('[data-venue="1"]');click('#done')
+  check(!info.open&&venue===1&&venues[venue].name==='Pacific Pier','pier selection')
   click('#teams')
   check(mode==='lineup'&&$('#slots').children.length===5,'2v2 editor')
   click('#lineupTactics')
@@ -168,7 +172,7 @@ function tests(){
   check(!$('#defenseGrid').hidden,'team lobby defense tab')
   click('#done')
   check(mode==='lineup'&&focusId===0&&!info.open,'return from tactics to current draft')
-  check(deck.children.length===roster.length&&$('#scout').children.length===6,'cards and stats')
+  check(deck.children.length===roster.length&&$('#scout').children.length===7,'cards and stats')
   for(const p of roster){
     browse(p.frame)
     const active=$('.collectible[data-distance="0"]')
@@ -184,7 +188,7 @@ function tests(){
     check($('#lineup').scrollHeight<=$('#lineup').clientHeight+1&&$('#profile').scrollWidth<=$('#profile').clientWidth+1,'fit '+p.name)
   }
   tap('ArrowRight');check(focusId===0,'keyboard wraps')
-  click('#previous');check(focusId===9,'back wraps')
+  click('#previous');check(focusId===roster.length-1,'back wraps')
   click('[data-player="0"]');check(focusId===0,'side card')
   const drag=(type,x)=>deck.dispatchEvent(new PointerEvent(type,{isPrimary:true,pointerId:1,clientX:x}))
   drag('pointerdown',380);drag('pointermove',220);drag('pointerup',210)
@@ -339,8 +343,8 @@ function tests(){
   fresh(true,true);down('KeyD');advance(3.5);up('KeyD')
   check(mate(human).x>human.x+200,'cut past a stopped drive')
   check(clock===60,'practice is untimed')
-  click('#stats');check(mode==='pause'&&info.open&&info.querySelectorAll('table').length===2,'live stats')
-  check(info.scrollHeight<=info.clientHeight+1,'full box score fits')
+  click('#guide');click('#stats');check(mode==='pause'&&info.open&&info.querySelectorAll('table').length===2,'live stats')
+  check(info.scrollHeight<=info.clientHeight+1,'full box score fits '+info.scrollHeight+'/'+info.clientHeight)
   info.close();tap('Escape')
   check(mode==='play','resume')
   fresh()
@@ -816,8 +820,8 @@ function tests(){
   check(medalCounts.win===winsBefore+1&&c===display&&players.map(p=>[p.x,p.y,p.v,p.dir,p.score,p.points]).join()===finalState,'celebration is cosmetic and counted once')
   click('#honors')
   check(info.open&&!$('#medalCase').hidden&&document.querySelectorAll('.collection .award').length===9,'open medal case from win')
-  click('[aria-controls="numbers"]')
-  check(!$('#numbers').hidden&&info.querySelectorAll('table').length===2&&$('#medalCase').hidden,'return to player stats')
+  click('#stats')
+  check(!$('#numbers').hidden&&info.querySelectorAll('table').length===2&&!$('#medalCase'),'return to player stats')
   click('[aria-controls="medalCase"]')
   check(!$('#medalCase').hidden&&info.scrollHeight<=info.clientHeight+1,'medal case fits')
   info.close();click('#resume')
@@ -852,119 +856,171 @@ function tests(){
   }
   fresh(true)
   const before=clock
-  click('#venue');click('[data-venue="0"]')
+  click('#settings');click('[data-venue="0"]');click('#done')
   check(mode==='pause'&&!info.open&&venue===0&&clock===before,'midgame court switch pauses safely')
   tap('Escape');check(mode==='play'&&clock===before,'resume after choosing court')
+  // A high handle gives more input slack, less recovery and longer protection.
+  const silk=roster.find(p=>p.power==='Ghost')
+  check(silk.dribble===99&&roster.every(p=>p===silk||overall(p)<overall(silk)),'Silk leads dribble and overall')
+  function moveTrial(id,protect,gapTime){
+    fresh(false,true)
+    lineup[0]=id;init()
+    if(protect)down('ShiftLeft')
+    advance(.05);tap('KeyD');advance(gapTime)
+    if(protect)up('ShiftLeft')
+    tap('KeyD')
+    const move=human.move
+    const result=[!!move,move?.speed,human.rest]
+    advance(.23)
+    result.push(human.slipTime)
+    return result
+  }
+  const regular=moveTrial(9,false,.2),elite=moveTrial(silk.frame,false,.2),burst=moveTrial(9,true,.2)
+  check(regular[0]&&elite[0]&&regular[2]>elite[2]&&regular[3]<elite[3],'handle recovery and protection window')
+  check(burst[1]>regular[1]&&burst[2]<regular[2],'Shift burst quicker and recovers earlier')
+  check(!moveTrial(9,false,.44)[0]&&moveTrial(silk.frame,false,.44)[0]&&moveTrial(9,true,.44)[0],'rating and protection widen the input window')
+  for(const id of [9,silk.frame]){
+    fresh(false,true);lineup[0]=id;init()
+    human.hold=.5;cpu.x=human.x+96;cpu.steal=85
+    human.covering=true;steal(cpu);cpu.reach=.22
+    Math.random=()=>.33;resolveSwipe(cpu)
+    check((owner===human)===(id===silk.frame),'dribble helps resist reach '+id)
+  }
   mainMenu();setSize(true);const savedLineup=[...lineup]
   click('#challenge');check(info.open&&$('#rushRoster').children.length===roster.length,'rush mode menu')
-  $('#rushRoster').children[2].click();click('#rushStart')
-  check(challenge&&human.frame===2&&!doubles&&rushCount()===2,'rush selected character, two defenders')
-  // The opening guard gives a new player room to run.
+  $('#rushRoster').children[2].click();click('#rushHow')
+  for(let i=0;i<4;i++){
+    check($('#rushSlide img').src.includes(rushLessons[i][0]),'tutorial step '+i)
+    click('#rushNext')
+  }
+  click('#rushStart')
+  check(challenge&&human.frame===2&&!doubles&&rushCount()===1&&rushWaves===12,'short rush and selected character')
+  click('#rushHelp');check(mode==='pause'&&!!$('#rushGuide'),'in-run tutorial pauses')
+  click('#closeInfo');click('#resume')
+  check(challenge.goal.shot==='layup'&&!challenge.goal.guards,'first finish open layup')
   Math.random=()=>.99
-  down('KeyD');advance(1.43);up('KeyD')
+  const openingX=cpu.x
+  advance(.48);check(cpu.x===openingX&&!cpu.stance&&!cpu.reach,'stationary start')
+  down('KeyD');advance(1.35);up('KeyD')
   check(challenge.cleared===1&&challenge.score===1&&challenge.lives===3,'forgiving first defender')
-  advance(.3)
-  check(challenge.phase==='run'&&challenge.waveCleared===1,'next defender arrives')
-  human.x=cpu.x-115;cpu.nextSwipe=elapsed+2;human.rest=0
-  tap('KeyD');tap('KeyD');tap('KeyA')
-  check(challenge.chain.has('dash')&&challenge.chain.has('cross'),'rush records distinct combo moves')
-  human.x=cpu.x+90;cpu.evaded=.6;advance(.02)
-  check(challenge.cleared===2&&challenge.bestChain>=2&&challenge.score===3,'combo bonus on crossing')
-  advance(.7);check(challenge.phase==='finish'&&!challenge.defenders.length,'rim unlocked after wave')
-  human.x=human.target;advance(.1)
-  check(challenge.wavesDone===0&&challenge.phase==='finish','running to the hoop cannot skip the shot')
-  human.x=780;tap('KeyL');advance(.89)
+  check(challenge.phase==='finish'&&!challenge.defenders.length,'open hoop')
+  tap('KeyL');check(!ball&&owner===human&&challenge.lives===3&&!human.fieldGoalAttempts,'wrong zone keeps possession')
+  human.x=human.target-185;tap('KeyL');advance(.89)
   check(challenge.lives===2&&challenge.phase==='turnover'&&!challenge.wavesDone,'miss costs exactly one life')
   advance(1.1)
-  check(challenge.rim&&challenge.lives===2&&owner===human&&challenge.waveCleared===2,'retry at open hoop')
-  Math.random=()=>.01
-  tap('Space');advance(.4);tap('KeyL');advance(2.2)
-  check(challenge.wave===2&&challenge.buckets===1&&challenge.bank===1&&challenge.lives===2,'three banks a future life')
+  check(challenge.rim&&challenge.lives===2&&owner===human&&challenge.waveCleared===1,'retry at open hoop')
+  Math.random=()=>.001
+  human.x=human.target-85;tap('Space');advance(.35);tap('KeyL')
+  check(ball?.layup&&!human.slam,'layup stays a layup in the dunk zone')
+  advance(.9);draw()
+  check(challenge.wavesDone===1&&challenge.phase==='transition'&&!challenge.bank,'wave clear after target make')
+  advance(1.23)
   const firstRush=challenge
-  // Exercise all handoffs, group sizes, shot retries and life resets.
+  const shots=['layup','dunk','layup','mid','mid','three','three','dunk','mid','three','any','any']
+  const guards=[0,0,1,0,1,0,1,1,1,1,2,3]
   for(let wave=2;wave<rushWaves;wave++){
-    check(challenge.wave===wave,'rush wave '+wave)
-    const count=wave<=10?1:wave<=20?2:3
-    check(challenge.defenders.length===count&&rivals(human).length===count,'concurrent defense '+wave)
-    if(wave>=5)check(challenge.defenders.every(p=>p.stance||p.hands),'active defensive poses '+wave)
-    if(wave===11){
-      check(challenge.lives===5&&challenge.bank===0,'two banked threes applied to fresh set')
-      check(activeCourt()===1&&$('#venue span').textContent===venues[1].name,'second set takes place on the pier')
+    const r=challenge
+    check(r.wave===wave&&r.goal.shot===shots[wave-1]&&r.goal.guards===guards[wave-1],'goal '+wave)
+    check(r.defenders.length===r.goal.active&&rivals(human).length===r.goal.active,'concurrent defense '+wave)
+    if(wave>=5)check(r.defenders.every(p=>p.stance||p.hands),'active defensive poses '+wave)
+    if(wave===2){const x=cpu.x;advance(.5);check(cpu.x===x&&!cpu.stance&&!cpu.hands,'second guard stands still')}
+    if(wave===3||wave===4){
+      const x=cpu.x;advance(.35);check(cpu.x<x&&!cpu.stance&&!cpu.reach,'tracking without pressure '+wave)
     }
-    if(wave===21)check(challenge.lives===3&&challenge.bank===0,'unused lives reset')
+    if(wave===5)check(r.lives===3&&!r.bank&&activeCourt()===1,'new set lives and pier')
+    if(wave===9)check(r.lives===5&&!r.bank&&activeCourt()===2,'two threes banked for the dome')
     for(let n=0;n<rushCount();n++){
-      const front=challenge.defenders.find(p=>!p.chasing)
-      for(const p of challenge.defenders){p.nextSwipe=elapsed+2;p.evaded=.6}
+      const front=r.defenders.find(p=>!p.chasing)
+      for(const p of r.defenders){p.nextSwipe=elapsed+2;p.evaded=1.45}
       human.x=front.x+85;advance(.02)
-      for(let i=0;i<200&&challenge.defenders.includes(front);i++)advance(step)
+      for(let i=0;i<200&&r.defenders.includes(front);i++)advance(step)
     }
-    check(challenge.rim&&challenge.waveCleared===rushCount()&&!challenge.defenders.length,'clear every guard '+wave)
-    human.x=human.target-([10,21,24].includes(wave)?510:90)
-    tap('Space');advance(.4);tap('KeyL');advance(2.12)
+    check(r.rim&&r.waveCleared===rushCount()&&r.defenders.length===r.goal.guards,'finish guard count '+wave)
+    draw()
+    if(wave===2){
+      human.x=human.target-96;tap('KeyL')
+      check(!ball&&!human.slam&&!r.shot,'dunk requires an airborne shot')
+    }
+    for(const p of r.defenders)p.evaded=2
+    human.x=human.target-({dunk:90,layup:175,mid:370,three:510,any:510})[r.goal.shot]
+    tap('Space');advance(.4);tap('KeyL')
+    check(r.goal.shot==='dunk'?!!human.slam:ball?.points===(['three','any'].includes(r.goal.shot)?3:2),'correct finish '+wave)
+    advance(.91);draw()
+    check(r.phase==='transition'&&r.setClear===(wave===r.set.last),'set or wave pop '+wave)
+    advance(r.setClear?1.91:1.33)
   }
   check(challenge.final&&challenge.lives===7&&challenge.defenders.length===3&&challenge.rim,'five final lives plus threes')
-  check(activeCourt()===2&&$('#venue span').textContent===venues[2].name,'final uses the dome')
   check(new Set(challenge.defenders.map(p=>p.frame)).size===3&&challenge.defenders.every(p=>p.elite&&!p.uses&&
     rating(p).slice(2).every(v=>v===99)),'distinct 99 defense, speed and jump elites')
   tap('KeyZ');check(!human.uses&&!human.launch&&!ball&&owner===human,'supers disabled')
-  human.x=cpu.x-110;advance(.5)
+  human.x=cpu.x-110;cpu.nextSwipe=elapsed;advance(.33)
   check(owner?.team===1&&owner.reach>0&&human.stunned>0&&challenge.lives===6,'live elite steal and hand follow-through')
   const stolenReach=owner.reach
   advance(.1);check(owner.reach<stolenReach&&challenge.lives===6,'swipe continues after steal')
   advance(1)
   human.x=human.target-145
   Math.random=()=>.001
-  tap('Space');advance(.22);tap('KeyL');advance(.48)
+  tap('Space');advance(.43);tap('KeyL');advance(.48)
   check(ball?.blocked&&challenge.lives===5&&challenge.phase==='turnover','elite block costs one life')
   advance(1.05)
   Math.random=()=>.99
   tap('KeyL');advance(2.2)
-  check(challenge.final&&challenge.wavesDone===24&&challenge.lives===4&&owner===human,'miss in final retries same defense')
+  check(challenge.final&&challenge.wavesDone===11&&challenge.lives===4&&owner===human,'miss in final retries same defense')
   Math.random=()=>.001
   human.x=740
-  tap('Space');advance(.41);tap('KeyL');advance(2.8)
-  check(mode==='end'&&challenge.wavesDone===25&&challenge.buckets===25&&
-    challenge.cleared===rushCounts.slice(0,-1).reduce((n,v)=>n+v)&&$('#challengeSummary').textContent.includes('Personal best'),'final bucket wins the run')
+  for(const p of challenge.defenders)p.evaded=2
+  tap('Space');advance(.41);tap('KeyL');advance(2.95)
+  check(mode==='end'&&challenge.wavesDone===12&&challenge.buckets===12&&
+    challenge.cleared===rushPlan.slice(0,-1).reduce((n,g)=>n+g.count,0)&&$('#challengeSummary').textContent.includes('Personal best'),'final bucket wins the run')
   click('#resume');check(challenge!==firstRush&&challenge.wave===1&&!challenge.score&&challenge.lives===3&&!challenge.bank,'rush replay reset')
-  check(activeCourt()===0&&$('#venue span').textContent===venues[0].name,'replay restores chosen venue')
+  check(activeCourt()===0,'replay restores chosen venue')
   challenge.wave=8;beginRushWave()
   human.x=cpu.x+90;cpu.steal=97;cpu.evaded=0;advance(.02)
   check(cpu.chasing&&cpu.pursuit,'elite defender pursues after being beaten')
   advance(.56);check(challenge.lives===2&&challenge.phase==='turnover','backtap costs life')
   click('#pause');check(mode==='pause','rush pauses')
   click('#quit');check(!challenge&&doubles&&lineup.join()===savedLineup.join(),'rush restores normal team selection')
-  startChallenge(0);challenge.wave=25;beginRushWave()
+  startChallenge(0);challenge.wave=rushWaves;beginRushWave()
   check(challenge.lives===5,'five lives with no bonus in final')
   challenge.lives=1;Math.random=()=>.99
   tap('KeyL');advance(2.3)
   check(mode==='end'&&!challenge.lives&&$('#break h2').textContent==='Run over','last miss ends the run')
   mainMenu();Math.random=()=>.001
-  // Drive one wave of each formation using inputs and unmodified contact physics.
-  for(const wave of [1,11,21]){
-    startChallenge(2);challenge.wave=wave;beginRushWave()
-    for(let i=0;i<6000&&challenge.wave===wave&&mode==='play';i++){
-      const p=human,front=challenge.defenders.find(q=>!q.chasing)
-      if(challenge.phase==='run'){
+  startChallenge(2)
+  human.x=cpu.x-115;human.rest=0
+  tap('KeyD');tap('KeyD');tap('KeyA')
+  check(challenge.chain.has('dash')&&challenge.chain.has('cross'),'rush records distinct combo moves')
+  human.x=cpu.x+90;cpu.evaded=.6;advance(.02)
+  check(challenge.cleared===1&&challenge.bestChain>=2&&challenge.score===2,'combo bonus on crossing')
+  mainMenu()
+  // Play a complete run through controls, including the guarded finishes.
+  startChallenge(2)
+  const rushTap=code=>{challengeControl(code);keys.delete(code)}
+  for(let wave=1;wave<=rushWaves;wave++){
+    let feintAt=null
+    for(let i=0;i<3600&&challenge.wave===wave&&mode==='play';i++){
+      const r=challenge,p=human,front=r.defenders.find(q=>!q.chasing)
+      const target=r.final?885:({layup:175,mid:431,dunk:95,three:675,any:675})[r.goal.shot]
+      const feint=()=>{keys.add('ShiftLeft');rushTap('KeyS');keys.delete('ShiftLeft')}
+      if(r.phase==='run'||(r.phase==='finish'&&!r.shot&&distance(p)>target&&feintAt===null)){
         keys.add('KeyD')
-        if(front&&!p.move&&p.rest&&!p.fake&&front.x-p.x<181){
-          keys.add('ShiftLeft');challengeControl('KeyS');keys.delete('KeyS');keys.delete('ShiftLeft')
+        if(front&&!p.move&&p.rest&&!p.fake&&front.x-p.x<181&&r.phase==='run')feint()
+        if(front&&!p.move&&!p.rest&&front.x-p.x<(r.phase==='run'?122:128)){
+          keys.delete('KeyD');rushTap('KeyD');challengeControl('KeyD')
         }
-        if(front&&!p.move&&!p.rest&&front.x-p.x<122){
-          endCombo();challengeControl('KeyD');keys.delete('KeyD');challengeControl('KeyD')
-        }
-      }else if(challenge.phase==='finish'){
-        if(distance(p)>120)keys.add('KeyD')
-        else{
-          keys.delete('KeyD')
-          if(grounded(p)){challengeControl('Space');keys.delete('Space')}
-          else if(p.v>-130)challengeControl('KeyL')
-        }
-      }
+      }else if(r.phase==='finish'&&!r.shot){
+        keys.delete('KeyD')
+        if(front&&feintAt===null&&grounded(p)&&r.goal.shot!=='dunk'&&gap(p,front)<185){
+          feint();feintAt=elapsed
+        }else if(grounded(p)&&(feintAt===null||elapsed-feintAt>.14))rushTap('Space')
+        else if(!grounded(p)&&p.v>-50)rushTap('KeyL')
+      }else{keys.clear();feintAt=null}
       tick(step)
     }
-    check(challenge.wave===wave+1&&challenge.buckets===1,'complete wave '+wave+' through movement and shots')
-    mainMenu()
+    check(challenge.buckets===wave,'complete wave '+wave+' through movement and shots')
   }
+  check(mode==='end'&&challenge.wavesDone===rushWaves,'input playthrough reaches final results')
+  mainMenu()
   Math.random=oldRand
   fresh(true);advance(1.3);tap('Space');advance(.39);tap('KeyL');advance(.085)
   document.title=total+' checks'

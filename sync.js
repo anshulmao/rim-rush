@@ -2,7 +2,7 @@
 
 // Snapshots carry render state, never a second copy of the simulation. Reuse the
 // local roster and index players by slot so no circular references cross the wire.
-const actorFields=('x y v dir run stride dribble coverPose plant guard contestTime reach swipeDir '+
+const actorFields=('x y v dir run stride bounce coverPose plant guard contestTime reach swipeDir '+
   'fake hesi throwing passPose catchPose raised landing fade shield chilled protected stunned evaded '+
   'posture moveTime recover call hold push score uses charge points assists steals blocks rebounds threes dunks '+
   'hands covering rolling ordered seekingPick settingPick screened switchTime pickWait boxing stance '+

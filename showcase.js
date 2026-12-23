@@ -62,10 +62,29 @@ function demoKeys(steps){
     '<kbd>'+keyText(key)+'</kbd>').join('+')+'</span>').join('<i>›</i>')
 }
 
+function playbookTabs(){
+  return '<div id="playbookTabs" class="settingsTabs" role="group" aria-label="Playbook sections">'+
+    '<button data-library="controls">'+icon('controls')+'How to play</button>'+
+    '<button data-library="skills">'+icon('dash')+'Skill moves</button>'+
+    '<button data-library="stats" id="stats">'+icon('ball')+'Player stats</button>'+
+    '<button data-library="medals" aria-controls="medalCase">'+icon('trophy')+'Medals</button></div>'
+}
+function bindPlaybook(active,show=openShowcase){
+  for(const b of info.querySelectorAll('[data-library]')){
+    const key=b.dataset.library
+    b.setAttribute('aria-pressed',key===active)
+    b.onclick=()=>{
+      if(b.getAttribute('aria-pressed')==='true')return
+      if(key==='stats'||key==='medals')showStats(key==='medals')
+      else show(key)
+      info.querySelector('[data-library="'+key+'"]').focus({preventScroll:true})
+    }
+  }
+}
 function openShowcase(tab){
   let frame=mode==='lineup'?focusId:['play','pause','end'].includes(mode)?viewer().frame:lineup[localTeam]
   let lesson,steps,keys,started=0,pausedAt=null
-  dialog('How to play','<div id="showcase">'+
+  dialog('Playbook',playbookTabs()+'<div id="showcase">'+
     '<section class="demoBox"><div class="row demoRoster"><button id="demoPrev" aria-label="Previous model">‹</button>'+
     '<b id="demoName"></b><button id="demoNext" aria-label="Next model">›</button></div>'+
     '<canvas width="720" height="540" aria-label="Animated control demonstration"></canvas>'+
@@ -73,14 +92,12 @@ function openShowcase(tab){
     '<div class="row demoDetail"><h3></h3><button id="demoPause">Pause</button></div>'+
     '<div class="demoKeys" id="demoSequence"></div>'+
     '<p id="demoTip"></p></section>'+
-    '<section class="demoLibrary"><div class="settingsTabs" role="group" aria-label="Guide section">'+
-    '<button data-library="controls">'+icon('controls')+'Controls</button>'+
-    '<button data-library="skills">'+icon('dash')+'Skill moves</button></div>'+
+    '<section class="demoLibrary">'+
     '<div id="demoList" role="group" aria-label="Choose an action"></div></section></div>'+
     '<p id="demoFoot"></p>')
   const panel=$('#showcase'),stage=panel.querySelector('canvas'),ctx=stage.getContext('2d')
   const list=$('#demoList'),pause=$('#demoPause'),bar=$('.demoSeek div')
-  const tabs=panel.querySelectorAll('[data-library]')
+  const tabs=info.querySelectorAll('[data-library]')
   const length=()=>lesson==='jump'?2.95:2.18
   function play(row,btn,manual){
     const [id,title,,...sequence]=row
@@ -91,7 +108,7 @@ function openShowcase(tab){
     $('#demoTip').textContent=id==='super'?powers[roster[frame].power].desc:keyText(demoTips[id])
     stage.setAttribute('aria-label',roster[frame].name+' · '+title)
     $('#demoFoot').textContent=id==='super'?'Charge +1 for a two, assist, steal, fast break, block or defensive rebound. +2 for a dunk or three. +3 for a three after a move.':
-      tab==='skills'?keyText('Tap within 0.38 seconds of the last key. Swap A and D to mirror a move. + means press together.'):
+      tab==='skills'?keyText('Higher Dribble gives more time between taps. Shift widens that window. Swap A and D to mirror a move.'):
       'Esc pauses the game. '+keyFor('KeyR')+' resets practice or restarts a Rush run. Change your keys in Settings → Controls.'
     keys=Array.from($('#demoSequence').children).filter(el=>el.tagName==='SPAN')
     started=performance.now()
@@ -139,7 +156,7 @@ function openShowcase(tab){
     else{started=now-pausedAt/.00065;pausedAt=null}
     pause.textContent=pausedAt===null?'Pause':'Play'
   }
-  for(const b of tabs)b.onclick=()=>selectLibrary(b.dataset.library)
+  bindPlaybook(tab,selectLibrary)
   for(const [button,dir] of [[$('#demoPrev'),-1],[$('#demoNext'),1]])button.onclick=()=>{
     frame=(frame+dir+roster.length)%roster.length
     selectLibrary(tab,true)
@@ -156,7 +173,7 @@ function openShowcase(tab){
 function showcaseActor(profile,x,team=0){
   const dir=team?-1:1
   return {...profile,x,y:floor,dir,side:dir,target:580,slot:team,team,v:0,vx:0,
-    stride:0,run:0,dribble:0,plant:0,raised:0,coverPose:0,posture:0,reach:0,
+    stride:0,run:0,bounce:0,plant:0,raised:0,coverPose:0,posture:0,reach:0,
     stunned:0,evaded:0,landing:0,passPose:0,catchPose:0,throwing:0,fade:0,fake:0,
     guard:0,contestTime:0,swipeDir:dir}
 }
@@ -257,6 +274,15 @@ function showcaseFrame(profile,id,t){
       if(t>=.42)p.shield=4
       const k=progress(.17,.88),v=progress(1.05,.78)
       loose(64+516*k-346*v,440-136*k-4*k*(1-k)*153+255*v*v)
+    }else if(key==='Ghost'){
+      s.zoom=1.05;s.actors.unshift(q)
+      const k=progress(.42,.43)
+      q.x=339;q.evaded=t>=.42?Math.max(0,1.13-t):0
+      run(p,154,352,.42,.43)
+      if(t>=.42){
+        p.burst.x=p.burst.from=154;p.burst.y=floor-80
+        if(k<1)p.move={name:'ghost',dir:1,duration:.43,t:.43*k}
+      }
     }else if(key==='Blizzard'){
       s.actors.unshift(q);run(p,234,220,.54,.84)
       if(t>=.42){p.protected=2;q.chilled=2}
@@ -358,7 +384,7 @@ function showcaseFrame(profile,id,t){
       }
     }
   }
-  for(const a of s.actors)a.dribble=t*10+Math.abs(a.x)*.01
+  for(const a of s.actors)a.bounce=t*10+Math.abs(a.x)*.01
   return s
 }
 

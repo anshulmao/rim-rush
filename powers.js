@@ -36,7 +36,7 @@ const powers={
     when:'Get within a few steps of a grounded handler. Wait for their sprint or fake to end.',
     desc:'Dash to a nearby dribbler and strip the ball. A sprint, fake or jump beats it.',
     ready:p=>owner&&p.team!==owner.team&&grounded(p)&&grounded(owner)&&!owner.move&&
-      !owner.fake&&!owner.slam&&!owner.launch&&!owner.protected&&owner.hold>.28&&gap(p,owner)<330,
+      !owner.fake&&!owner.slam&&!owner.launch&&!owner.protected&&!ghosting(owner)&&owner.hold>.28&&gap(p,owner)<330,
     cast:p=>{
       const dir=Math.sign(owner.x-p.x)||p.side
       p.burst.from=p.x;p.x=inBounds(owner.x-dir*56)
@@ -84,6 +84,21 @@ const powers={
       p.burst.from=ball.x;p.burst.y=ball.y
       if(ball.to)recoverBall(p,true,true)
       else{p.blocks++;receive(p);p.move=null;p.recover=recoveryTime}
+    }},
+  Ghost:{name:'Ghost Step',icon:'handles',role:'Dribble',hint:'Dribble outside the paint',
+    when:'Use on the ground outside the paint as a defender closes in. Chain another move or pull up.',
+    desc:'Burst through a triple crossover. For 1.8s you can chain moves without cooldown and resist every steal.',
+    ready:p=>p===owner&&grounded(p)&&distance(p)>=260&&!ghosting(p),
+    cast:p=>{
+      p.burst.from=p.x;p.burst.y=p.y-80
+      p.rest=p.fake=p.loadTime=0;p.covering=false
+      p.move={name:'ghost',dir:p.side,t:0,duration:.43,speed:820}
+      p.skillAt=elapsed;p.moveLabel='GHOST STEP';p.moveTime=.5
+      for(const q of rivals(p)){
+        const ahead=(q.x-p.x)*p.side
+        if(ahead< -52||ahead>310||!grounded(q))continue
+        q.evaded=.76;q.lock=.56;q.stance=false;q.swipeTarget=null
+      }
     }},
   Thunder:{name:'Gravity',icon:'gravity',role:'Rebound',hint:'Use as a shot flies or comes loose',
     when:'Arm while the ball is in flight or trigger on a loose rebound. Get close for a putback.',
@@ -158,6 +173,7 @@ function autoSuper(team){
   if(p===owner){
     if(p.hold<.36&&clock>1)return
     if(p.power==='Blizzard'&&distance(p)>800)return
+    if(p.power==='Ghost'&&!rivals(p).some(q=>gap(p,q)<286))return
     if(p.power==='Lightning'&&distance(p)<arc&&clock>3&&p.hold<1)return
   }else if(p.power==='Quake'){
     if(!(ball?.live&&ball.age>.15||owner?.slam?.t>.1))return

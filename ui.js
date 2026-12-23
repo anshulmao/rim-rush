@@ -10,6 +10,7 @@ let activeSlot=0,returnMode='home',savedSetup
 function show(state){
   mode=state
   $('main').classList.toggle('rushMode',!!challenge)
+  $('#rushHelp').hidden=!challenge
   updateSwitchHint()
   physicalKeys.clear()
   resetKeys()
@@ -122,6 +123,7 @@ function buildCup(){
   const pool=roster.filter(p=>!team.includes(p.frame)).map(p=>({
     id:p.frame,seed:rating(p).reduce((a,v)=>a+v,0)+Math.random()*24
   })).sort((a,b)=>a.seed-b.seed)
+  if(doubles)pool.splice(0,Math.max(0,pool.length-8))
   const rounds=stages.map((name,i)=>{
     const ids=doubles?pool.slice(i*2,i*2+2).map(p=>p.id):
       [pool[Math.floor(i*(pool.length-1)/3)].id]
@@ -198,19 +200,22 @@ function setSize(two){
   }
 }
 function rating(p){
-  return [p.three,Math.round(p.dunk/1.9),Math.round(p.speed/4.5),Math.round(p.jump/9.4),p.block,p.steal]
+  return [p.three,Math.round(p.dunk/1.9),Math.round(p.speed/4.5),Math.round(p.jump/9.4),p.block,p.steal,p.dribble]
 }
-const metricNames=['3PT','Dunk','Speed','Jump','Block','Steal']
+const overall=p=>Math.round(rating(p).reduce((sum,n)=>sum+n,0)/metrics.length)
 const metrics=[
   ['three','3PT','Accuracy beyond the arc'],
   ['dunk','Dunk','Takeoff range and finishing'],
   ['dash','Speed','Movement across the court'],
   ['full','Jump','Height'],
   ['shield','Block','Shot pressure and dunk blocks'],
-  ['steal','Steal','Reach and beating a protected dribble']
+  ['steal','Steal','Reach and beating a protected dribble'],
+  ['handles','Dribble','Combo timing, recovery and protection']
 ]
+const metricNames=metrics.map(([,label])=>label)
 function scout(p){
   $('#profile').style.setProperty('--tint',p.color)
+  $('#overall').innerHTML='<b>'+overall(p)+'</b> OVR'
   $('#scout').innerHTML=rating(p).map((v,i)=>{
     const [symbol,label,help]=metrics[i]
     return '<div class="rating">'+icon(symbol)+'<strong>'+label+'</strong><b>'+v+'</b>'+
@@ -228,7 +233,7 @@ function portrait(p,mirror){
   if(hasArt(spriteSheet))head(p,150,150,296,ctx)
   else{
     pic.className='portraitPreview'
-    pic.style.backgroundPosition=(p.frame%5*25)+'% '+Math.floor(p.frame/5)*100+'%'
+    pic.style.backgroundPosition=(p.frame%headColumns*100/(headColumns-1))+'% '+Math.floor(p.frame/headColumns)*100+'%'
     if(mirror)pic.style.transform='scaleX(-1)'
     spriteSheet.addEventListener('load',()=>{
       head(p,150,150,296,ctx)
@@ -239,6 +244,8 @@ function portrait(p,mirror){
 }
 
 const artPairs=['storm','rush','orbit','ice','crown']
+const cardSheet=p=>p.card??artPairs[Math.floor(p.frame/2)]
+const cardCrop=p=>p.card?'single':p.frame%2?'right':'left'
 function roleName(slot){
   if(!online)return slot===1&&!doubles?'Opponent':slotNames[slot]
   if(slot<2)return roomLabel(slot)
@@ -247,7 +254,7 @@ function roleName(slot){
 const wrap=i=>(i+roster.length)%roster.length
 const deck=$('#bench')
 function loadCard(card,frame,primary){
-  const pair=artPairs[Math.floor(frame/2)],front=card.querySelector('.faceArt')
+  const pair=cardSheet(roster[frame]),front=card.querySelector('.faceArt')
   if(!front.children.length)front.append(portrait(roster[frame],false))
   if(!pair||front.querySelector('img'))return
   const img=new Image()
@@ -273,7 +280,7 @@ function buildDeck(){
     b.className='collectible'
     b.dataset.player=p.frame
     b.style.setProperty('--tint',p.color)
-    b.dataset.crop=p.frame%2?'right':'left'
+    b.dataset.crop=cardCrop(p)
     const s=powers[p.power]
     b.innerHTML='<span class="cardSides"><span class="front"><span class="faceArt"></span><span class="foil"></span><span class="serial">#'+
       p.number+'</span><span class="cardName">'+p.name+'<small>'+p.trait+'</small></span></span>'+
@@ -360,8 +367,10 @@ function renderTeams(){
     if(room?.linked&&needsBlackKit(slot,lineup)){
       const kit=document.createElement('span')
       kit.className='blackKit'
-      kit.title='Black jersey · Both teams picked '+p.name
+      if(p.altKit)kit.style.setProperty('--jersey',p.altKit)
+      kit.title=(p.altKit?'Orange':'Black')+' jersey · Both teams picked '+p.name
       kit.innerHTML='<svg viewBox="0 0 30 30" aria-label="Black jersey"><path d="M9 3 4 6 2 13 7 15 7 26H23V15L28 13 26 6 21 3Q15 10 9 3Z"/><path d="M8 21H22"/></svg>'
+      kit.querySelector('svg').setAttribute('aria-label',kit.title)
       b.append(kit)
     }
     b.disabled=online&&slot%2!==localTeam
@@ -458,7 +467,8 @@ $('#lineupTactics').onclick=()=>{
 }
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
-$('#challenge').onclick=openChallenge
+$('#challenge').onclick=()=>openChallenge()
+$('#rushHelp').onclick=()=>rushTutorial(challenge.frame)
 $('#drawLeaderboard').onclick=$('#cupLeaderboard').onclick=showCupLeaderboard
 $('#teams').onclick=()=>chooseTeams(false)
 $('#editTeams').onclick=()=>online?changeRoomTeam():chooseTeams(false)
@@ -532,25 +542,18 @@ function setCourt(index){
   if(!hasArt(picture))picture.addEventListener('load',()=>{
     if(activeCourt()===index&&(mode==='pause'||mode==='end'&&!online))draw()
   },{once:true})
-  $('#venue span').textContent=v.name
   applyScene(index)
   const side=localTeam?'left':'right'
   canvas.setAttribute('aria-label',v.name+(challenge?' · Dribble Rush. Attack right.':' basketball court. Attack '+side+' first, then switch baskets.'))
 }
-function bindCourts(close=false){
+function bindCourts(){
   for(const choice of info.querySelectorAll('[data-venue]'))choice.onclick=()=>{
     if(online)changeRoomRules({venue:Number(choice.dataset.venue)})
     else setCourt(Number(choice.dataset.venue))
     for(const b of choice.parentElement.children)b.setAttribute('aria-pressed',b===choice)
     if(mode==='pause'||mode==='end')draw()
-    if(close)info.close()
     beep(270,.12,530)
   }
-}
-$('#venue').onclick=()=>{
-  dialog('Choose court',courtChoices())
-  bindCourts(true)
-  info.querySelector('[data-venue][aria-pressed=true]').focus()
 }
 const attackOptions=[
   ['auto','Auto','Find space and react to your drive.'],
@@ -647,15 +650,15 @@ $('#settings').onclick=()=>{
   const notice=mode==='draw'&&cup.index===0||(mode==='lineup'&&cupDraft)?'This applies to the upcoming cup.':
     cup?'Changes apply after this cup.':'Changes apply to your next match.'
   dialog('Settings','<div id="durations"><div class="settingsTabs" role="group" aria-label="Settings section">'+
-    '<button id="matchTab" aria-pressed="true" aria-controls="matchPanel">'+icon('auto')+'Match</button>'+
+    '<button id="matchTab" aria-pressed="true" aria-controls="matchPanel">'+icon('auto')+'Game</button>'+
     '<button id="tacticTab" aria-pressed="false" aria-controls="tacticPanel">'+icon('screen')+'Tactics</button>'+
     '<button id="controlsTab" aria-pressed="false" aria-controls="controlsPanel">'+icon('controls')+'Controls</button></div>'+
-    '<section id="matchPanel">'+(online?'':'<h3>Game length</h3><div class="choices">'+
+    '<section id="matchPanel">'+(online?'':'<h3>Court</h3>'+courtChoices()+'<h3>Game length</h3><div class="choices">'+
     lengths.map(t=>'<button data-time="'+t+'">'+formatClock(t)+'</button>').join('')+
     '</div><p id="lengthDetail" aria-live="polite"></p><p>'+notice+'</p>'+
     '<h3 id="aiTitle">Quick Match difficulty</h3><div class="choices" role="group" aria-labelledby="aiTitle">'+
     quickLevels.map((name,i)=>'<button data-level="'+i+'">'+name+'</button>').join('')+
-    '</div><p id="aiDetail" aria-live="polite"></p><h3>Court</h3>'+courtChoices())+'</section>'+
+    '</div><p id="aiDetail" aria-live="polite"></p>')+'</section>'+
     '<section id="tacticPanel" hidden>'+tacticRows(online)+'</section>'+controlsPanel()+'<button id="done">Done</button></div>')
   bindControls()
   const sections=[$('#matchTab'),$('#tacticTab'),$('#controlsTab')]
@@ -700,7 +703,6 @@ $('#settings').onclick=()=>{
   for(const b of info.querySelectorAll('[data-time]'))b.onclick=()=>selectLength(Number(b.dataset.time))
   selectLength(gameLength)
 }
-$('#stats').onclick=()=>showStats(false)
 $('#honors').onclick=()=>showStats(true)
 function matchBoxScore(){
   const order=[localTeam,1-localTeam].flatMap(team=>players.filter(p=>p.team===team))
@@ -716,25 +718,14 @@ function matchBoxScore(){
     '<abbr title="Three-pointers made/attempted">3PT</abbr>','<abbr title="Field goals made/attempted">FG</abbr>'],rows,'boxScore')
 }
 function showStats(collection){
-  const ratings=table(['Player',...metricNames,'Super'],roster.map(p=>[
-    '<strong style="color:'+p.color+'">'+p.name+'</strong>',...rating(p),powers[p.power].name
+  const ratings=table(['Player','OVR',...metricNames,'Super'],roster.map(p=>[
+    '<strong style="color:'+p.color+'">'+p.name+'</strong>','<b>'+overall(p)+'</b>',...rating(p),powers[p.power].name
   ]))
   const live=!challenge&&['play','pause','end'].includes(mode)
   const box=live?matchBoxScore()+'<h3>Ratings</h3>':''
-  dialog('Player stats','<div id="statsViews" class="settingsTabs" role="group" aria-label="Stats section">'+
-    '<button aria-controls="numbers">'+icon('ball')+'Players</button>'+
-    '<button aria-controls="medalCase">'+icon('trophy')+'Medal case</button></div>'+
-    '<div id="numbers">'+box+ratings+'<p>Ratings out of 100. Earn 10 charge per super. Each team can use two per game.</p></div>'+
-    '<div id="medalCase">'+medalCase()+'</div>')
-  const tabs=$('#statsViews').children
-  function selectTab(selected){
-    for(const item of tabs){
-      item.setAttribute('aria-pressed',item===selected)
-      document.getElementById(item.getAttribute('aria-controls')).hidden=item!==selected
-    }
-  }
-  for(const item of tabs)item.onclick=()=>selectTab(item)
-  selectTab(tabs[Number(collection)])
+  dialog('Playbook',playbookTabs()+(collection?'<div id="medalCase">'+medalCase()+'</div>':
+    '<div id="numbers">'+box+ratings+'<p>OVR averages all seven ratings. Dribble increases combo timing, speeds up recovery and protects the ball on a drive.</p></div>'))
+  bindPlaybook(collection?'medals':'stats')
 }
 $('#guide').onclick=()=>openShowcase('controls')
 $('#moves').onclick=()=>openShowcase('skills')

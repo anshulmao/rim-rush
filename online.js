@@ -144,7 +144,6 @@ function openRoom(invite){
     epoch:0,seq:0,lastSent:-100,pausedBy:-1,tones:[],blend:null
   }
   $('#roomName').value=''
-  $('#venue').disabled=true
   chooseTeams()
   try{
     room.link=connectCourt({
@@ -211,7 +210,6 @@ function leaveRoom(){
   }
   setCourt(backup.venue)
   updateModes()
-  $('#venue').disabled=false
   $('#resume').disabled=false
   $('#editTeams').disabled=false
   $('#roomName').value=''
@@ -231,7 +229,6 @@ function roomUI(){
   if(!room)return
   const me=room.ready[localTeam],other=room.ready[opponent()]
   const friend=roomLabel(opponent()),games=seriesGames()
-  $('#venue').disabled=!canEditRoom()
   $('#where').textContent=games&&mode!=='end'?'Series · '+seriesRecord():'Friend match'
   if(mode==='lineup'){
     const waiting=room.status==='waiting'

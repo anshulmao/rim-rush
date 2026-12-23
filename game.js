@@ -2,16 +2,17 @@
 
 // Ratings are arcade values. A frame indexes a portrait in art.js.
 const roster = [
-  {name:'Volt',trait:'Deep range',power:'Lightning',color:'#46e6ff',kit:'#1647db',skin:'#ee8741',number:7,frame:0,three:96,block:59,steal:80,dunk:110,jump:819,speed:410,style:'bolt'},
-  {name:'Blaze',trait:'Power dunks',power:'Meteor',color:'#ff9135',kit:'#d63e1c',skin:'#964328',number:34,frame:1,three:52,block:84,steal:60,dunk:185,jump:885,speed:355,style:'meteor'},
-  {name:'Jet',trait:'Quick hands',power:'Flash',color:'#ff76bf',kit:'#c6176b',skin:'#b25430',number:11,frame:2,three:83,block:62,steal:97,dunk:120,jump:810,speed:440,style:'bolt'},
-  {name:'Onyx',trait:'Rim guard',power:'Quake',color:'#65ffc7',kit:'#047459',skin:'#e89153',number:22,frame:3,three:71,block:98,steal:77,dunk:155,jump:910,speed:366,style:'meteor'},
-  {name:'Sunny',trait:'Playmaker',power:'Solar',color:'#ffdf47',kit:'#d88609',skin:'#f59250',number:3,frame:4,three:90,block:65,steal:84,dunk:123,jump:834,speed:414,style:'bolt'},
-  {name:'Echo',trait:'High flyer',power:'Eclipse',color:'#c2a4ff',kit:'#7339d4',skin:'#ad492b',number:8,frame:5,three:71,block:77,steal:72,dunk:172,jump:930,speed:368,style:'meteor'},
-  {name:'Frost',trait:'Floor general',power:'Blizzard',color:'#8bfbef',kit:'#008392',skin:'#c36a38',number:4,frame:6,three:83,block:71,steal:89,dunk:132,jump:826,speed:406,style:'bolt'},
-  {name:'Ruby',trait:'Pull-up ace',power:'Flare',color:'#ff7189',kit:'#c61e3a',skin:'#ffae70',number:17,frame:7,three:93,block:69,steal:81,dunk:130,jump:809,speed:398,style:'bolt'},
-  {name:'Vex',trait:'Two-way ace',power:'Tempest',color:'#c9a2ff',kit:'#5527c7',skin:'#f6915c',number:9,frame:8,three:87,block:76,steal:83,dunk:138,jump:843,speed:394,style:'bolt'},
-  {name:'Atlas',trait:'Paint boss',power:'Thunder',color:'#ffd24e',kit:'#303043',skin:'#8b4124',number:50,frame:9,three:56,block:96,steal:70,dunk:190,jump:903,speed:350,style:'meteor'}
+  {name:'Volt',trait:'Deep range',power:'Lightning',color:'#46e6ff',kit:'#1647db',skin:'#ee8741',number:7,frame:0,dribble:91,three:96,block:59,steal:80,dunk:110,jump:819,speed:410,style:'bolt'},
+  {name:'Blaze',trait:'Power dunks',power:'Meteor',color:'#ff9135',kit:'#d63e1c',skin:'#964328',number:34,frame:1,dribble:66,three:52,block:84,steal:60,dunk:185,jump:885,speed:355,style:'meteor'},
+  {name:'Jet',trait:'Quick hands',power:'Flash',color:'#ff76bf',kit:'#c6176b',skin:'#b25430',number:11,frame:2,dribble:94,three:83,block:62,steal:97,dunk:120,jump:810,speed:440,style:'bolt'},
+  {name:'Onyx',trait:'Rim guard',power:'Quake',color:'#65ffc7',kit:'#047459',skin:'#e89153',number:22,frame:3,dribble:70,three:71,block:98,steal:77,dunk:155,jump:910,speed:366,style:'meteor'},
+  {name:'Sunny',trait:'Playmaker',power:'Solar',color:'#ffdf47',kit:'#d88609',skin:'#f59250',number:3,frame:4,dribble:88,three:90,block:65,steal:84,dunk:123,jump:834,speed:414,style:'bolt'},
+  {name:'Echo',trait:'High flyer',power:'Eclipse',color:'#c2a4ff',kit:'#7339d4',skin:'#ad492b',number:8,frame:5,dribble:77,three:71,block:77,steal:72,dunk:172,jump:930,speed:368,style:'meteor'},
+  {name:'Frost',trait:'Floor general',power:'Blizzard',color:'#8bfbef',kit:'#008392',skin:'#c36a38',number:4,frame:6,dribble:93,three:83,block:71,steal:89,dunk:132,jump:826,speed:406,style:'bolt'},
+  {name:'Ruby',trait:'Pull-up ace',power:'Flare',color:'#ff7189',kit:'#c61e3a',skin:'#ffae70',number:17,frame:7,dribble:89,three:93,block:69,steal:81,dunk:130,jump:809,speed:398,style:'bolt'},
+  {name:'Vex',trait:'Two-way ace',power:'Tempest',color:'#c9a2ff',kit:'#5527c7',skin:'#f6915c',number:9,frame:8,dribble:90,three:87,block:76,steal:83,dunk:138,jump:843,speed:394,style:'bolt'},
+  {name:'Atlas',trait:'Paint boss',power:'Thunder',color:'#ffd24e',kit:'#303043',skin:'#8b4124',number:50,frame:9,dribble:58,three:56,block:96,steal:70,dunk:190,jump:903,speed:350,style:'meteor'},
+  {name:'Silk',trait:'Handles',power:'Ghost',color:'#75ffd3',kit:'#10131c',altKit:'#ed782e',card:'silk',skin:'#b95725',number:0,frame:10,dribble:99,three:92,block:69,steal:88,dunk:133,jump:843,speed:435,style:'bolt'}
 ]
 const width=1480, mid=width/2, floor=655, rim=331, hoop=135, edge=105, arc=460
 const step=1/120, gravity=1900
@@ -120,7 +121,7 @@ function init(){
   roundLevel=round?cupLevels[cup.index]:practice?0:quickLevel
   players=ids.slice(0,doubles?4:2).map((id,i)=>({
     ...roster[id],slot:i,team:i%2,score:0,uses:superLimit,charge:0,gain:null,
-    ...(needsBlackKit(i,ids)?{blackKit:true,kit:'#080912'}:{}),
+    ...(needsBlackKit(i,ids)?{blackKit:true,kit:roster[id].altKit??'#080912'}:{}),
     points:0,assists:0,steals:0,blocks:0,rebounds:0,threes:0,dunks:0,
     fieldGoals:0,fieldGoalAttempts:0,threeAttempts:0
   }))
@@ -177,7 +178,7 @@ function setup(side,baseline=false){
     p.side=(p.team===0?1:-1)*(half===1?1:-1)
     p.target=p.side===1?width-hoop:hoop
     Object.assign(p,{
-    x:spawn[i],y:floor,v:0,vx:0,dir:p.side,run:0,stride:i*.91,dribble:0,
+    x:spawn[i],y:floor,v:0,vx:0,dir:p.side,run:0,stride:i*.91,bounce:0,
     leaps:0,jumpWait:0,followWindow:0,jumpQueued:false,hesi:false,
     guard:0,contestTime:0,reach:0,swipeDir:1,swipeTarget:null,lock:0,fake:0,throwing:0,passPose:0,catchPose:0,slam:null,
     covering:false,coverPose:0,shotZone:null,stance:false,hands:false,plant:0,raised:0,landing:0,fade:0,move:null,rest:0,
@@ -198,6 +199,7 @@ function receive(p,from=null,prepared=false){
   owner=p;ball=null;tip=0;endCombo()
   for(const a of players){
     a.skillAt=-Infinity
+    a.loadTime=0;a.slipTime=0
     a.release=null;a.mustShoot=false;a.mark=null;a.route=null;a.routeTime=0;a.think=0
     a.covering=false;a.hands=false;a.stance=false;a.guard=0;a.contestTime=0;a.swipeTarget=null;a.ordered=false;a.boxing=false;a.pinned=false
     clearScreen(a)
@@ -341,7 +343,7 @@ function recoverBall(p,stolen=false,powered=false){
   p.move=null
 }
 function canStrip(p,q){
-  if(p.stunned||p.evaded||p.pinned||q.slam||q.launch||q.protected||q.move||q.fake||
+  if(p.stunned||p.evaded||p.pinned||q.slam||q.launch||q.protected||q.move||q.fake||q.slipTime||ghosting(q)||
       q.hold<.28||Math.abs(q.y-p.y)>75)return false
   return gap(p,q)<=94+.32*p.steal
 }
@@ -360,10 +362,10 @@ function resolveSwipe(p){
      !grounded(p)||!canStrip(p,owner))return
   // Resolve a protected dribble once per swipe, never once per animation frame.
   if(owner.covering){
-    let chance=clamp(.10+(p.steal-55)*.009+(gap(p,owner)<79?.08:0),.1,.62)
+    let chance=clamp(.19+(p.steal-55)*.009+(gap(p,owner)<79?.08:0)-.22*handleSkill(owner),.05,.62)
     // A protected dribble gives the handler an extra edge against a trailing
     // defender in the wave drill, especially before the hardest waves.
-    if(challenge&&p.chasing)chance*=.35+challenge.wave*.015
+    if(challenge&&p.chasing)chance*=.35+challenge.wave*.03
     p.swipeTarget=null
     if(Math.random()>=chance){
       owner.moveLabel='PROTECTED'
@@ -424,6 +426,7 @@ function dunkChance(p,pressure,special){
 }
 function shoot(p,special=false,oop=false){
   if(p!==owner||p.slam||p.launch||resetTime)return
+  if(challenge&&!rushRelease(p))return
   if(doubles)clearScreen(mate(p))
   const d=distance(p),points=d>=arc?3:2
   const fade=!special&&p.y<floor-25&&
@@ -436,7 +439,7 @@ function shoot(p,special=false,oop=false){
   p.covering=false
   const forceDunk=special==='Meteor'||special==='Thunder'||special==='Solar'&&!doubles
   p.fieldGoalAttempts++
-  if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade)){
+  if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade&&challenge?.goal?.shot!=='layup')){
     p.slam={x:p.x,y:p.y,t:0,duration:special?.68:.39,special,oop,tried:new Set(),pressure:paintPressure(p)}
     return
   }
@@ -455,7 +458,11 @@ function shoot(p,special=false,oop=false){
   beep(245,.1,490)
 }
 
-// The same accelerations and defensive contact rules apply to all players.
+// Handles affect execution timing and control, never a random dropped input.
+const handleSkill=p=>clamp((p.dribble-58)/41,0,1)
+const loadedDribble=p=>p===owner&&grounded(p)&&(p.covering||p.loadTime>0)
+const comboWindow=p=>p!==owner?.38:.34+.13*handleSkill(p)+(loadedDribble(p)?.16:0)
+const ghosting=p=>p.power==='Ghost'&&p.burst&&elapsed-p.burst.at<1.8
 const moves={
   dash: {duration:.22,speed:1040,rest:.74,label:'SPRINT'},
   cross:{duration:.25,speed:795,rest:.58,label:'CROSSOVER'},
@@ -465,12 +472,16 @@ const moves={
 function skill(p,name,dir){
   const spec=moves[name]
   if(!grounded(p)||p.slam||p.evaded)return
-  if(p.rest>0 && name!=='cross' && name!=='step')return
+  const loaded=loadedDribble(p),ghost=p===owner&&ghosting(p)
+  const touch=p===owner?handleSkill(p):0
+  if(p.rest>(loaded?.19:0)&&!ghost&&name!=='cross'&&name!=='step')return
   if(name!=='dash'&&owner!==p)return
   if(owner===p&&name!=='dash')p.skillAt=elapsed
-  p.move={...spec,name,dir,t:0}
-  p.covering=false;p.rest=spec.rest;p.fake=0;p.stance=false
-  p.moveLabel=spec.label;p.moveTime=name==='dash'?.29:.5
+  const speed=spec.speed*(1+(loaded?.12:0)+(ghost?.16:0))
+  p.move={...spec,name,dir,t:0,speed,loaded}
+  p.covering=false;p.loadTime=0;p.fake=0;p.stance=false
+  p.rest=ghost?0:spec.rest*(1-.23*touch)*(loaded?.83:1)
+  p.moveLabel=loaded&&name==='dash'?'BURST':spec.label;p.moveTime=name==='dash'?.29:.5
   if(challenge)noteChallengeMove(p,name)
   if(controlled(p))beep(name==='step'?570:375,.13,86)
 }
@@ -488,6 +499,7 @@ function fake(p,hesi=false){
     if(challenge)noteChallengeMove(p,'hesi')
   }
   // One read per feint. A real jump shot is judged separately on release.
+  if(challenge&&challenge.wave<=2)return
   for(const q of rivals(p)){
     if(!controlled(q)&&gap(q,p)<185&&grounded(q)&&!q.lock&&!q.evaded&&
       Math.random()<biteChance(q,hesi)&&jump(q)){
@@ -502,7 +514,7 @@ function horizontal(p=human){
 }
 function handleMove(p,letter){
   const input=controllers[p.team]
-  if(elapsed-input.lastInput>.38)input.combo=''
+  if(elapsed-input.lastInput>comboWindow(p))input.combo=''
   input.lastInput=elapsed
   const combo=input.combo=(input.combo+letter).slice(-5)
   if(letter==='s'){
@@ -559,6 +571,8 @@ function userIntent(p=viewer()){
     p.covering=p.stance=p.hands=false
     return 0
   }
+  // Carry the setup through releasing Shift so the next tap can start a move.
+  if(p.covering)p.loadTime=.24
   p.settingPick=shift&&!defends&&!!owner&&owner!==p&&grounded(p)&&!p.move&&!p.evaded&&!p.pickWait
   p.stance=defends&&grounded(p)&&!p.move&&shift
   p.hands=defends&&(held.has('KeyK')||p.contestTime>0)
@@ -708,7 +722,7 @@ function drive(p,dir,dt){
       if((dest-p.x)*toward<=0||Math.abs(dest-q.x)>=103)continue
       if(move){
         p.skillAt=elapsed
-        q.evaded=.54;q.stance=false;q.lock=.4
+        q.evaded=.44+.15*handleSkill(p)+(move.loaded?.07:0);q.stance=false;q.lock=.4
         if(controlled(q)||controlled(p))beep(260,.13,460)
       }else{
         dest=p.x;p.vx=0;p.blocked+=dt;q.posture=.14
@@ -716,13 +730,14 @@ function drive(p,dir,dt){
     }
   }
   if(move&&move.t>=move.duration){
+    if(p===owner)p.slipTime=.025+.115*handleSkill(p)+(move.loaded?.05:0)
     p.move=null
     p.vx*=.3
   }
   const travel=dest-p.x
   p.x=dest;p.run=travel/dt
   p.stride+=travel*.038*p.dir
-  p.dribble+=dt*(9+Math.abs(p.run)*.009)
+  p.bounce+=dt*(8+2*handleSkill(p)+Math.abs(p.run)*.009)
   if(Math.abs(travel)>.1||!dir)p.blocked=0
   if(!p.passPose&&!p.throwing&&!p.fade&&!p.boxing){
     p.dir=p===owner?p.side:Math.sign((owner||ball).x-p.x)||p.side
@@ -738,7 +753,7 @@ function drive(p,dir,dt){
 }
 
 function animatePlayer(p,dir,dt){
-  for(const k of ['shield','protected','chilled','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
+  for(const k of ['shield','protected','chilled','loadTime','slipTime','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
     p[k]=Math.max(0,p[k]-dt)
   }
   if(p.leaps===1&&grounded(p)&&!p.followWindow)p.leaps=0

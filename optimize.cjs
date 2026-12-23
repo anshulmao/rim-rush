@@ -5,13 +5,13 @@ const path=require('node:path')
 const {browserSession}=require('./browser.cjs')
 const {open,evaluate,close}=browserSession()
 const out=path.resolve('assets')
-const sources=['heads','rookies','wildcards','contenders']
+const sources=['heads','rookies','wildcards','contenders','silk']
 // [source, left, top, right, bottom] in roster order, relative to the original.
 const portraits=[
   [0,0,0,.5,1],[0,.5,0,1,1],[1,0,0,.53,1],[1,.53,0,1,1],
   [2,0,0,.515,1],[2,.515,0,1,1],
   [3,.042,0,.466,.492],[3,.499,.008,.992,.494],
-  [3,0,.5,.508,1],[3,.536,.5,.971,1]
+  [3,0,.5,.508,1],[3,.536,.5,.971,1],[4,0,0,1,1]
 ]
 async function source(name){
   const encoded=fs.readFileSync(name+'.png').toString('base64')
@@ -58,8 +58,10 @@ async function build(){
     await source('cards-'+pair)
     await resize('cards-'+pair,900,.86)
   }
-  // Pack the ten transparent head sprites as padded square cells on a single sheet.
-  const cell=288,cols=5
+  await source('cards-silk')
+  await resize('cards-silk',450,.86)
+  // Pack transparent head sprites as padded square cells on a single sheet.
+  const cell=288,cols=6
   await evaluate(`(()=>{
     const output=window.outputImage=document.createElement('canvas')
     output.width=${cols*cell}
@@ -84,7 +86,7 @@ async function build(){
   }
   await save('roster',.89)
   await evaluate('window.inputImage=window.outputImage;true')
-  await resize('roster-small',350,.68,true)
+  await resize('roster-small',420,.68,true)
   fs.writeFileSync(path.join(out,'previews.css'),':root{'+previews.join(';\n')+'}\n')
 }
 build().catch(error=>{console.error(error);process.exitCode=1}).finally(close)
