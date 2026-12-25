@@ -18,7 +18,7 @@ let venue=0
 const backgrounds=venues.map(()=>new Image())
 const spriteSheet=new Image()
 const headColumns=6
-const spriteUrl='assets/roster.webp?v=5'
+const spriteUrl='assets/roster.webp?v=6'
 const faceoff=new Image()
 const hasArt=img=>img.complete&&img.naturalWidth>0
 function requestArt(img,src){
@@ -188,8 +188,8 @@ function hoopArt(){
   path('#d6f6ff',0,-83,-129,-49,-115,-49,21,-83,31)
   path('#7191bb',0,-78,-118,-54,-109,-54,15,-78,24)
   path(white,4,-69,0,-69,-51,-53,-48,-53,0)
-  oval(0,0,49,7,null,ink,8)
-  oval(0,0,49,7,null,'#e94417',4)
+  oval(0,0,rimRadius,7,null,ink,8)
+  oval(0,0,rimRadius,7,null,'#e94417',4)
   path(ink,10,-50,0,-43,0)
 }
 // The rear cords are behind the ball. The front cords and front lip
@@ -197,7 +197,9 @@ function hoopArt(){
 function net(side,front,{ball}=courtView){
   const scoring=ball?.swish&&ball.p.side===-side
   const time=scoring?ball.age:0
-  const wave=scoring?Math.exp(-4*time)*Math.sin(time*17):0
+  const since=ball?.rimHits&&ball.p.side===-side&&!reduceMotion?ball.age-ball.rimAt:1
+  const impact=since<.22?Math.exp(-14*since)*Math.sin(since*61):0
+  const wave=scoring?Math.exp(-4*time)*Math.sin(time*17):impact*.45
   const depth=scoring?ball.y-rim:0
   const mesh=(i,j)=>{
     const u=(i-3)/3
@@ -215,7 +217,7 @@ function net(side,front,{ball}=courtView){
   }
   if(!front)return
   for(const [color,w,y] of [[ink,12,0],['#ff4a18',7,0],['#ffcf60',2,-2]]){
-    c.beginPath();c.moveTo(-49,y);c.quadraticCurveTo(0,12+y,49,y)
+    c.beginPath();c.moveTo(-rimRadius,y);c.quadraticCurveTo(0,12+y+impact*4,rimRadius,y+impact*2)
     c.lineWidth=w;c.strokeStyle=color;c.stroke()
   }
 }
@@ -225,6 +227,13 @@ function rimFront(side,view=courtView){
   c.scale(side,1)
   net(side,true,view)
   c.restore()
+}
+function drawBallAndRims(holder,sides){
+  // A close scoop rises in front of the net, then drops between its cords.
+  const rising=ball?.live&&!ball.rimHits&&!ball.bank&&ball.age<.4
+  if(!rising)basketball(holder)
+  for(const side of sides)rimFront(side)
+  if(rising)basketball(holder)
 }
 const pulse=x=>Math.sin(Math.PI*clamp(x,0,1))
 function fadeTrail(p,x,y,elapsed){
@@ -315,9 +324,10 @@ function pose(p,{owner,elapsed}=courtView){
   const bounce=run*(1-flight)*Math.abs(stride)*6
   const low=12*p.plant+10*pulse(p.reach/swipeTime)+11*cross+10*stepThru+10*landing
   const stagger=pulse(p.stunned/stunTime)
+  const stumble=0
   const cover=p.coverPose*(1-stretch)
-  const hip=low+cover*11+stagger*11+3*fake-10*hesi-bounce+breathe*(1-flight)
-  const lean=cover*12-15*hesi-14*stagger+9*pulse(p.reach/swipeTime)+drive*run*10+stepThru*9-fade*23-11*pulse(p.evaded/.54)+p.posture*38
+  const hip=low+cover*11+stagger*11+stumble*12+3*fake-10*hesi-bounce+breathe*(1-flight)
+  const lean=cover*12-15*hesi-14*stagger+stumble*29+9*pulse(p.reach/swipeTime)+drive*run*10+stepThru*9-fade*23-11*pulse(p.evaded/.54)+p.posture*38
   const phase=Math.abs(Math.sin(p.bounce))
   const lift=Math.max(stretch,p.catchPose/.22)
   let bx=mix(55,63,lift)-22*fade
@@ -618,7 +628,7 @@ function basketball(a,{owner,ball,elapsed,doubles}=courtView){
   if(ball?.special||ball?.solar||p?.slam?.special||p?.launch){
     c.shadowColor=(p||ball.p).color;c.shadowBlur=30;oval(0,0,29,29,white)
   }
-  oval(0,0,21,21,'#df450b',ink,4)
+  oval(0,0,ballRadius,ballRadius,'#df450b',ink,4)
   oval(-3,-4,16,16,'#ff9121')
   path(ink,2.5,-20,0,20,0);path(ink,2.5,0,-20,0,20)
   for(const i of [-1,1]){
@@ -634,9 +644,10 @@ function indicator(p,labels){
   let color=team
   if(ally&&owner===me&&!me.slam&&!resetTime){
     const option=passingOption(me,p),play=playCall[p.team]
-    if(play!=='auto')label=p.rolling?'ROLL':{three:'3PT',cut:'CUT',screen:'SCREEN'}[play]
+    if(p.popping||p.rolling)label=p.popping?'POP':'ROLL'
+    else if(play!=='auto')label={three:'3PT',cut:'CUT',roll:'E · ROLL',pop:'E · POP'}[play]
     if(option.open){
-      label=inOopRange(p)?'OOP · W + K':play==='three'&&distance(p)>=arc?'3PT · K':p.call?'PASS! · K':'OPEN · K'
+      label=inOopRange(p)?'OOP · W + K':(play==='three'||p.popping)&&distance(p)>=arc?'3PT · K':p.call?'PASS! · K':'OPEN · K'
       color=option.lane?'#ffdd65':'#9dff96'
     }
   }
@@ -649,7 +660,7 @@ function indicator(p,labels){
   if(p.seekingPick&&owner===mate(p))label='COMING!'
   if(p.settingPick&&owner===mate(p)){label='PICK SET';color='#ffdc4d'}
   if(p.switchTime>.85&&!p.screened&&owner&&owner.team!==p.team)label='SWITCH!'
-  if(p.rolling&&owner===mate(p)&&gap(p,owner)<200)label='ROLL'
+  if((p.rolling||p.popping)&&owner===mate(p)&&gap(p,owner)<200)label=p.popping?'POP':'ROLL'
   if(p.screened){label='SCREENED';color='#ffcd4f'}
   if(p.chilled)label='SLOWED'
   if(p.stunned){label='STUNNED';color='#ffda4b'}
@@ -666,6 +677,10 @@ function indicator(p,labels){
   labels.push({x,y,w})
   rect(x-w/2,y-14,w,26,ink)
   word(label,x,y,18,color)
+  if(p===me&&p.stealWait&&attackSide()===-p.side){
+    rect(x-w/2,y+8,w,4,'#484566')
+    rect(x-w/2,y+8,w*(1-p.stealWait/stealCooldown),4,'#ffce54')
+  }
   path(color,0,x-8,y+13,x+8,y+13,x,y+21)
   if(p.stance||p.settingPick){
     const bottom=floor+laneY(p)
@@ -826,8 +841,7 @@ function drawMatch(plain=false){
     const size=Math.min(51+8*pulse(b.age*6),1840/b.label.length)
     word(/^[KZ] /.test(b.label)?keyText(b.label):b.label,mid,217-24*b.age,size,b.color,10,'center',true)
   }
-  basketball(holder)
-  for(const side of [1,-1])rimFront(side)
+  drawBallAndRims(holder,[1,-1])
   if(plain)return
   let hint=''
   if(online&&tip<-.85){
@@ -847,9 +861,12 @@ function drawMatch(plain=false){
   if(doubles&&owner===me){
     const teammate=mate(me)
     if(teammate.seekingPick)hint='SCREEN ON THE WAY'
-    if(teammate.settingPick)hint='DRIVE OFF THE SCREEN   •   K   PASS TO THE ROLL'
+    if(teammate.settingPick)hint=playCall[me.team]==='pop'?'DRIVE OFF THE SCREEN   •   K   PASS TO THE POP':'DRIVE OFF THE SCREEN   •   K   PASS TO THE ROLL'
     if(teammate.rolling&&teammate.pickWait>0)hint='K   PASS TO THE ROLL   •   W + K   LOB'
+    if(teammate.popping&&teammate.pickWait>0)hint='K   PASS TO THE POP   •   L   CALL FOR THREE'
   }
+  if(ball?.to&&ball.to.team!==me.team&&!ball.solar&&gap(me,ball.to)<170)hint='L   SWIPE JUST BEFORE THE CATCH'
+  if(me.stealWait&&attackSide()===-me.side)hint='STEAL READY IN '+(Math.ceil(me.stealWait*10)/10).toFixed(1)+'s'
   if(superReady(me)&&!tip&&!resetTime&&!interval){
     const cast=availablePower(localTeam)
     if(cast)hint='Z   '+cast.name.toUpperCase()+'  /  '+powers[cast.power].name.toUpperCase()

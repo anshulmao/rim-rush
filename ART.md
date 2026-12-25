@@ -18,7 +18,7 @@ Use case: stylized-concept. Create a new original character HEAD SPRITE for the 
 
 ## [nova.png](nova.png)
 
-**Placeholder.** The current file is a simple head drawn by a script so the twelfth player can be played and tested. It is not final art. [ASSET-REQUESTS.md](ASSET-REQUESTS.md) holds the prompt for the final head and for Nova's card, with the steps to drop them in. Nova has no card image yet, so the picker shows the head on the card.
+Nova has silver-white swept hair, an indigo headband and a gold star. His [individual card](cards-nova.png) shows his jump shot in the team picker.
 
 On court, Nova's body is drawn 12 percent taller and slightly slimmer than the other players from the same rig. The head keeps its normal proportions.
 

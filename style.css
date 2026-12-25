@@ -184,12 +184,20 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #home h1 svg{width:29cqw;height:15.1cqw}
 #home .titleStack{gap:.5cqw}
 #home .face{pointer-events:none}
-#menuActions{
-  display:grid;grid-template-columns:1fr 1fr;gap:.78cqw .8cqw;width:34cqw;
-  grid-template-areas:"mode team" "quick quick" "friend friend" "cup rush" "drills drills" "practice practice";
-  padding:1.16cqw 1.28cqw .55cqw;
+#gameMenu{
+  width:34cqw;padding:.65cqw 1.28cqw .55cqw;
   background:linear-gradient(155deg,#10102bee,#12102ce8);border:1px solid #646087;
   border-radius:1.15cqw;box-shadow:0 .85cqw 2.8cqw #08061fd1
+}
+#gameTabs{display:flex;margin-bottom:.95cqw;border-bottom:1px solid #464264}
+#gameTabs button{
+  flex:1;background:transparent;border:0;border-bottom:.2cqw solid transparent;border-radius:0;
+  height:3.1cqw;font:italic 1.42cqw var(--sport);text-transform:uppercase;letter-spacing:.08cqw;color:#bab8d0
+}
+#gameTabs [aria-selected=true]{border-color:var(--gold);color:var(--gold)}
+#menuActions{
+  display:grid;grid-template-columns:1fr 1fr;gap:.78cqw .8cqw;
+  grid-template-areas:"mode team" "quick quick" "friend friend" "cup rush" "practice practice"
 }
 #menuActions>button,#menuActions>.modes{transform:none;width:100%;box-shadow:none;letter-spacing:.05cqw}
 #menuActions .modes{grid-area:mode;padding:.22cqw;gap:.2cqw;border:1px solid #3d3e62;background:#080921}
@@ -207,9 +215,14 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #tournament svg,#medal{color:var(--gold)}
 #menuActions #challenge{grid-area:rush;background:linear-gradient(110deg,#165450,#122e37);border-color:#4bba92}
 #challenge svg{color:#8bffb9}
-#drills{grid-area:drills;display:grid;grid-template-columns:repeat(3,1fr);gap:.6cqw}
-#drills button{transform:none;box-shadow:none;width:100%;height:3.05cqw;padding-inline:.2cqw;gap:.35cqw;white-space:nowrap;font:italic 1.14cqw var(--sport);letter-spacing:.04cqw;border:.12cqw solid #565573;background:linear-gradient(110deg,#2a2748,#1c1b36)}
-#drills svg{width:1.35cqw;height:1.35cqw;flex:none}
+#drills{display:grid;gap:.78cqw;height:23.22cqw;padding-bottom:.7cqw}
+#drills button{
+  transform:none;box-shadow:none;width:100%;height:auto;justify-content:flex-start;padding:0 2.4cqw;gap:1.6cqw;
+  text-align:left;font:italic 2.15cqw var(--sport);letter-spacing:.04cqw;
+  border:.12cqw solid #565573;background:linear-gradient(110deg,#2a2748,#1c1b36)
+}
+#drills small{display:block;font:600 1.15cqw 'Segoe UI',sans-serif;text-transform:none;color:#d1d1e6}
+#drills svg{width:3.25cqw;height:3.25cqw;flex:none}
 #drills [data-drill=heat] svg{color:#ffb347}
 #drills [data-drill=lock] svg{color:#7fb4ff}
 #drills [data-drill=lob] svg{color:#ff8fd0}
@@ -291,6 +304,7 @@ nav :is(#settings,#guide):hover{background:#20203d}
 .strategy{display:grid;gap:.45cqw}
 .strategy strong{font-size:1.04cqw;text-transform:uppercase;letter-spacing:.12cqw;color:#cccde8}
 .strategy button{display:grid;grid-template-columns:2.65cqw 1fr 1.65cqw;padding:.5cqw .7cqw;gap:.7cqw;height:4.68cqw;text-align:left;line-height:1.1;font-size:1.22cqw}
+.strategy [data-play]{height:4.2cqw;padding-block:.3cqw}
 .strategy button svg{width:2.35cqw;height:2.35cqw;stroke-width:1.8;color:var(--tactic)}
 .strategy small{display:block;margin-top:.17cqw;color:#c1c5e3;font-size:1.02cqw;font-weight:500;line-height:1.18}
 .strategy button{--tactic:var(--cyan)}
@@ -456,7 +470,7 @@ nav :is(#settings,#guide):hover{background:#20203d}
 .award small{font-size:1.05cqw;color:#efeaff;letter-spacing:0;text-transform:none;margin-top:.15cqw}
 .victory .resultActions{flex-direction:row;gap:1.1cqw}
 .victory .resultActions button{width:18.5cqw;height:4.6cqw;font-size:2.1cqw}
-.victory .resultActions button:has(+ [hidden]){width:26cqw}
+.victory #resume:has(~ #editTeams[hidden]){width:26cqw}
 .victory #quit{height:2.5cqw}
 #statsViews{position:absolute;right:7.4cqw;top:2.05cqw;margin:0;gap:.25cqw}
 #statsViews button{height:2.85cqw;white-space:nowrap;font-size:1.4cqw;min-width:12.3cqw;padding-inline:.5cqw}

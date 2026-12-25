@@ -12,13 +12,15 @@ const actions=[
 const allowedActions=new Set(actions.map(([code])=>code).filter(code=>code!=='Tab'&&code!=='KeyR'))
 const keyNames={
   Tab:'Tab',Space:'Space',ShiftLeft:'Shift',ShiftRight:'R Shift',
+  ControlLeft:'Ctrl',ControlRight:'R Ctrl',AltLeft:'Alt',AltRight:'R Alt',
   ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',ArrowRight:'→',
   Comma:',',Period:'.',Slash:'/',Backslash:'\\',BracketLeft:'[',BracketRight:']',
   Semicolon:';',Quote:"'",Minus:'-',Equal:'=',Backquote:'`',Enter:'Enter',
   NumpadEnter:'N ↵',NumpadAdd:'N +',NumpadSubtract:'N -',NumpadMultiply:'N *',
-  NumpadDivide:'N /',NumpadDecimal:'N .'
+  NumpadDivide:'N /',NumpadDecimal:'N .',CapsLock:'Caps',Backspace:'Backspace',
+  Insert:'Insert',Delete:'Delete',Home:'Home',End:'End',PageUp:'Page Up',PageDown:'Page Down'
 }
-const validKey=code=>typeof code==='string'&&(/^(Key[A-Z]|Digit\d|Numpad\d)$/.test(code)||Object.hasOwn(keyNames,code))
+const validKey=code=>typeof code==='string'&&(/^(Key[A-Z]|Digit\d|Numpad\d|F(?:[1-9]|1[0-2]))$/.test(code)||Object.hasOwn(keyNames,code))
 const keyName=code=>!code?'—':keyNames[code]||code.replace(/^(Key|Digit)/,'').replace('Numpad','N ')
 const inputStore='rimrush.keys.v1'
 const switchStore='rimrush.switch.v1'
@@ -85,7 +87,7 @@ function controlsPanel(){
     '</div><div class="row bindingHelp"><p id="bindingHint" role="status"></p>'+
     '<button id="restoreKeys">Restore defaults</button></div></section>'
 }
-function showBindings(message='Click a key, then press its replacement. Used keys swap places.'){
+function showBindings(message='Click a key, then press any key, including Ctrl, Alt, Shift or F1–F12. Used keys swap places.'){
   bindingEdit=null
   for(const b of info.querySelectorAll('[data-key]')){
     b.textContent=keyName(bindings[b.dataset.key][b.dataset.alt])
@@ -100,7 +102,7 @@ function saveBindings(){
   showBindings(message)
   updateLabels()
   for(const [key,,description] of attackOptions){
-    for(const b of info.querySelectorAll('[data-play="'+key+'"]'))b.querySelector('small').textContent=keyText(description)
+    for(const b of info.querySelectorAll('[data-play="'+key+'"]'))b.querySelector('small').textContent=playDescription(+b.dataset.team,key,description)
   }
 }
 function bindControls(){
@@ -117,7 +119,7 @@ function bindControls(){
   }
   for(const b of info.querySelectorAll('[data-key]'))b.onclick=()=>{
     const i=+b.dataset.key,j=+b.dataset.alt
-    showBindings('Press a key for '+actions[i][1]+'. Esc cancels.'+(j?' Backspace clears.':''))
+    showBindings('Press any key for '+actions[i][1]+', including Ctrl, Alt, Shift or F1–F12. Esc cancels.'+(j?' Backspace clears.':''))
     bindingEdit=[i,j]
     b.setAttribute('aria-pressed',true)
     b.textContent='…'
@@ -130,8 +132,8 @@ function captureKey(e){
   const [i,j]=bindingEdit,code=e.code
   if(code==='Escape'){showBindings();return}
   if(j&&code==='Backspace'){bindings[i][j]='';saveBindings();return}
-  if(!validKey(code)||e.ctrlKey||e.metaKey||e.altKey){
-    $('#bindingHint').textContent='Try a letter, number, arrow, punctuation, Space or Shift.'
+  if(!validKey(code)||code==='Escape'){
+    $('#bindingHint').textContent='Try a letter, number, function, modifier, arrow, punctuation or Space.'
     return
   }
   const old=bindings[i][j]

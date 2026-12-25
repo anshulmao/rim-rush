@@ -5,6 +5,7 @@ const modeName=process.argv[2]||'test'
 const viewports={'small':'900,600','victorySmall':'900,600','wide':'1550,880','cupRoundSmall':'900,600'}
 const layouts={
   home:'',
+  experimental:'$("#experimentalTab").click()',
   rushMenu:'$("#challenge").click()',
   rushPlay:'startChallenge(2);down("KeyD");advance(.83)',
   rushGuide:'$("#challenge").click();$("#rushHow").click();$("#rushNext").click();$("#rushNext").click()',
@@ -29,13 +30,18 @@ const layouts={
   trophy:'$("#tournament").click();$("#tipOff").click();cup.index=2;begin();human.score=18;cpu.score=12;human.points=8;mate(human).points=10;human.assists=4;mate(human).steals=3;finishMatch()',
   settings:'$("#settings").click()',
   tactics:'$("#settings").click();$("#tacticTab").click();$("[data-play=cut]").click()',
+  paused:'begin();setup(0);tap("Escape")',
+  pop:'begin(true);offense[0]="pop";setup(0);human.x=705;cpu.x=820;mate(cpu).x=1240;mate(human).x=875;tap("KeyE");advance(.66)',
+  recover:'begin();setup(1);owner.x=885;owner.hold=.6;tap("KeyL");advance(.35)',
+  rattle:'begin();setup(0);human.x=human.target-500;cpu.x=200;mate(cpu).x=120;shoot(human);ball.vx=(human.target-21-ball.x)/ball.duration;advance(.99)',
+  scoop:'begin();setup(0);human.x=human.target;cpu.x=human.x-230;shoot(human);advance(.24)',
   courts:'$("#settings").click()',
   pier:'$("#settings").click();info.querySelectorAll("[data-venue]")[1].click();$("#done").click();begin();setup(0);clock=4.98;advance(.06)',
   dome:'$("#settings").click();info.querySelectorAll("[data-venue]")[2].click();$("#done").click();begin();secondHalf();setup(1);clock=3.14;advance(.25)',
   shield:'$("#settings").click();info.querySelectorAll("[data-venue]")[2].click();$("#done").click();begin();secondHalf();setup(0);cpu.charge=10;human.charge=10;human.x=930;activate(mate(cpu));tap("KeyZ");advance(.25)',
   cards:'chooseTeams();browse(7)',
   solo:'setSize(false);chooseTeams();browse(6)',
-  stun:'begin();setup(1);cpu.x=551;cpu.hold=.7;cpu.from=mate(cpu);tap("KeyL");advance(.15)',
+  stun:'begin();setup(1);owner.x=551;owner.hold=.7;owner.delay=1;owner.from=mate(owner);Math.random=()=>.01;tap("KeyL");advance(.15)',
   halftime:'begin();setup(1);clock=.1;advance(1.81);draw()',
   whistle:'begin();setup(1);clock=.1;advance(.77);draw()',
   screen:'begin(true);human.x=705;cpu.x=820;mate(cpu).x=1240;mate(human).x=494;tap("KeyE");advance(.77)',
@@ -47,12 +53,12 @@ const layouts={
   protect:'begin(true);setup(0);down("ShiftLeft");down("KeyD");advance(.48)',
   flip:'$("#teams").click();browse(3);$("#flipCard").click()',
   net:'begin();setup(0);human.charge=10;tap("KeyZ");advance(.61)',
-  steal:'begin();setup(1);cpu.x=592;cpu.hold=.32;cpu.from=mate(cpu);tap("KeyL");advance(.13)',
+  steal:'begin();setup(1);owner.x=592;owner.hold=.32;owner.from=mate(owner);Math.random=()=>.01;tap("KeyL");advance(.13)',
   inbound:'begin();setup(0,true);advance(.15)',
-  contest:'begin();setup(1);cpu.x=646;tap("Space");tap("KeyK");advance(.25)',
-  block:'begin();setup(1);cpu.x=654;tap("Space");tap("KeyL");advance(.21)',
+  contest:'begin();setup(1);owner.x=646;tap("Space");tap("KeyK");advance(.25)',
+  block:'begin();setup(1);owner.x=654;tap("Space");tap("KeyL");advance(.21)',
   oop:'begin(true);mate(human).x=1245;cpu.x=225;mate(cpu).x=320;down("KeyW");tap("KeyK");tap("KeyL");advance(.98)',
-  box:'begin();setup(1);cpu.x=610;shoot(cpu);down("ShiftLeft");advance(.3)',
+  box:'begin();setup(1);owner.x=610;shoot(owner);down("ShiftLeft");advance(.3)',
   small:'chooseTeams()',
   wide:'begin();advance(.16);tap("Space");advance(.47)',
   lineup:'chooseTeams()',
@@ -62,19 +68,19 @@ const layouts={
   demoSteal:'$("#guide").click();$("[data-demo=steal]").click();$("#demoPause").click();paintShowcase($("#showcase canvas").getContext("2d"),roster[0],"steal",.754)',
   court:'begin(true);advance(1.8)',
   cross:'begin(true);tap("KeyD");advance(.09);tap("KeyD");advance(.18);tap("KeyA");advance(.125)',
-  guard:'begin();setup(1);cpu.x=630;down("ShiftLeft");down("KeyK");advance(.26)',
+  guard:'begin();setup(1);owner.x=630;down("ShiftLeft");down("KeyK");advance(.26)',
   fade:'begin(true);tap("Space");down("KeyA");advance(.39);tap("KeyL");advance(.08)',
   lob:'begin(true);advance(1.6);down("KeyW");tap("KeyK");advance(.23)',
   shot:'begin(true);tap("Space");advance(.40);tap("KeyL");advance(.085)',
   end:'begin();advance(90)',
   heat:'startDrill("heat",0);human.x=drill.spot;advance(.3);tap("Space");advance(.33)',
   heatGuard:'startDrill("heat",8);drill.rack=2;drill.ballNo=3;drill.heat=6;drill.score=64;drill.spec.possession(drill);human.x=drill.spot;advance(.75)',
-  heatMenu:'$("[data-drill=heat]").click()',
+  heatMenu:'$("#experimentalTab").click();$("[data-drill=heat]").click()',
   heatEnd:'startDrill("heat",0);Object.assign(drill,{score:87,made:11,shots:14,perfect:6,bestStreak:5,rack:2,time:.05});advance(1.2)',
   lock:'startDrill("lock",3);advance(1.35);down("ShiftLeft");advance(.4)',
-  lockMenu:'$("[data-drill=lock]").click()',
+  lockMenu:'$("#experimentalTab").click();$("[data-drill=lock]").click()',
   lob:'startDrill("lob",0);drill.wave=2;drill.spec.possession(drill);advance(1.5)',
-  lobMenu:'$("[data-drill=lob]").click()',
+  lobMenu:'$("#experimentalTab").click();$("[data-drill=lob]").click()',
   cupSemi:'$("#tournament").click();$("#tipOff").click();begin();human.score=15;cpu.score=11;finishMatch();$("#resume").click()',
   cupSolo:'setSize(false);$("#tournament").click();$("#tipOff").click()',
   novaCard:'chooseTeams();browse(11)',
@@ -138,7 +144,7 @@ onload=()=>{
 try{
   const file=path.join(dir,'scene.html')
   fs.writeFileSync(file,page)
-  const output=path.resolve(modeName==='test'?'preview.png':'review-'+modeName+'.png')
+  const output=path.resolve(modeName==='test'&&!process.argv.includes('--review')?'preview.png':'review-'+modeName+'.png')
   const result=cp.spawnSync(browser,[
     ...sandbox,'--headless','--no-first-run','--disable-background-networking','--disable-gpu','--disable-extensions',
     '--user-data-dir='+dir,'--virtual-time-budget=750','--window-size='+(viewports[modeName]||'1200,800'),
@@ -234,7 +240,7 @@ function tests(){
   fresh();human.x=1250;cpu.x=420;tap('Space');advance(.1);tap('KeyX');advance(.43)
   check(human.score===2,'dunk')
   check(human.fieldGoals===1&&human.fieldGoalAttempts===1&&human.threeAttempts===0,'dunk is one field goal')
-  fresh();cpu.x=580;receive(cpu);cpu.hold=.4;tap('KeyL')
+  fresh();cpu.x=580;receive(cpu);cpu.hold=.3;tap('KeyL')
   check(owner===cpu&&human.reach>0,'steal windup')
   advance(.09)
   check(owner===human&&human.steals===1&&human.reach>0,'visible steal follow through')
@@ -250,8 +256,8 @@ function tests(){
   fresh();cpu.x=576;receive(cpu);shoot(cpu);tap('Space');tap('KeyL');advance(.05)
   check(banner.label==='BLOCK!','block')
   check(cpu.fieldGoalAttempts===1&&!cpu.fieldGoals,'blocked shot is an attempt')
-  fresh();cpu.x=237;human.x=184;receive(cpu);cpu.y=544;shoot(cpu)
-  tap('Space');tap('KeyL');advance(.12)
+  fresh();cpu.x=296;human.x=213;receive(cpu)
+  tap('Space');tap('KeyL');advance(.13);cpu.x=296;cpu.y=544;cpu.vx=0;shoot(cpu);advance(.12)
   check(!cpu.slam&&banner.label==='DENIED!','dunk block')
   check(cpu.fieldGoalAttempts===1&&!cpu.fieldGoals,'blocked dunk is an attempt')
   fresh();tap('Space');down('KeyA');advance(.38);tap('KeyL');up('KeyA')
@@ -276,7 +282,7 @@ function tests(){
   lane(false,false);check(owner===mate(cpu),'standing in lane alone does not intercept')
   lane(true,false);check(owner===mate(cpu),'lob clears standing defender')
   lane(true,true);check(owner===mate(cpu),'jump in midcourt leaves receiver open')
-  for(const [dx,press,pick] of [[32,false,true],[109,false,false],[109,true,true],[205,true,false]]){
+  for(const [dx,press,pick] of [[32,false,false],[32,true,true],[109,false,false],[109,true,true],[205,true,false]]){
     fresh(true);cpu.x=980;mate(cpu).x=390;mate(human).x=110
     human.x=390+dx;receive(cpu);pass(cpu)
     ball.age=ball.duration-.15
@@ -358,7 +364,7 @@ function tests(){
   info.close();tap('Escape')
   check(mode==='play','resume')
   fresh()
-  cpu.x=555;receive(cpu);cpu.hold=.5
+  cpu.x=555;receive(cpu);cpu.hold=.5;cpu.delay=1
   const pointBlank=canStrip(human,cpu)
   cpu.x=610;check(pointBlank&&!canStrip(human,cpu),'close steal bonus')
   cpu.x=555;skill(cpu,'spin',-1);check(!canStrip(human,cpu),'spin protection')
@@ -396,12 +402,13 @@ function tests(){
   check(ball?.live&&ball.p===cpu&&cpu.y<floor,'AI aerial second chance')
   fresh();cpu.x=214;cpu.y=floor-120;cpu.v=75;recoverBall(cpu);advance(.04)
   check(cpu.slam&&cpu.y<floor,'AI putback dunk')
-  fresh();human.x=1245;cpu.x=1325;cpu.hands=true
-  human.y=floor-148
+  fresh();human.x=1245;cpu.x=1272;cpu.hands=true
+  cpu.y=human.y=floor-148
   const guarded=accuracy(human),pressureAtRim=paintPressure(human)
   cpu.x=600
   check(guarded<accuracy(human)&&dunkChance(human,pressureAtRim,false)<.55,'close defense')
-  cpu.x=1325;Math.random=()=>.99;shoot(human);advance(.41)
+  cpu.x=1325;check(!paintPressure(human),'standing under the basket cannot contest')
+  cpu.x=1272;Math.random=()=>.99;shoot(human);advance(.41)
   check(human.score===0&&!owner&&!ball.live,'contested miss')
   fresh();human.x=240;cpu.x=370;receive(cpu);human.stance=true
   cpu.plan=.42;cpu.hold=1;cpu.delay=.4
@@ -430,7 +437,7 @@ function tests(){
     fresh(true)
     if(period===2)secondHalf()
     score(players[1-team],2);advance(1.07)
-    check(owner===players[team]&&Math.abs(owner.x-(owner.side===1?hoop:width-hoop))<5,'baseline after score '+team+' H'+period)
+    check(owner===activePlayer(team)&&Math.abs(owner.x-(owner.side===1?hoop:width-hoop))<5,'baseline after score '+team+' H'+period)
   }
   fresh();setup(0,true);human.y=floor-160;human.v=0
   const heave=accuracy(human)
@@ -451,10 +458,22 @@ function tests(){
   check(distance(mate(human))>=arc&&distance(mate(human))<arc+70,'spot up at arc')
   offense[0]='cut';setup(0);advance(2.6)
   check(inOopRange(mate(human)),'cut into lob range')
-  offense[0]='screen';setup(0);cpu.x=610;mate(human).x=684;advance(.05)
+  offense[0]='roll';setup(0);cpu.x=610;mate(human).x=684;tap('KeyE');advance(.05)
   check(cpu.screened&&mate(human).settingPick&&!cpu.stance,'screen frees handler while planted')
   advance(.48);check(mate(human).rolling&&!mate(human).settingPick,'release the pick before rolling')
   advance(2);check(inOopRange(mate(human)),'roll after screen')
+  tap('Escape')
+  const pausedAt=elapsed
+  click('#editTactics')
+  check(info.open&&!$('#tacticPanel').hidden&&!$('#offenseGrid').hidden,'edit tactics opens from pause')
+  check(info.scrollHeight<=info.clientHeight+1&&info.scrollWidth<=info.clientWidth+1,'both lists of plays fit')
+  click('[data-team="0"][data-play="pop"]');click('#done');advance(.8)
+  check(mode==='pause'&&playCall[0]==='pop'&&elapsed===pausedAt,'tactic edit keeps match paused')
+  click('#resume')
+  setup(0);human.x=740;cpu.x=860;mate(human).x=946;tap('KeyE');advance(.55)
+  check(mate(human).popping&&!mate(human).rolling,'pick and pop releases away from the rim')
+  advance(1.35)
+  check(distance(mate(human))>=arc,'pop to the three-point line')
   for(const period of [1,2]){
     offense[0]='three';fresh(true,true)
     if(period===2)secondHalf()
@@ -484,6 +503,14 @@ function tests(){
   }
   fresh();tap('KeyE')
   check(owner===human&&!cpu.screened,'1v1 ignores screen')
+  tap('Escape');click('#editTactics')
+  check(info.open&&!$('#defenseGrid').hidden&&!$('#offenseGrid')&&
+    info.querySelectorAll('[data-team="1"][data-plan]').length===4,'local 1v1 offers opponent defense')
+  const planBefore=defense[1]
+  click('[data-team="1"][data-plan="full"]')
+  check(coveragePlan[1]==='full','in-game defensive adjustment')
+  click('[data-team="1"][data-plan="'+planBefore+'"]')
+  click('#done');click('#resume')
   fresh(true);setup(1);tap('KeyE')
   check(!mate(human).pick&&!mate(cpu).pick,'defender cannot request a screen')
   fresh(true,true);tap('KeyE');advance(.04)
@@ -528,7 +555,7 @@ function tests(){
   offense[0]='random';setup(0)
   const call=playCall[0];advance(.3)
   check(offensivePlays.includes(call)&&call===playCall[0],'random play holds')
-  offense[0]='three';fresh(true);human.x=human.target-arc-35;cpu.x=1120
+  offense[0]='three';fresh(true);human.x=human.target-arc-35;cpu.x=1120;mate(cpu).x=1265
   const passer=mate(human)
   receive(passer);passer.plan=.01;passer.hold=1
   runOffense(passer)
@@ -536,7 +563,7 @@ function tests(){
   offense[0]='auto'
   mainMenu();click('#settings')
   click('[data-venue="2"]');check(venue===2&&info.open,'court via settings')
-  click('#tacticTab');check(!$('#tacticPanel').hidden&&info.querySelectorAll('.strategy button svg').length===18,'tactics icons')
+  click('#tacticTab');check(!$('#tacticPanel').hidden&&info.querySelectorAll('.strategy button svg').length===20,'tactics icons')
   click('[data-team="1"][data-play="three"]')
   check(playCall[1]==='three','opponent offensive tactic')
   click('[data-team="1"][data-play="auto"]')
@@ -546,7 +573,7 @@ function tests(){
   for(const plan of ['back','full','half']){
     click('[data-team="1"][data-plan="'+plan+'"]')
     setup(0,true)
-    const x=guardTarget(cpu,human)
+    const x=guardTarget(primaryGuard(human),human)
     check(plan==='back'?x>1000:plan==='half'?x>mid&&x<900:x<300,'opponent tactic '+plan)
     click('[data-team="0"][data-plan="'+plan+'"]')
     check(defense[0]===plan,'teammate tactic '+plan)
@@ -574,7 +601,7 @@ function tests(){
   advance(9);check(mode==='halftime'&&info.open&&!$('[data-team="1"]'),'halftime is player only and waits')
   click('[data-play="cut"]');click('[data-page="defense"]');click('[data-plan="full"]');click('#done')
   check(playCall[0]==='cut'&&defense[0]==='full'&&defense[1]==='half'&&offense[1]==='auto','halftime plans')
-  check(half===2&&human.side===-1&&owner===cpu,'second half inbound')
+  check(half===2&&human.side===-1&&owner===activePlayer(1)&&owner.dribble>=mate(owner).dribble,'second half inbound to CPU handler')
   click('#settings');click('[data-time="30"]');click('[data-level="2"]');click('#done')
   check(roundLevel===6&&quickLevel===2,'difficulty does not change live match')
   check(halfLength===45&&gameLength===30,'settings do not restart match')
@@ -602,6 +629,15 @@ function tests(){
     for(let j=0;j<3;j++){
       click('#playRound')
       check(mode==='play'&&roundLevel===cupLevels[j]&&players.length===(two?4:2),'round '+j)
+      if(j===2){
+        tap('Escape')
+        check(!$('#editTactics').hidden,'cup tactics shortcut')
+        click('#editTactics')
+        check(info.open&&(two?$('#offenseGrid').querySelectorAll('[data-play="pop"]').length===2:
+          !$('#defenseGrid').hidden),'cup tactical options')
+        click('#done');click('#resume')
+        check(mode==='play'&&cup.index===j,'back to current cup round')
+      }
       check(clock===(j===2?30:15),'round length')
       check(human.uses===2&&cpu.uses===2&&human.score===0,'reset per game')
       for(let s=0;s<100&&half===1;s++){
@@ -690,6 +726,12 @@ function tests(){
   check(loadBindings()[11].join()==='KeyQ,KeyB','save custom switch keys')
   rebind(10,'KeyG')
   check(actionFor('KeyG')==='KeyE'&&keyText('E   SCREEN').startsWith('G'),'remap screen')
+  rebind(6,'ControlLeft')
+  check(actionFor('ControlLeft')==='ShiftLeft'&&keyFor('ShiftLeft')==='Ctrl','assign left Control')
+  rebind(7,'AltRight')
+  check(actionFor('AltRight')==='KeyW'&&keyFor('KeyW')==='R Alt','assign right Alt')
+  rebind(7,'KeyW')
+  rebind(6,'ShiftLeft')
   rebind(4,'KeyF');rebind(1,'KeyA');rebind(2,'KeyH',1);rebind(5,'Backspace',1)
   check(keyFor('KeyL')==='F'&&$('footer [data-bind="KeyL"]').textContent==='F','HUD binding')
   check(actionFor('KeyA')==='KeyD'&&actionFor('KeyD')==='KeyA','swap used binding')
@@ -700,6 +742,17 @@ function tests(){
   check($('[data-demo="shoot"] kbd:last-child')&&$('#demoSequence').textContent.includes('F'),'guide uses bindings')
   click('[data-demo="steal"]')
   check($('#demoSequence').textContent==='F','steal preview uses remapped shot button')
+  click('[data-demo="pass"]')
+  check($('#demoTip').textContent.includes('tap F'),'interception instructions follow bindings')
+  click('[data-demo="screen"]')
+  check($('#demoTip').textContent.includes('Press G'),'screen instructions follow bindings')
+  const previousPlay=offense[localTeam]
+  for(const play of ['pop','roll']){
+    offense[localTeam]=play
+    const demo=showcaseFrame(roster[0],'screen',2)
+    check((demo.actors[1].x>demo.owner.x)===(play==='roll'),'screen preview follows '+play)
+  }
+  offense[localTeam]=previousPlay
   click('[data-demo="switch"]')
   check($('#demoSequence').textContent==='Q','switch preview uses custom key')
   click('[data-library="skills"]');click('[data-demo="step"]')
@@ -757,7 +810,7 @@ function tests(){
   advance(.4)
   check(owner===partner,'controlled player catches pass')
   setup(1);down('ShiftLeft');advance(.07);up('ShiftLeft')
-  check(partner.stance&&owner===cpu,'partner defends')
+  check(partner.stance&&owner===activePlayer(1),'partner defends')
   secondBall=0;secondHalf()
   check(partner.side===-1&&viewer()===partner&&owner===partner,'keep selection through halftime')
   click('#settings');click('#controlsTab');click('#switchPlayer');click('#done')
@@ -768,7 +821,7 @@ function tests(){
   up('Tab');fresh(true);toss();tap('Tab')
   check(viewer()===human&&tip,'switch locked during tip')
   setup(0);tap('Tab');init()
-  check(viewer()===human&&owner===human&&activeSlots[1]===1,'new match resets control')
+  check(viewer()===human&&owner===human&&activePlayer(1)===mate(cpu),'new match resets control and selects best CPU dribbler')
   click('#settings');click('#controlsTab');click('#switchPlayer');click('#done')
   fresh(false,true);down('ShiftLeft');down('KeyD');advance(.22)
   check(human.covering&&human.coverPose===1&&pose(human).bx<0&&Math.abs(human.vx-human.speed*.48)<1,'protected dribble pose and speed')
@@ -828,6 +881,7 @@ function tests(){
   check(human.fieldGoals===1&&human.fieldGoalAttempts===2&&human.threes===1&&human.threeAttempts===2,'made and attempted shot totals')
   check(mate(human).dunks===1&&human.threes===1&&human.assists===1,'count the finish and the assist')
   finishMatch()
+  check($('#editTactics').hidden,'tactics shortcut only during a match')
   check($('#break').classList.contains('victory')&&$('#break h2').textContent==='You win!'&&$('#rivalLabel').textContent==='CPU','quick match win screen')
   check(!$('#ceremony').hidden&&$('#honors').children.length===3&&confetti.length>0,'trophy, confetti and three medals')
   check($('#matchBox tbody').rows[0].cells[6].textContent==='1/2'&&$('#matchBox tbody').rows[0].cells[7].textContent==='1/2','final box score displays shooting splits')
@@ -915,6 +969,7 @@ function tests(){
   click('#rushStart')
   check(challenge&&human.frame===2&&!doubles&&rushCount()===1&&rushWaves===12,'short rush and selected character')
   click('#rushHelp');check(mode==='pause'&&!!$('#rushGuide'),'in-run tutorial pauses')
+  check($('#editTactics').hidden,'no teammate tactics in Dribble Rush')
   click('#closeInfo');click('#resume')
   check(challenge.goal.shot==='layup'&&!challenge.goal.guards,'first finish open layup')
   Math.random=()=>.99
@@ -1061,7 +1116,7 @@ function tests(){
   // Practice modes share the match rules. Drive each one through its own events.
   setSize(true);lineup=[...savedLineup]
   check(document.querySelectorAll('[data-drill]').length===3,'practice mode buttons')
-  click('[data-drill=heat]')
+  click('#experimentalTab');click('[data-drill=heat]')
   check(info.open&&$('#rushRoster').children.length===roster.length&&$('#rushRoster .topStat'),'heat check menu')
   $('#rushRoster').children[7].click();click('#rushStart')
   check(mode==='play'&&drill.kind==='heat'&&players.length===1&&!doubles&&human.frame===7&&!human.uses&&
@@ -1096,7 +1151,7 @@ function tests(){
   tap('Escape');check(mode==='pause'&&$('#break h2').textContent==='Paused','pause a practice mode');tap('Escape')
   mainMenu();check(!drill&&doubles&&lineup.join()===savedLineup.join()&&!$('main').classList.contains('drillMode'),'squad restored after heat check')
 
-  click('[data-drill=lock]');$('#rushRoster').children[0].click();click('#rushStart')
+  click('#experimentalTab');click('[data-drill=lock]');$('#rushRoster').children[0].click();click('#rushStart')
   Math.random=()=>.5
   check(mode==='play'&&drill.kind==='lock'&&owner===cpu&&cpu.side===-1&&roundLevel===1&&players.length===2&&
     drill.pool.length===8&&!drill.pool.some(p=>p.frame===0)&&cpu.frame===drill.pool[0].frame,'lockdown starts on defense')
@@ -1120,7 +1175,7 @@ function tests(){
   mainMenu()
 
   const savedPlay=offense[0]
-  click('[data-drill=lob]');$('#rushRoster').children[3].click();click('#rushStart')
+  click('#experimentalTab');click('[data-drill=lob]');$('#rushRoster').children[3].click();click('#rushStart')
   const lobMate=()=>mate(human),assist=(...basket)=>{receive(lobMate(),human);score(lobMate(),...basket);advance(.01)}
   check(mode==='play'&&drill.kind==='lob'&&players.length===4&&doubles&&human.frame===3&&lobMate().frame===savedLineup[2]&&
     cpu.frame===drill.pool[0].frame&&roundLevel===1&&owner===human&&drill.goal.key==='any','lob city starts with your teammate')

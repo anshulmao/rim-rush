@@ -79,7 +79,7 @@ const powers={
   Tempest:{name:'Tempest',icon:'wind',role:'Intercept',hint:'Catch a pass or normal shot in flight',
     when:'On defense, wait for a normal pass or shot to leave the opponent’s hand.',
     desc:'Pull an opposing pass or jumper into your hands. Cannot catch dunks or super shots.',
-    ready:p=>ball&&(ball.to||ball.live)&&ball.p.team!==p.team&&!ball.special&&!ball.solar&&ball.age>.055,
+    ready:p=>ball&&(ball.to||ball.live&&!ball.rimHits&&!ball.bank)&&ball.p.team!==p.team&&!ball.special&&!ball.solar&&ball.age>.055,
     cast:p=>{
       p.burst.from=ball.x;p.burst.y=ball.y
       if(ball.to)recoverBall(p,true,true)

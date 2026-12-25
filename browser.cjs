@@ -60,7 +60,7 @@ function browserSession(){
   }
   const touch=(type,pos)=>send('Input.dispatchTouchEvent',{type,touchPoints:pos?[pos]:[]})
   async function key(code,key){
-    const value=key==='Tab'?9:key===' '?32:key==='ArrowRight'?39:key.charCodeAt(0)
+    const value=key==='Tab'?9:key==='Escape'?27:key===' '?32:key==='ArrowRight'?39:key.charCodeAt(0)
     const params={code,key,windowsVirtualKeyCode:value}
     await send('Input.dispatchKeyEvent',{type:'rawKeyDown',...params})
     await send('Input.dispatchKeyEvent',{type:'keyUp',...params})

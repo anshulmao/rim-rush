@@ -13,6 +13,8 @@ const glyphs={
   cut:'<circle cx="5" cy="18" r="2.6"/><path d="M3 4h17M9 4v4h6V4M9 18q12-1 6-7m-.4 4V11h4"/>',
   handles:'<circle cx="17" cy="7" r="4.5"/><path d="M12.5 7h9M17 2.5c-2.5 3-2.5 6 0 9M2 7l6 12 5-8M4 21h16M3 12l-1-5 5 1"/>',
   screen:'<path d="M4 20c0-10 15-6 15-16M15 6l4-3 2 4M8 6v5M5.5 6h5m-5 5h5"/><circle cx="17" cy="17" r="3"/>',
+  roll:'<circle cx="5" cy="19" r="2"/><path d="M3 5h5m-5 6h5M5.5 5v6M9 18Q22 16 17 4m-3 4 3-4 4 3"/>',
+  pop:'<circle cx="5" cy="19" r="2"/><path d="M3 5h5m-5 6h5M5.5 5v6M9 18Q11 5 14 8L21 17m0-5v5h-5"/>',
   random:'<path d="M3 6h3c6 0 6 12 12 12h3l-3 3m3-3-3-3M3 18h3c2 0 3-1 4-3M14 9c1-2 2-3 4-3h3l-3-3m3 3-3 3"/>',
   back:'<path d="M12 2l8 3v6c0 5-3 8-8 11-5-3-8-6-8-11V5zM8 10l4 4 4-4"/>',
   half:'<path d="M3 3h18v18H3zM3 12h18M8 18l4-4 4 4"/><circle cx="12" cy="7.4" r="1.5"/>',

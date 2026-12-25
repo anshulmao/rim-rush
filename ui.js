@@ -25,6 +25,7 @@ function show(state){
   if(mode==='draw')renderCup()
   if(mode==='pause'||mode==='end'){
     const end=mode==='end'
+    $('#editTactics').hidden=end||!!challenge||!!drill||!doubles&&(online||practice)
     if(challenge){renderChallengeBreak(end);return}
     if(drill){renderDrillBreak(end);return}
     $('#break').classList.remove('rushResult')
@@ -111,6 +112,7 @@ function mainMenu(){
   if(online)leaveRoom()
   exitChallenge()
   exitDrill()
+  selectMenuTab($('#homeTab'))
   cup=null;practice=false;cupDraft=false;show('home')
 }
 function chooseTeams(forCup=false){
@@ -269,7 +271,7 @@ const metrics=[
   ['dash','Speed','Movement across the court'],
   ['full','Jump','Height'],
   ['shield','Block','Shot pressure and dunk blocks'],
-  ['steal','Steal','Reach and beating a protected dribble'],
+  ['steal','Steal','Swipe reach and chance to strip a dribbler'],
   ['handles','Dribble','Combo timing, recovery and protection']
 ]
 const metricNames=metrics.map(([,label])=>label)
@@ -331,7 +333,7 @@ function loadCard(card,frame,primary){
     front.querySelector('canvas')?.remove()
   }
   img.onerror=()=>img.remove()
-  img.src='assets/cards-'+pair+'.webp'
+  img.src='assets/cards-'+pair+'.webp'+(pair==='nova'?'?v=2':'')
   front.append(img)
 }
 function buildDeck(){
@@ -520,13 +522,33 @@ $('#friend').onclick=()=>openRoom()
 $('#copyInvite').onclick=copyInvitation
 $('#roomSettings').onclick=()=>$('#settings').click()
 $('#lineupTactics').insertAdjacentHTML('afterbegin',icon('screen'))
-$('#lineupTactics').onclick=()=>{
+$('#editTactics').insertAdjacentHTML('afterbegin',icon('screen'))
+$('#editTactics').onclick=$('#lineupTactics').onclick=()=>{
   $('#settings').click()
   $('#tacticTab').click()
   $('#tacticTab').focus({preventScroll:true})
 }
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
+const menuTabs=[...document.querySelectorAll('#gameTabs button')]
+function selectMenuTab(tab){
+  for(const button of menuTabs){
+    const selected=button===tab
+    button.setAttribute('aria-selected',String(selected))
+    button.tabIndex=selected?0:-1
+    document.getElementById(button.getAttribute('aria-controls')).hidden=!selected
+  }
+}
+for(const tab of menuTabs){
+  tab.onclick=()=>selectMenuTab(tab)
+  tab.onkeydown=e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return
+    e.preventDefault()
+    const target=e.key==='Home'?menuTabs[0]:e.key==='End'?menuTabs[1]:menuTabs.find(button=>button!==tab)
+    selectMenuTab(target)
+    target.focus()
+  }
+}
 $('#challenge').onclick=()=>openChallenge()
 for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>openDrill(b.dataset.drill)
 $('#rushHelp').onclick=()=>rushTutorial(challenge.frame)
@@ -620,9 +642,19 @@ const attackOptions=[
   ['auto','Auto','Find space and react to your drive.'],
   ['three','3PT line','Stay outside the arc for a catch-and-shoot three.'],
   ['cut','Cut to rim','Lob with W + K and tap L in flight for an alley-oop.'],
-  ['screen','Screen','Pick and roll. Tap E to call one on any play.'],
-  ['random','Random','Choose a three, cut or screen each possession.']
+  ['roll','Pick and roll','Press E. The screener cuts to the rim.'],
+  ['pop','Pick and pop','Press E. The screener steps out for three.'],
+  ['random','Random','Mix cuts, threes, rolls and pops each possession.']
 ]
+function playDescription(team,id,description){
+  if(team===localTeam)return keyText(description)
+  return {
+    auto:'Read your defense and vary the attack.',
+    cut:'Cut inside for a finish or alley-oop.',
+    roll:'Set a screen, then roll to the rim.',
+    pop:'Set a screen, then step out for a three.'
+  }[id]||description
+}
 const guardOptions=[
   ['back','Stay back','Protect the paint and give up more outside shots.'],
   ['half','Half-court press','Pick up the ball handler at midcourt.'],
@@ -630,19 +662,21 @@ const guardOptions=[
   ['random','Random','Choose a defensive formation each possession.']
 ]
 function tacticRows(playerOnly=false){
-  const teams=playerOnly?[localTeam]:[0,1]
+  const solo=mode==='pause'&&!doubles&&!online&&!practice&&!challenge
+  const teams=solo?[1]:playerOnly?[localTeam]:[0,1]
   function page(options,selection,key){
     const phase=key==='play'?'offense':'defense'
     const rows=teams.map(team=>{
       const title=team===localTeam?'Your teammate':'Opponents'
       return '<div class="strategy" role="group" aria-label="'+title+' '+phase+'"><strong>'+title+'</strong>'+
         options.map(([id,label,desc])=>'<button data-team="'+team+'" data-'+key+'="'+id+'" aria-pressed="'+
-          (selection[team]===id)+'">'+icon(id)+'<span>'+label+'<small>'+keyText(desc)+'</small></span><i>✓</i></button>').join('')+
+          (selection[team]===id)+'">'+icon(id)+'<span>'+label+'<small>'+playDescription(team,id,desc)+'</small></span><i>✓</i></button>').join('')+
         '</div>'
     }).join('')
-    return '<div class="tacticGrid" id="'+phase+'Grid"'+(key==='plan'?' hidden':'')+'>'+rows+
-      (playerOnly?'<div class="playDiagram"></div>':'')+'</div>'
+    return '<div class="tacticGrid" id="'+phase+'Grid"'+(key==='plan'&&!solo?' hidden':'')+'>'+rows+
+      (teams.length===1?'<div class="playDiagram"></div>':'')+'</div>'
   }
+  if(solo)return page(guardOptions,defense,'plan')
   return '<div class="choices playTabs" role="group" aria-label="Tactics page">'+
     '<button data-page="offense" aria-pressed="true" aria-controls="offenseGrid">'+icon('three')+'Offense</button>'+
     '<button data-page="defense" aria-pressed="false" aria-controls="defenseGrid">'+icon('shield')+'Defense</button></div>'+
@@ -655,7 +689,8 @@ function drawPlan(grid){
   const key=active.dataset.play||active.dataset.plan
   const paths={
     auto:[50,102,'Q104 94 132 51'],three:[145,102,'L113 140'],cut:[82,132,'Q155 142 188 90'],
-    screen:[140,88,'L92 58L178 54'],back:[146,54,'Q99 60 60 79'],
+    roll:[115,126,'L135 75Q166 43 203 81'],pop:[115,126,'L135 75Q128 43 90 38'],
+    back:[146,54,'Q99 60 60 79'],
     half:[82,108,'L111 90'],full:[104,53,'L201 53'],random:[88,118,'L128 63L181 78']
   }
   const defending=!!active.dataset.plan
@@ -740,11 +775,11 @@ $('#settings').onclick=()=>{
     const round=cupLevels.indexOf(level)
     const stage=round<0?'':'Rooftop Cup '+stages[round].toLowerCase()+' · '
     $('#aiDetail').textContent=stage+[
-      'Original Quick Match AI. Changes apply to your next match or rematch.',
+      'Standard Quick Match pace. Changes apply to your next match or rematch.',
       'Gives you room to shoot and sticks to the game plan.',
-      'Adjusts to repeat drives and outside shots.',
-      'Tighter contests and quicker passes to open players.',
-      'Former Legend level. Fast closeouts and well-timed shots.',
+      'Reads your defense and adjusts to repeated drives and threes.',
+      'Picks you up earlier and can double-team a stalled drive.',
+      'Fast closeouts, active hands and well-timed shots.',
       'Very hard. Uses screens, counters pressure and attacks open lanes.',
       'Toughest AI. Switches quickly, cuts off drives and hunts open threes.'
     ][level]
@@ -792,7 +827,7 @@ $('#guide').onclick=()=>openShowcase('controls')
 $('#moves').onclick=()=>openShowcase('skills')
 window.addEventListener('keydown',e=>{
   if(info.open&&bindingEdit){captureKey(e);return}
-  if(info.open||e.ctrlKey||e.metaKey||e.altKey)return
+  if(info.open||e.metaKey)return
   const code=e.code
   if(e.target===$('#roomName')){
     if(e.isComposing)return
@@ -823,6 +858,7 @@ window.addEventListener('keydown',e=>{
     }
     if(code==='Enter'&&!(e.target instanceof HTMLButtonElement)){
       if(mode==='lineup')launch()
+      else if(mode==='home'&&!$('#drills').hidden)$('#drills button').focus()
       else if(mode==='home'||mode==='draw')begin()
       else $('#resume').click()
     }

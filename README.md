@@ -2,7 +2,7 @@
 
 [Play Rim Rush](https://anshulmao.github.io/rim-rush/) in a desktop browser. For solo play, open [index.html](index.html) directly. The local game needs no internet connection, installation, or server.
 
-[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Controls guide](controls-preview.png) · [Artwork and generation prompts](ART.md) · [Open art requests](ASSET-REQUESTS.md)
+[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Controls guide](controls-preview.png) · [Artwork and generation prompts](ART.md)
 
 ## Play a friend
 
@@ -17,7 +17,7 @@
 
 ## Start a game
 
-Choose **Settings → Game → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Pro, Superstar and Legend match the quarterfinal, semifinal and final of the Rooftop Cup. **Superstar** is the former Legend tier. **MVP** adds tougher pressure, better off-ball decisions and quicker switches. **Legend** is now the hardest level, closing on shooters earlier and punishing open passing lanes. Shot odds and the two-super limit apply equally to both teams. Changes apply to the next Quick Match or rematch and leave your chosen game length, teammate, practice and tournament progression unchanged.
+Choose **Settings → Game → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Pro, Superstar and Legend match the quarterfinal, semifinal and final. From Pro up, opponents read your defense, close down shooters and may trap the ball in 2v2. All-Star uses 60% of Legend's defensive pressure setting. Superstar and MVP turn it up further. Shot odds and the two-super limit apply equally to both teams. Difficulty changes apply to the next Quick Match or rematch.
 
 - **Quick Match** uses the current lineup. Open **Choose teams**, pick a slot, then swipe, drag, scroll or press ← / → to browse. Click the center card or **Flip for super** to see its effect and timing. **Select** below the card or Space confirms the pick and advances to the next slot. **Play match**, **Practice**, **View draw** and **Ready** also select the highlighted card. Choosing an assigned player swaps slots. Use 1–9 and 0 for the first ten players. Press ← from Volt to reach Silk.
 - **Tournament** starts the Rooftop Cup, a three-round knockout. Pick yourself and, in 2v2, your teammate, then choose **View draw** to see the bracket. In 2v2 all twelve players form six teams and the two strongest opposing pairs skip the quarterfinal. In 1v1 eight players enter. Win the quarterfinal, semifinal and final to lift the cup. The other games are played out by the AI, and each result appears on the bracket once you have finished that round. The AI reacts faster and times shots better each round. The Legend final lasts 30 seconds longer.
@@ -54,9 +54,9 @@ Choose **Dribble Rush** and pick a ball handler. **? How to play** shows four le
 - Each made three banks **one extra life for the next set**. Making threes on waves 10 and 11 gives you seven lives for the final. Unused lives reset at set boundaries. The browser keeps a separate best score for this shorter course.
 - **R** restarts the run and **Esc** pauses. All movement and shooting controls follow your current bindings.
 
-## Practice modes
+## Experimental game modes
 
-Three short modes sit under **Dribble Rush** on the main menu. Each one uses the real match rules, players and AI, keeps its own best score in the browser, and turns supers off. Pick a player in the same picker as Dribble Rush. **R** restarts a run and **Esc** pauses.
+Choose **Experimental** on the main menu to play Heat Check, Lockdown or Lob City. Each one uses the real match rules, players and AI, keeps its own best score in the browser, and turns supers off. Pick a player in the same picker as Dribble Rush. **R** restarts a run and **Esc** pauses.
 
 ### Heat Check · shot timing
 
@@ -75,7 +75,7 @@ You guard eight scorers, weakest first. Stop each one three times to bring on th
 - A **steal** or a **block** is worth 3 points. A **defensive rebound** or a 12-second **shot clock** stop is worth 2. Consecutive stops raise a multiplier up to ×4.
 - You start with three lives. A basket against you costs one, and each scorer you beat returns one.
 - Each new scorer plays one difficulty level higher, up to Legend.
-- Hold **Shift** for a defensive stance, **K** for hands up, **L** to steal while the ball sits still, and **Space** to block or rebound.
+- Hold **Shift** for a defensive stance, **K** for hands up, **L** to swipe at an exposed dribble, and **Space** to block or rebound.
 
 ### Lob City · passing and team play
 
@@ -94,23 +94,28 @@ A 2v2 drill with your current teammate. Run twelve called plays. Only baskets sc
 
 ## Tactics
 
-Open **Settings → Tactics**. The **Offense** and **Defense** pages each offer a vertical list of plays. In a local match, set the opponent's tactics and your own 2v2 teammate's tactics. Online, each player sets their own teammate's plays. At halftime, only your team's options appear. Pick the tactics you want and press **Start second half**.
+Open **Settings → Tactics** or press **Esc → Edit tactics** during a match. Choose a play and press **Done** to return to the pause menu. Your changes take effect when you resume. In local 2v2 you can set tactics for your teammate and the opponents. In local 1v1 you can set the opposing defense. In friend matches and at halftime, each player chooses their own team's 2v2 tactics.
 
 - **Auto** finds space as the play develops.
 - **3PT line** keeps the receiver outside the arc. Pass with K, then tap L to call for a shot.
 - **Cut to rim** sends the receiver to the hoop. Use W + K then L for an alley-oop.
-- **Screen** automatically sends your teammate to pick the ball handler’s defender. **E** calls one screen on demand even when you picked a different play. Wait for **Pick set**, then drive through the opening or pass to the roller with K. A grounded defender caught on the screen loses pursuit briefly. Watch for the other defender switching onto you. An opponent who jumps or sprints through can avoid contact.
+- **Pick and roll** sends the screener to the rim after contact. Pass with K or lob with W + K.
+- **Pick and pop** sends the screener outside the arc after contact. Pass with K and tap L during the pass to call for a three.
 - **Random** selects a play each possession. Defense has a separate Random option.
+
+Press **E** to call a screen on any play. Wait for **Pick set** before driving past the pick. Unless you chose Pick and pop, the screener rolls to the rim. A grounded defender loses pursuit briefly on contact, and the other defender switches. A jump or sprint can beat the screen. Hold **Shift** off the ball to set a screen yourself.
 
 **Settings → Tactics → Defense** applies immediately in matches. Choose separately for the opposing AI and your 2v2 teammate. **Stay back** protects the paint. **Half-court press** picks up the ball at midcourt and is the default. **Full-court press** challenges the ball handler from the baseline and can leave room for cuts behind the defense.
 
-**Adaptive opponents.** In solo matches, the defense tracks recent attempts, giving makes more weight. A run of outside shots draws earlier closeouts at the arc. Repeated finishes at the rim draw help inside. Watch for **Guarding the arc** or **Packing the paint** on the scoreboard. Change your attack to shift the defense. Legend reacts fastest. Rookie stays with the chosen plan. The defense remembers the first half and starts fresh each game.
+**CPU offense** usually runs through the stronger dribbler, who takes the tip and starts with the ball after a basket. With Auto selected, the CPU changes plays between possessions and passes to open cutters and shooters. From Pro up, pressure draws cuts and rolls. Dropping toward the rim invites threes and pops. Pick a specific opponent play to override Auto.
+
+**CPU defense** tracks recent attempts, giving makes more weight. Outside shots draw earlier closeouts at the arc. Repeated finishes at the rim draw help inside. Watch for **Guarding the arc** or **Packing the paint** on the scoreboard. A stalled dribble can draw a **Double team** in 2v2. Pass out while the second defender leaves their assignment. Legend reacts fastest. Rookie sticks to the chosen defense. Opponents remember the first half and start fresh each game.
 
 Timed matches have two equal halves, 30 seconds each by default. Your player is marked **YOU**. In solo matches, attack right in the first half and left in the second. The team that loses the opening tip gets the ball after halftime. The clock pulses during the last five seconds of each half unless your device requests reduced motion. Play freezes for 1.5 seconds before the 2v2 tactics menu opens. It waits for your choice. The short 1v1 break resumes automatically. Score, player stats, charge and remaining super uses carry over. A shot released before the buzzer can still score. Quick Match allows a draw. A tied cup game goes to a new jump ball and the next basket wins.
 
 ## Controls
 
-Open **Settings → Controls**, click a primary or alternate key and press its replacement. Assigning a key already used by another action swaps the bindings. Esc cancels an edit and Backspace clears an alternate. Use **Restore defaults** to start over. The game remembers your layout in this browser when local storage is available. In-game prompts, the guide and move sequences use your current keys. The table below shows the defaults.
+Open **Settings → Controls**, click a primary or alternate key and press its replacement. Letters, numbers, punctuation, arrows, function keys, and Ctrl, Alt or Shift can all be assigned. Assigning a key already used by another action swaps the bindings. Esc cancels an edit and Backspace clears an alternate. Use **Restore defaults** to start over. The game remembers your layout in this browser when local storage is available. In-game prompts, the guide and move sequences use your current keys.
 
 **Switch teammate** is off by default. Enable it under **Settings → Controls** and use **Tab** on offense or defense in 2v2. Click the primary or alternate key in the **Switch teammate** row to rebind it. The ring and **You** marker follow the player you control. Your previous player becomes AI-controlled and keeps the ball if they had it. Use K for a return pass or L to call for their shot. Your team shares the same score and super meter. Each side can switch independently in a friend match. Selection lasts through halftime and resets for a new game.
 
@@ -118,7 +123,7 @@ Open **Settings → Controls**, click a primary or alternate key and press its r
 | --- | --- | --- |
 | A / D or ← / → | Move, double-tap to sprint | Move, double-tap to sprint |
 | Space or ↑ | Jump at tip-off or before a shot | Jump for a rebound or block |
-| L | Shoot, dunk in the air near the rim or tell your teammate to shoot | Steal up close, or swat a shot in midair |
+| L | Shoot, dunk in the air near the rim or tell your teammate to shoot | Steal a dribble, intercept a pass or swat a rising shot in midair |
 | K | Pass or call for the ball in 2v2 | Hold for hands up, jump with Space + K to contest |
 | W + K | Lob or call for a lob | Jump with Space and tap L near the receiver |
 | S or ↓ | Pump fake | — |
@@ -133,12 +138,12 @@ X also shoots and steals. J also passes or calls for a pass. **Playbook → Play
 
 - **Second jumps** — Tap Space again after you land. A higher Jump rating cuts the wait for a quick second takeoff. The card shows each player’s recovery time. Taps during that first landing delay are queued. A second leap within 0.62 seconds of landing triggers a 0.52-second rest. Airborne taps have no effect.
 - **Hesitation** — Press Shift + S with the ball. A nearby CPU defender is more likely to jump than on a regular S pump fake. Drive or shoot after they bite. Disciplined defenders may stay down.
-- **Shooting** — Tap L near the peak of a jump for the best odds. A meter beside your shooter rises with the jump, and the gold band at the top marks a perfect release. Each release is called **Early**, **Late**, **Good** or **Perfect**. A standing shot can still go in. If you jump with the ball and keep possession until landing, you automatically shoot. Shots from beyond the arc count for three.
-- **Passing** — K passes to your teammate. Tap L during a pass for a catch-and-shoot. A defender overlapping the receiver at the catch intercepts automatically. Otherwise the defender needs a timed L swipe near the receiver as the ball arrives. Standing in the middle of the lane won't stop a pass.
-- **Alley-oops** — Look for **OOP · W + K** near the rim. Lob with W + K, then tap L while the ball is still in flight so your teammate jumps for the catch and dunk. A defender can jump to intercept or block the finish.
+- **Shooting** — Tap L near the peak of a jump for the best odds. A meter beside your shooter rises with the jump, and the gold band at the top marks a perfect release. Each release is called **Early**, **Late**, **Good** or **Perfect**. A standing shot can still go in. If you land with the ball, you shoot automatically. Shots from beyond the arc count for three. The ball can bank off the glass or bounce around the rim before falling in or out. A shot released before the buzzer stays live until it drops or misses.
+- **Passing** — K passes to your teammate. Tap L during a pass for a catch-and-shoot. To intercept, get close to the receiver and tap L just before the catch. Standing on the receiver or raising your hands alone lets the pass through.
+- **Alley-oops** — Look for **OOP · W + K** near the rim. Lob with W + K, then tap L in flight so your teammate jumps for the catch and dunk. A defender can jump and swipe at the lob or try to block the finish.
 - **Protect the ball** — Hold Shift to dribble behind your body at about half speed. Close defenders with a strong steal rating can still take it. Double-tap a direction to burst into a sprint. Starting a move while protected or within 0.24 seconds of letting go gives you 12% more speed, a longer combo window and faster recovery. Skill moves work with or without protection.
-- **Steals** — Time L so the swipe crosses an exposed dribble. Higher steal ratings give more reach. Sprinting and skill moves protect the ball. The defender keeps possession. The dribbler who loses the ball is stunned for half a second, with stars overhead. An intercepted pass leaves both passer and receiver free to defend. After a takeaway or rebound, shots are locked for 0.38 seconds. Stop tapping L briefly before shooting.
-- **Rim defense** — Stand between the driver and the basket, then raise your hands. A contest makes a dunk or layup harder. Use Space + K for a hands-up contest that reduces accuracy near release. Use Space + L to attempt a block. Dunk blocks depend on timing, relative height and both players’ ratings. A blocked ball goes loose, and either team can recover it.
+- **Steals** — Tap L when the dribble is exposed. Reach, position, timing and both players' ratings affect the result. Every swipe starts a **0.84-second cooldown**, whether it succeeds or misses. You can still move and defend after a miss. Watch the gold bar refill. A successful strip stuns the dribbler for half a second. An interception leaves both opponents free to defend. After a takeaway or rebound, stop tapping L briefly to unlock shooting.
+- **Rim defense** — Get between the driver and the front of the rim. Use Space + K to contest near release or Space + L to swat a rising shot. Taking off under or behind the rim prevents a contest or block, even if you drift forward. A descending shot or a ball bouncing on the rim is safe from ordinary swats. Dunk blocks depend on timing, height and both players' ratings. Either team can recover a blocked ball.
 - **Boxing out** — Hold Shift beside a grounded opponent after a shot or block. **BOX OUT** indicates you are keeping them from moving or getting the rebound. Press A or D toward the opponent while holding Shift to push them away. Airborne players cannot be pushed. Jump to grab the board yourself. AI players can shoot or dunk on the way down after grabbing an offensive rebound.
 
 ## Charging and using supers
@@ -203,6 +208,8 @@ The game itself needs only a browser. For development, run these optional checks
 | Command | Coverage |
 | --- | --- |
 | `node check.cjs` | Controls, move previews, screens, jump recovery, settings, matches, the cup bracket, medals, Dribble Rush, the three practice modes, release grading and rendering. Updates preview.png. Add a scene name such as `heat`, `lock`, `lob`, `cup`, `cupSemi` or `supernova` to write `review-<scene>.png` for a visual check. |
+| `node check.cjs test --review` | Runs the same browser checks and saves a local review image without updating preview.png. |
+| `node gameplay.cjs` | Steal timing, recovery, interceptions, screen routes, CPU decisions, legal blocks and buzzer-beating rim bounces at both baskets. |
 | `node speed.cjs` | Measures cold startup, court changes, card loading and frame pacing. Simulates delayed and failed assets on a loopback server. Add `--live` for the public load and menu checks. |
 | `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. `node optimize.cjs roster` repacks only the head sheet and a new single-player card. |
 | `node rush-guide.cjs` | Captures the four illustrated tutorial steps from the running game. |
@@ -214,6 +221,6 @@ The game itself needs only a browser. For development, run these optional checks
 | `node balance.cjs 2` | Seeded round robins with and without supers. Reports relative performance and how often each player uses a super. |
 | `node spacing.cjs` | Off-ball spacing drills across the roster. |
 | `node scrimmage.cjs 144` | Repeatable mixed 1v1 and 2v2 games with movement, steals, passes, blocks and rebounds. |
-| `node difficulty.cjs 32` | Compares Rookie, Superstar, MVP and Legend on identical rosters and clocks. Each level plays 32 games per team size. |
+| `node difficulty.cjs 32` | Compares Rookie through Legend on identical rosters and clocks. Reports pressure, passing and ball-handler time across 32 games per team size and level. |
 
 The browser checks use Chrome or Edge at the standard Windows paths and remove their temporary profile from this folder afterward. On another system, set the `CHROME_PATH` environment variable to a Chrome, Chromium or Edge binary. The cup progression checks control the end scores to cover wins, elimination and overtime. The difficulty and balance simulations use AI on both sides. The balance comparison counts each draw as half a win and runs a second game from the same starting seed with both teams’ supers disabled.
