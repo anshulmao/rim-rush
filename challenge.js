@@ -263,7 +263,7 @@ function clearedDefender(p){
   p.retireAt=elapsed+(p.pursuit?.48+r.wave*.055:.17)
   // A missed front swipe can't take the ball from behind. That needs a
   // separate, visible backtap from a guard who is allowed to chase.
-  p.swipeTarget=null
+  if(p.swipeTarget)missSwipe(p)
   p.pressureSince=null;p.nextSwipe=Math.max(p.nextSwipe,elapsed+.4)
   p.stance=p.hands=false
   announce(chain>1?'COMBO ×'+chain+'  +'+points:'DEFENDER BEATEN  +1','#a3ffad',.65)
@@ -285,6 +285,7 @@ function updateRushLine(){
 }
 
 function rushDefense(p,ahead){
+  if(reaching(p))return 0
   const r=challenge,dx=p.x-human.x,d=Math.abs(dx)
   const free=!p.evaded&&grounded(p)
   const pursuing=p.chasing||(r.final||p.finisher)&&dx<0
@@ -304,24 +305,26 @@ function rushDefense(p,ahead){
   if(canReach&&p.pressureSince!==null&&d<136&&grounded(p)&&!p.lock&&
     !human.slam&&elapsed-p.pressureSince>=windup&&elapsed>=p.nextSwipe){
     p.hands=false
-    steal(p)
-    p.nextSwipe=elapsed+Math.max(.46,1.14-r.wave*.055)
-    if(p.chasing)p.backtapUsed=true
+    if(steal(p)){
+      p.nextSwipe=elapsed+Math.max(stealCooldown,1.14-r.wave*.055)
+      if(p.chasing)p.backtapUsed=true
+    }
   }
   if(p.chasing)return p.pursuit&&dx<0&&d<265?clamp((d-72)/42,0,.97):0
   if(r.final){
-    const home=p.slot===3?human.target-64:p.slot===2?865:edge
+    const home=p.slot===3?human.target-86:p.slot===2?865:edge
     const nextGuard=r.defenders[p.slot]
     const trail=nextGuard?.x<human.x?nextGuard.x-154:human.x-95
     const help=ahead?.x>human.x?ahead.x+156:human.x+104
-    return clamp(((dx<0?trail:Math.max(home,help))-p.x)/55,-1,1)
+    const aim=dx<0?trail:Math.min(human.target-78,Math.max(home,help))
+    return clamp((aim-p.x)/55,-1,1)
   }
   if(p.finisher){
     // A help defender stays in the paint until the ball beats the first guard.
     const help=ahead&&ahead.x>human.x
     const line=r.goal.shot==='three'||r.goal.shot==='any'?edge:r.goal.shot==='mid'?1040:1155
     const anchor=help?1240:line
-    const aim=dx<0?human.x-92:Math.max(anchor,Math.min(human.target-30,human.x+99))
+    const aim=dx<0?human.x-92:Math.max(anchor,Math.min(human.target-78,human.x+99))
     return clamp((aim-p.x)/76,-.93,.81)
   }
   if(ahead){
@@ -675,8 +678,8 @@ function drawChallenge(){
   }
   for(const p of order)if(p.reach)drawSwipe(p,pose(p))
   for(const a of particles)rect(a.x,a.y,6,9,a.c)
-  basketball(holder)
-  if(r.rim)rimFront(-1)
+  if(r.rim)drawBallAndRims(holder,[-1])
+  else basketball(holder)
   const labels=[]
   for(const p of [human,...r.defenders]){
     const x=clamp(p.x,112,width-112)

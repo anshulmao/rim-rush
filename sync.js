@@ -2,13 +2,13 @@
 
 // Snapshots carry render state, never a second copy of the simulation. Reuse the
 // local roster and index players by slot so no circular references cross the wire.
-const actorFields=('x y v dir run stride bounce coverPose plant guard contestTime reach swipeDir '+
-  'fake hesi throwing passPose catchPose raised landing fade shield chilled protected stunned evaded '+
+const actorFields=('x y v dir run stride bounce coverPose plant guard contestTime reach swipeDir stealWait '+
+  'fake hesi throwing passPose catchPose raised landing fade shield chilled protected clutch grade gradeTime stunned evaded '+
   'posture moveTime recover call hold push score uses charge points assists steals blocks rebounds threes dunks '+
-  'hands covering rolling ordered seekingPick settingPick screened switchTime pickWait boxing stance '+
+  'hands covering rolling popping ordered seekingPick settingPick screened switchTime pickWait boxing stance '+
   'fieldGoals fieldGoalAttempts threeAttempts').split(' ')
 const actorDetails=['move','slam','launch','burst','gain','moveLabel']
-const ballFields=['x','y','age','live','lob','shootOnCatch','special','solar','swish','trail']
+const ballFields=['x','y','age','live','lob','shootOnCatch','special','solar','swish','rimHits','bank','rimAt','trail']
 const compact=n=>typeof n==='boolean'?+n:Math.round((n||0)*1000)/1000
 const slotOf=p=>p?.slot??-1
 const packetPlayer=p=>[
@@ -48,9 +48,12 @@ function validSnapshot(m){
      !Array.isArray(m.p)||m.p.length>60||!m.p.every(point)||!Array.isArray(m.u)||m.u.length>8||
      m.n&&(typeof m.n.label!=='string'||m.n.label.length>140||!finite(m.n.age)||!finite(m.n.time)))return false
   if(m.b){
-    if(!Array.isArray(m.b)||m.b.length!==ballFields.length+2||!finite(m.b[2])||!finite(m.b[3])||
-       !Array.isArray(m.b.at(-1))||m.b.at(-1).length>24||!m.b.at(-1).every(point))return false
-    if(!Number.isInteger(m.b[0])||(!players[m.b[0]]&&(m.b[0]!==-1||m.b[5]||m.b[8]||m.b[9]||m.b[10])))return false
+    if(!Array.isArray(m.b)||m.b.length!==ballFields.length+2)return false
+    const [from,to,x,y,age,live,,,special,solar,swish,hits,,rimAt,trail]=m.b
+    if(!finite(x)||!finite(y)||!Array.isArray(trail)||trail.length>24||!trail.every(point))return false
+    if(!Number.isInteger(to)||to!==-1&&!players[to])return false
+    if(!Number.isInteger(from)||!players[from]&&(from!==-1||to!==-1||live||special||solar||swish||hits))return false
+    if(hits&&(!Number.isInteger(hits)||hits<0||!finite(age)||!finite(rimAt)||rimAt>age))return false
   }
   return true
 }

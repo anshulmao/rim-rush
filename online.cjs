@@ -152,6 +152,14 @@ async function play(size){
   await host.click('#pause')
   await both('mode==="pause"')
   assert.ok(Math.abs(await host.evaluate('clock')-await friend.evaluate('clock'))<.002)
+  if(two){
+    await pair('#editTactics')
+    await both('info.open&&!$("#tacticPanel").hidden&&!!$("#offenseGrid .playDiagram svg")')
+    await host.click('[data-play="roll"]')
+    await friend.click('[data-play="pop"]')
+    await pair('#done')
+    await both('mode==="pause"&&offense[0]==="roll"&&offense[1]==="pop"')
+  }
   await host.click('#resume')
   await both('mode==="play"')
   await friend.click('#pause')
@@ -165,12 +173,21 @@ async function play(size){
     if(two){await pause(1000);await capture(friend,'game')}
     await Promise.all([host,friend].map(b=>until(b,'interval>0&&mode==="play"',48000)))
   }else{
+    await host.evaluate('setup(0);particles=[];human.x=420;cpu.x=1060')
+    await both('owner===human&&cpu.x===1060')
+    await friend.key('KeyF','f')
+    await both('!cpu.swipeTarget&&cpu.stealWait>0&&cpu.reach===0')
     if(two){
+      // Aim a reproducible three at the front rim and let it bounce.
+      await host.evaluate('setup(0);human.x=human.target-500;cpu.x=200;mate(cpu).x=120;shoot(human);ball.vx=(human.target-21-ball.x)/ball.duration')
+      await both('ball?.rimHits>=2&&ball.bank&&ball.rimAt>0')
+      await both('ball?.swish&&human.threes===1')
+      console.log('PASS · guest sees missed reach, cooldown, rim bounces and made three')
       await host.evaluate('setup(1);particles=[];human.x=835;mate(human).x=220;cpu.x=960;mate(cpu).x=1135')
       await both('owner===cpu&&cpu.x===960')
       await friend.key('KeyE','e')
       await both('mate(cpu).settingPick&&human.screened>0&&mate(human).switchTime>0')
-      await both('mate(cpu).rolling')
+      await both('mate(cpu).popping&&!mate(cpu).rolling')
       await friend.send('Input.dispatchKeyEvent',{type:'rawKeyDown',code:'ShiftLeft',key:'Shift',windowsVirtualKeyCode:16})
       await friend.key('KeyS','s')
       await friend.send('Input.dispatchKeyEvent',{type:'keyUp',code:'ShiftLeft',key:'Shift',windowsVirtualKeyCode:16})
@@ -269,7 +286,7 @@ async function playSeries(){
   await username(friend,'A & B <3')
   await both('room.names[1]==="A & B <3"&&!room.ready.some(Boolean)')
   await pair('#lineupTactics')
-  await both('info.open&&!$("#tacticPanel").hidden&&info.querySelectorAll("[data-team]").length===9')
+  await both('info.open&&!$("#tacticPanel").hidden&&info.querySelectorAll("[data-team]").length===10')
   await host.click('[data-play="cut"]')
   await friend.click('[data-page="defense"]')
   await friend.click('[data-plan="full"]')

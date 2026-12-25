@@ -72,6 +72,21 @@ function scenarios(){
         check(!canStrip(cpu,p),label('protected dribble'))
         advance(4.02)
         check(!p.protected&&!cpu.chilled&&canStrip(cpu,p)&&accuracy(p)<odds,label('thaw'))
+      }else if(p.power==='Nova'){
+        check(p.clutch===5&&owner===p&&!ball,label('supernova window opens'))
+        cpu.x=p.x+p.side*60;cpu.hands=true;cpu.contestTime=.6;cpu.guard=.39
+        jump(p);while(p.v<0)advance(step)
+        check(releaseTiming(p)>=clutchRelease,label('top of the jump'))
+        Math.random=()=>.99;shoot(p);Math.random=()=>.01
+        check(ball?.special==='Nova'&&ball.bonus===1&&!p.clutch&&p.grade===4,label('perfect release cannot miss'))
+        advance(1.2)
+        check(p.score===4&&p.points===4&&p.threes===1&&!cpu.blocks,label('supernova bonus point'))
+        setup(0);place(p,520);earn(p,10,'TEST');tap('KeyZ')
+        jump(p);advance(step*3);shoot(p)
+        check(ball&&!ball.special&&ball.high&&!ball.bonus&&!p.clutch&&p.grade===1,label('early release is an open jumper'))
+        advance(1.2)
+        check(p.score===7&&p.uses===0,label('open jumper scores no bonus'))
+        p.uses=1
       }else{
         advance(1.43)
         const pts=['Flare','Lightning'].includes(p.power)?3:2

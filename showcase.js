@@ -16,37 +16,37 @@ function showcaseLessons(p,skills){
   return [
     ['shoot','Jump shot','Jump first. Release near the top for better odds. Landing with the ball shoots automatically.',['Space',.25],['L',peak]],
     ['move','Move','Run left or right. Double-tap either direction to sprint.',['A',.2],['D',.94]],
-    ['steal','Steal','Swipe at an exposed dribble. Stealing stuns the handler for half a second.',['L',.62]],
+    ['steal','Steal','Time a swipe on an exposed dribble. Every attempt starts a 0.84-second cooldown.',['L',.62]],
     ['protect','Protect','Hold while dribbling to shield the ball at half speed. Skilled defenders can still reach it.',['Shift+D',.28]],
     ['pass','Pass','In 2v2, pass or call for the ball. Tap shoot during a pass to order a shot.',['K',.35]],
     ['dunk','Dunk','Jump close to the rim and shoot in the air. Get past the rim defender first.',['Space',.25],['L',.49]],
     ['guard','Defensive stance','Hold to stop a drive. Opponents can beat your stance with a sprint or skill move.',['Shift',.36]],
-    ['hands','Hands up','Stay close and raise your hands to make the shot harder. Cover the receiver to intercept.',['K',.33]],
+    ['hands','Hands up','Stay close and raise your hands to make the shot harder. Swipe to intercept passes.',['K',.33]],
     ['contest','Jump contest','Jump with hands up to disrupt the release.',['Space+K',.46]],
     ['block','Block','Jump into the path of a shot or dunk, then swipe. The ball stays loose after a block.',['Space',.46],['L',.68]],
     ['box','Box out','During a rebound, hold your stance and move into a grounded rival to push them away.',['Shift+D',.36]],
     ['fake','Pump fake','Fake a shot to draw a defender out of position.',['S',.43]],
     ['jump','Second jump','Jump at tip-off or jump again after landing. Higher Jump shortens the wait before leap two.',['Space',.2],['Space',.2+2*p.jump/gravity+secondJumpDelay(p)]],
-    ['screen','Call a screen','In 2v2, call your teammate over, then drive past the pick. Hold Shift off the ball to screen.',['E',.2],['D',.86]],
+    ['screen','Call a screen','Call a pick on any 2v2 play. Drive past it or pass to the screener. Hold Shift to screen off the ball.',['E',.2],['D',.86]],
     ['switch','Switch teammate','Enable switching in Settings → Controls. Tap again to switch back in 2v2.',['Tab',.73]],
     ['super',powers[p.power].name,powers[p.power].when+' Spend 10 charge, twice per team. Disabled in Dribble Rush.',['Z',.42]]
   ]
 }
 const demoTips={
-  shoot:'Tap L on the ground for a quick shot. To score three, release from outside the arc.',
+  shoot:'Tap L for a quick shot. Release outside the arc for three. A shot can hit the rim and still fall in.',
   move:'Hold a direction to keep moving. The highlighted keys show one direction at a time.',
-  steal:'Look for the ball bouncing in front of the handler. Let go of L after the steal to avoid an accidental shot.',
+  steal:'Wait for the ball to bounce in front. A missed swipe leaves you free to move. Watch the gold cooldown bar refill.',
   protect:'Try this when a defender reaches in. Release Shift to pick up speed again.',
-  pass:'Look for daylight between your teammate and their defender. Hold W as you pass to throw a lob.',
+  pass:'Hold W to lob over a defender. To intercept, get close to the receiver and tap L just before the catch.',
   dunk:'Drive into the paint first. Players with a higher Dunk rating can take off farther away.',
   guard:'Get between the ball and the basket before planting your feet.',
-  hands:'Stay close to a shooter. You can keep both hands up without committing to a jump.',
+  hands:'You can keep both hands up without jumping. To steal a pass, tap L near the receiver as it arrives.',
   contest:'Jump as the shooter rises. You can affect their shot without touching the ball.',
-  block:'Time the swipe for the release. After a block, chase down the loose ball.',
+  block:'Jump in front of the shooter and swipe as the ball rises. Taking off under the rim rules out a block.',
   box:'Get inside position, then push away from the hoop to make space for the rebound.',
   fake:'If the defender jumps, drive past them or take a clean shot as they land.',
   jump:'Tap again on landing to queue your second jump. After two quick jumps, take a breather.',
-  screen:'Wait for your teammate to stop beside the defender. Drive around them before the defense switches.',
+  screen:'Choose Pick and roll to send the screener to the rim or Pick and pop to send them out for three. Press E for either.',
   switch:'Watch the blue ring move to your teammate. Switching control leaves the ball where it is.',
   dash:'Tap twice just before contact. Going too early can leave you exposed as the burst ends.',
   cross:'Watch the dribble change sides. Reverse the keys to start left and finish right.',
@@ -362,11 +362,14 @@ function showcaseFrame(profile,id,t){
     s.actors.unshift(ally);p.x=242;ally.x=471
     if(t>=.73)s.focus=ally
   }else if(id==='screen'){
-    s.zoom=1;s.actors.unshift(q,ally)
+    const pop=offense[localTeam]==='pop'
+    s.zoom=1;s.rim=true;s.actors.unshift(q,ally)
     run(ally,585,-221,.22,.62)
-    ally.plant=ease(.81,.12)
-    q.x=276;q.plant=1
-    run(p,129,414,.86,.96)
+    ally.plant=ease(.81,.12)*(1-ease(1.31,.12))
+    if(t>1.35)run(ally,364,pop?-225:215,1.35,.64)
+    q.x=276;q.plant=1-ease(.94,.14)
+    q.evaded=t>.94?Math.max(0,1.64-t):0
+    run(p,129,pop?414:308,.86,.92)
   }else if(id==='protect'||id==='burst'){
     const burst=id==='burst'
     run(p,burst?147:227,burst?125:254,burst?.2:.28,burst?.7:1.26)

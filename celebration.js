@@ -52,7 +52,7 @@ function awardMedals(champion){
   if(lastWinners===players)return
   lastWinners=players
   const margin=players[localTeam].score-players[1-localTeam].score
-  prizes=[champion?{key:'cup',detail:'4 straight wins'}:{key:'win',detail:'Won by '+margin},...matchHighlights().slice(0,2)]
+  prizes=[champion?{key:'cup',detail:'3 straight wins'}:{key:'win',detail:'Won by '+margin},...matchHighlights().slice(0,2)]
   for(const {key} of prizes)medalCounts[key]=(medalCounts[key]||0)+1
   try{localStorage.setItem(medalStore,JSON.stringify(medalCounts))}catch{}
 }
