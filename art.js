@@ -18,7 +18,7 @@ let venue=0
 const backgrounds=venues.map(()=>new Image())
 const spriteSheet=new Image()
 const headColumns=6
-const spriteUrl='assets/roster.webp?v=4'
+const spriteUrl='assets/roster.webp?v=5'
 const faceoff=new Image()
 const hasArt=img=>img.complete&&img.naturalWidth>0
 function requestArt(img,src){
@@ -393,6 +393,9 @@ function player(p,a,{owner,elapsed,tip}=courtView){
   const {flight,lean,hip,bx,by,run,stride,spin,cross,follow,slam,stretch,fade,cover}=a
   if(p.move||p.slam?.special||p.launch)fadeTrail(p,x,y,elapsed)
   c.save();c.translate(x,y);c.scale(dir,1)
+  // Tall players stretch the same rig, so every pose and contact point still lines up.
+  const tall=p.tall||1,wide=1+(tall-1)*.45
+  c.scale(wide,tall)
   legs(p,a)
   c.translate(0,hip)
   const passOut=pulse(p.passPose/.26)
@@ -439,6 +442,7 @@ function player(p,a,{owner,elapsed,tip}=courtView){
   }
   c.translate(lean-4*stretch,-134+4*stretch-4*slam)
   c.rotate(lean*.009+wind*.045-.1*stretch+.12*cross)
+  c.scale(1,wide/tall)
   head(p,0,0,p.style==='bolt'?116:122)
   c.restore()
   const wristX=mix(-40-15*wind-12*p.plant-15*cross+passOut*83,-66,p.raised)
@@ -505,6 +509,20 @@ function powerEffects(p,{elapsed,owner}=courtView){
     }
     word('LOCK  '+Math.ceil(p.shield),gx,rim-89,21,p.color,5)
   }
+  if(p.clutch){
+    // Supernova: a rising star column and a countdown ring around the shooter.
+    const tint='#ffe98a'
+    c.shadowColor=tint;c.shadowBlur=14
+    c.beginPath();c.ellipse(x,y-4,70,16,0,-Math.PI/2,Math.PI*2*p.clutch/5-Math.PI/2)
+    c.strokeStyle=tint;c.lineWidth=5;c.stroke()
+    for(let i=0;i<9;i++){
+      const t=reduceMotion?i/9:(elapsed*.9+i/9)%1
+      const u=x+58*Math.cos(i*2.4+elapsed*2),v=y-20-250*t,r=7*(1-t)+3
+      c.globalAlpha=1-t
+      path(i%2?tint:white,0,u,v-r,u+r*.3,v-r*.3,u+r,v,u+r*.3,v+r*.3,u,v+r,u-r*.3,v+r*.3,u-r,v,u-r*.3,v-r*.3)
+    }
+    c.globalAlpha=1;c.shadowBlur=0
+  }
   if(p.chilled||p.protected){
     const tint=p.chilled?'#84eaff':'#ffee93'
     oval(x,y-4,69,15,tint+'38',tint,3)
@@ -563,7 +581,8 @@ function basketball(a,{owner,ball,elapsed,doubles}=courtView){
   const p=owner
   let x=ball?.x,y=ball?.y
   if(p){
-    x=p.x+p.dir*a.bx;y=p.y+laneY(p)+a.by
+    const tall=p.tall||1
+    x=p.x+p.dir*a.bx*(1+(tall-1)*.45);y=p.y+laneY(p)+a.by*tall
     if(p.slam?.special==='Solar'&&!doubles){
       // Release ahead of the jump, then meet the ball above the rim.
       const lob=Math.sin(Math.PI*Math.min(1,p.slam.t/(.74*p.slam.duration)))
@@ -582,6 +601,12 @@ function basketball(a,{owner,ball,elapsed,doubles}=courtView){
     for(let j=0;j<12;j++){
       const angle=j*Math.PI/6,dx=Math.cos(angle),dy=Math.sin(angle)
       path(j%2?'#ffe247':white,4,dx*33,dy*33,dx*48,dy*48)
+    }
+  }
+  if(ball?.special==='Nova'){
+    for(let j=0;j<8;j++){
+      const angle=j*Math.PI/4,dx=Math.cos(angle),dy=Math.sin(angle),r=j%2?40:58
+      path(j%2?'#ffe98a':white,5,dx*27,dy*27,dx*r,dy*r)
     }
   }
   if(ball?.special==='Lightning'){
@@ -634,7 +659,7 @@ function indicator(p,labels){
   c.font='18px Impact,"Arial Black",sans-serif'
   const w=Math.max(56,15+c.measureText(label).width)
   const x=clamp(p.x,w/2+4,width-w/2-4)
-  let y=p.y+laneY(p)-218
+  let y=p.y+laneY(p)-218*(p.tall||1)
   while(labels.some(t=>Math.abs(t.x-x)<(t.w+w)/2+3&&Math.abs(t.y-y)<39)){
     y-=40
   }
@@ -647,6 +672,29 @@ function indicator(p,labels){
     path(team,4,x-53,bottom-3,x-61,bottom+3,x-53,bottom+9)
     path(team,4,x+53,bottom-3,x+61,bottom+3,x+53,bottom+9)
   }
+}
+// Timing help for the controlled shooter: the marker climbs with the jump and
+// the gold band is a perfect release. The grade lingers after the ball is gone.
+const gradeNames=['','EARLY','LATE','GOOD','PERFECT'],gradeColors=['','#ff8a5c','#ff8a5c','#9dff96','#ffe45c']
+function shotMeter(p){
+  const tall=p.tall||1
+  if(p.gradeTime>0&&p.grade){
+    const t=1-p.gradeTime/.9
+    c.globalAlpha=clamp(p.gradeTime/.25,0,1)
+    word(gradeNames[p.grade],p.x,p.y+laneY(p)-250*tall-26*t,p.grade===4?30:24,gradeColors[p.grade],6,'center',true)
+    c.globalAlpha=1
+  }
+  if(owner!==p||grounded(p)||p.slam||p.launch||p.catchPose)return
+  const x=clamp(p.x-p.dir*78,26,width-26),y=p.y+laneY(p)-170*tall,h=92
+  const timing=releaseTiming(p),zone=h*(1-perfectRelease)
+  rect(x-9,y-4,18,h+8,ink)
+  rect(x-5,y,10,h,'#3a3760')
+  rect(x-5,y,10,h*(1-(p.clutch?clutchRelease:.6)),'#9dff9666')
+  rect(x-5,y,10,p.clutch?h*(1-clutchRelease):zone,p.clutch?'#fff3a8':'#ffe45c')
+  const at=y+h*(1-timing)
+  path(white,0,x-17,at-7,x-6,at,x-17,at+7)
+  path(white,0,x+17,at-7,x+6,at,x+17,at+7)
+  rect(x-8,at-2,16,4,p.v<0?white:'#ffb38f')
 }
 function hud(){
   for(const team of [0,1]){
@@ -725,7 +773,19 @@ function halftime(){
 function draw(){
   if(challenge){drawChallenge();return}
   c.lineJoin=c.lineCap='round'
+  if(drill)drawDrill()
+  else drawMatch()
+}
+function shake(){
+  if(!quake||reduceMotion)return false
+  c.save();c.translate(0,Math.sin(elapsed*95)*quake*26)
+  return true
+}
+// Practice modes draw the same court and players, then add their own HUD.
+function drawMatch(plain=false){
+  const shaking=shake()
   court()
+  if(plain)drill.spec.floor?.(drill)
   const me=viewer()
   const order=players.filter(p=>p!==me).reverse()
   order.push(me)
@@ -755,7 +815,9 @@ function draw(){
   }
   for(const p of order)if(p.reach)drawSwipe(p,pose(p))
   for(const a of particles)rect(a.x,a.y,6,9,a.c)
-  hud()
+  if(shaking)c.restore()
+  if(!plain)hud()
+  if(controlled(me))shotMeter(me)
   const labels=[]
   indicator(me,labels)
   for(const p of players)if(p!==me)indicator(p,labels)
@@ -766,6 +828,7 @@ function draw(){
   }
   basketball(holder)
   for(const side of [1,-1])rimFront(side)
+  if(plain)return
   let hint=''
   if(online&&tip<-.85){
     const remaining=-tip-.85

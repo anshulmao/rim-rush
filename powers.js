@@ -100,6 +100,11 @@ const powers={
         q.evaded=.76;q.lock=.56;q.stance=false;q.swipeTarget=null
       }
     }},
+  Nova:{name:'Supernova',icon:'nova',role:'Clutch',hint:'Get inside your shooting range',
+    when:'Plant your feet inside your range, rise over the defense and release at the very top.',
+    desc:'For 5 seconds your jumper clears every block and contest. A perfect release cannot miss and scores +1.',
+    ready:p=>p===owner&&grounded(p)&&!p.clutch&&distance(p)<=arc+150,
+    cast:p=>{p.clutch=5;p.fake=0;p.covering=false}},
   Thunder:{name:'Gravity',icon:'gravity',role:'Rebound',hint:'Use as a shot flies or comes loose',
     when:'Arm while the ball is in flight or trigger on a loose rebound. Get close for a putback.',
     desc:'Pull in a loose ball and dunk close offensive boards. Arm during a shot and spend only on a miss.',
@@ -175,6 +180,7 @@ function autoSuper(team){
     if(p.power==='Blizzard'&&distance(p)>800)return
     if(p.power==='Ghost'&&!rivals(p).some(q=>gap(p,q)<286))return
     if(p.power==='Lightning'&&distance(p)<arc&&clock>3&&p.hold<1)return
+    if(p.power==='Nova'&&distance(p)>arc+70&&clock>2.5)return
   }else if(p.power==='Quake'){
     if(!(ball?.live&&ball.age>.15||owner?.slam?.t>.1))return
   }else if(p.power==='Tempest'&&ball.age<.18)return

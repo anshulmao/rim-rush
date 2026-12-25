@@ -4,12 +4,15 @@ const {pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
 const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'
 const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=fs.existsSync(chrome)?chrome:edge
+// CHROME_PATH overrides the Windows defaults, so the checks also run on macOS and Linux.
+const browser=[process.env.CHROME_PATH,chrome,edge,'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/usr/bin/google-chrome','/usr/bin/chromium','/usr/bin/chromium-browser'].find(file=>file&&fs.existsSync(file))||edge
+const sandbox=process.platform==='linux'&&process.getuid?.()===0?['--no-sandbox']:[]
 const page=pathToFileURL(path.resolve('index.html')).href
 function browserSession(){
   const root=fs.realpathSync('.')
   const dir=fs.mkdtempSync(path.join(root,'court-test-'))
-  const app=cp.spawn(browser,['--headless','--no-first-run','--no-default-browser-check',
+  const app=cp.spawn(browser,[...sandbox,'--headless','--no-first-run','--no-default-browser-check',
     '--disable-extensions','--disable-background-networking','--disable-gpu','--disable-background-timer-throttling',
     '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding',
     '--user-data-dir='+dir,'--remote-debugging-pipe','--window-size=1200,800','about:blank'],
@@ -92,4 +95,4 @@ function browserSession(){
   return {open,send,evaluate,center,click,mouse,touch,key,close,errors}
 }
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
-module.exports={browserSession,pause,page}
+module.exports={browserSession,pause,page,browser,sandbox}

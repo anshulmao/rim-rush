@@ -181,12 +181,12 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 /* Cup and match setup */
 .definitions{position:absolute;width:0;height:0}
 /* Lead with the match setup. Training and longer modes stay one click away. */
-#home h1 svg{width:34cqw;height:17.7cqw}
+#home h1 svg{width:29cqw;height:15.1cqw}
 #home .titleStack{gap:.5cqw}
 #home .face{pointer-events:none}
 #menuActions{
   display:grid;grid-template-columns:1fr 1fr;gap:.78cqw .8cqw;width:34cqw;
-  grid-template-areas:"mode team" "quick quick" "friend friend" "cup rush" "practice practice";
+  grid-template-areas:"mode team" "quick quick" "friend friend" "cup rush" "drills drills" "practice practice";
   padding:1.16cqw 1.28cqw .55cqw;
   background:linear-gradient(155deg,#10102bee,#12102ce8);border:1px solid #646087;
   border-radius:1.15cqw;box-shadow:0 .85cqw 2.8cqw #08061fd1
@@ -207,6 +207,13 @@ td button{width:100%;font-style:italic;height:2.65cqw}
 #tournament svg,#medal{color:var(--gold)}
 #menuActions #challenge{grid-area:rush;background:linear-gradient(110deg,#165450,#122e37);border-color:#4bba92}
 #challenge svg{color:#8bffb9}
+#drills{grid-area:drills;display:grid;grid-template-columns:repeat(3,1fr);gap:.6cqw}
+#drills button{transform:none;box-shadow:none;width:100%;height:3.05cqw;padding-inline:.2cqw;gap:.35cqw;white-space:nowrap;font:italic 1.14cqw var(--sport);letter-spacing:.04cqw;border:.12cqw solid #565573;background:linear-gradient(110deg,#2a2748,#1c1b36)}
+#drills svg{width:1.35cqw;height:1.35cqw;flex:none}
+#drills [data-drill=heat] svg{color:#ffb347}
+#drills [data-drill=lock] svg{color:#7fb4ff}
+#drills [data-drill=lob] svg{color:#ff8fd0}
+#drills button:hover{border-color:#9a97c4}
 #menuActions #practice{grid-area:practice;height:2.5cqw;font-size:1.08cqw;font-weight:700;letter-spacing:.11cqw;color:#ecebfd}
 #practice svg{color:var(--gold);height:1.45cqw;width:1.25cqw;stroke-width:3}
 #menuActions>button:hover{filter:brightness(1.22)}
@@ -228,26 +235,35 @@ nav :is(#settings,#guide):hover{background:#20203d}
 #draw{padding:2.2cqw 5.4cqw;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(105deg,#0c1028ae,#13102bf2 57%),var(--scene) center/cover}
 #drawSize,#drawBack{width:9cqw}
 #drawSize{text-align:right;color:var(--cyan);font:italic 2.3cqw var(--sport);text-transform:uppercase}
-.cupMain{display:flex;align-items:center;gap:3.8cqw}
-.contenders{width:33cqw;text-align:center}
-.contenders small,.stageTitle small{color:var(--gold);display:block;text-transform:uppercase;font-size:1cqw;letter-spacing:.09cqw;font-weight:700}
+.cupMain{display:flex;align-items:center;gap:2.6cqw;flex:1;min-height:0;padding-block:1cqw}
+.contenders{width:23cqw;text-align:center}
+.contenders small{color:var(--gold);display:block;text-transform:uppercase;font-size:1cqw;letter-spacing:.09cqw;font-weight:700}
 .contenders p{font-size:1.3cqw;color:#e0dff2;margin:1.1cqw 0}
 .contenders h3{color:var(--cream);font-size:3cqw;text-shadow:.14cqw .17cqw var(--navy)}
 #cupTeam{display:flex;justify-content:center;margin:1.25cqw auto}
-#cupTeam canvas{width:15.3cqw}
-#rounds{flex:1;display:grid;gap:.77cqw}
-.round{background:#181730d9;border:.14cqw solid #474267;border-radius:.74cqw;display:flex;align-items:center;height:6.8cqw;gap:1.2cqw;padding-inline:1.25cqw}
-.round.current{background:linear-gradient(105deg,#393460,#201e40);border-color:var(--gold)}
-.round strong,.stageTitle{font:italic 2cqw var(--sport);text-transform:uppercase}
-.round strong{color:#b6b4cd;font-size:2.6cqw}
-.round.current strong,.round.current b{color:var(--gold)}
-.round.won strong,.round.won b{color:#77ebb4}
-.stageTitle{width:13cqw}
-.stageTitle small{font:.93cqw 'Segoe UI',Arial,sans-serif;font-weight:700;color:#cecbe7}
-.round b,.round span,.cupFooter span{font-size:1.3cqw}
-.round div:nth-child(3){display:flex}
-.round canvas{width:5.1cqw}
-.round b{margin-left:auto;color:#b9b4d7}
+#cupTeam canvas{width:10.6cqw}
+#rounds{flex:1;align-self:stretch;display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw;min-width:0}
+.stage{display:flex;flex-direction:column;min-width:0}
+.stage h4{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 .7cqw;font:italic 1.8cqw var(--sport);text-transform:uppercase;color:#cfcbea}
+.stage h4 small{font:700 .9cqw 'Segoe UI',Arial,sans-serif;color:#cecbe7;letter-spacing:.07cqw}
+.stage.current h4{color:var(--gold)}
+.ties{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:.8cqw}
+.tie{position:relative;background:#181730d9;border:.14cqw solid #474267;border-radius:.6cqw}
+.tie.current{background:linear-gradient(105deg,#393460,#201e40);border-color:var(--gold)}
+.tie.bye{border-style:dashed}
+.stage:not(:last-child) .tie::after{content:'';position:absolute;left:100%;top:50%;width:2cqw;border-top:.14cqw solid #474267}
+.side{display:flex;align-items:center;gap:.5cqw;height:3.1cqw;padding-inline:.6cqw;font-size:1.15cqw}
+.side+.side{border-top:.1cqw solid #474267}
+.side i{display:flex;min-width:2.4cqw}
+.side canvas{width:2.4cqw;height:2.4cqw}
+.side span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side b{font:italic 1.5cqw var(--sport);color:#b9b4d7}
+.side.you span{color:var(--cyan);font-weight:700}
+.side.won b{color:#77ebb4}
+.side.out{opacity:.48}
+.side.pending span{color:#9a96bb;font-style:italic;font-size:1cqw}
+.side.pending i{display:none}
+.cupFooter span{font-size:1.3cqw}
 /* Settings, court previews and the halftime playbook */
 .courts{display:flex;gap:1.2cqw;padding:1cqw 0}
 .courts button{display:flex;flex-direction:column;overflow:hidden;min-width:0;flex:1;padding:0;gap:0;height:auto;border:.15cqw solid #4d4d73;position:relative}
@@ -542,8 +558,11 @@ nav :is(#settings,#guide):hover{background:#20203d}
 #rushRoster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55cqw;margin:1cqw 0 1.2cqw}
 #rushRoster button{height:5.85cqw;padding:.45cqw .58cqw;gap:.5cqw;text-align:left;justify-content:flex-start;font:italic 1.65cqw var(--sport);text-transform:uppercase;
   background:linear-gradient(130deg,color-mix(in srgb,var(--tint) 13%,#14162c),#1b1d37);border:.13cqw solid #494b6e}
-#rushRoster button.topDribble{grid-column:span 2}
-#rushRoster .topDribble::after{content:'TOP DRIBBLE';font:800 .88cqw 'Segoe UI',sans-serif;padding:.37cqw .52cqw;border-radius:.35cqw;background:#10362f;color:var(--tint);margin-left:auto}
+#rushRoster button{position:relative}
+#rushRoster :is(.topDribble,.topStat)::after{content:'TOP DRIBBLE';position:absolute;top:-.55cqw;right:.4cqw;font:800 .72cqw 'Segoe UI',sans-serif;letter-spacing:.03cqw;padding:.2cqw .42cqw;border-radius:.35cqw;background:#10362f;border:1px solid var(--tint);color:var(--tint)}
+#rushRoster .topStat::after{content:attr(data-badge)}
+.drillTrains{font-size:1.04cqw;text-transform:uppercase;letter-spacing:.07cqw;color:#cacbe9;white-space:nowrap}
+.drillTrains b{color:var(--gold)}
 #rushRoster small{display:block;font:600 1.04cqw 'Segoe UI',sans-serif;letter-spacing:.02cqw;color:var(--tint)}
 #rushRoster canvas{width:4.75cqw;height:4.75cqw;object-fit:contain;flex:none}
 #rushRoster button:hover{border-color:var(--tint)}
@@ -570,7 +589,8 @@ nav :is(#settings,#guide):hover{background:#20203d}
 #challengeSummary{width:100%;text-align:center}
 #challengeSummary p{color:#ffda68;font:italic 1.65cqw var(--sport);margin:.2cqw 0 .6cqw}
 #rushReset{display:none}
-.rushMode #rushReset{display:flex}
+.rushMode #rushReset,.drillMode #rushReset{display:flex}
+.drillMode footer span:has(kbd[data-bind="KeyZ"]){display:none}
 .rushMode footer span:has(kbd[data-bind="KeyK"]),.rushMode footer span:has(kbd[data-bind="KeyZ"]){display:none}
 
 /* Interactive controls and skill replays */

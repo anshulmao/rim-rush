@@ -2,7 +2,7 @@
 
 [Play Rim Rush](https://anshulmao.github.io/rim-rush/) in a desktop browser. For solo play, open [index.html](index.html) directly. The local game needs no internet connection, installation, or server.
 
-[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Controls guide](controls-preview.png) · [Artwork and generation prompts](ART.md)
+[Squad selection](squad-preview.png) · [Gameplay](preview.png) · [Victory podium](victory-preview.png) · [Dribble Rush](rush-preview.png) · [Controls guide](controls-preview.png) · [Artwork and generation prompts](ART.md) · [Open art requests](ASSET-REQUESTS.md)
 
 ## Play a friend
 
@@ -17,10 +17,11 @@
 
 ## Start a game
 
-Choose **Settings → Game → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Rookie, Pro, All-Star and Legend match the four tournament rounds. **Superstar** is the former Legend tier. **MVP** adds tougher pressure, better off-ball decisions and quicker switches. **Legend** is now the hardest level, closing on shooters earlier and punishing open passing lanes. Shot odds and the two-super limit apply equally to both teams. Changes apply to the next Quick Match or rematch and leave your chosen game length, teammate, practice and tournament progression unchanged.
+Choose **Settings → Game → Quick Match difficulty → Legend** to face the cup final AI immediately in 1v1 or 2v2. Classic uses the standard difficulty. Pro, Superstar and Legend match the quarterfinal, semifinal and final of the Rooftop Cup. **Superstar** is the former Legend tier. **MVP** adds tougher pressure, better off-ball decisions and quicker switches. **Legend** is now the hardest level, closing on shooters earlier and punishing open passing lanes. Shot odds and the two-super limit apply equally to both teams. Changes apply to the next Quick Match or rematch and leave your chosen game length, teammate, practice and tournament progression unchanged.
 
 - **Quick Match** uses the current lineup. Open **Choose teams**, pick a slot, then swipe, drag, scroll or press ← / → to browse. Click the center card or **Flip for super** to see its effect and timing. **Select** below the card or Space confirms the pick and advances to the next slot. **Play match**, **Practice**, **View draw** and **Ready** also select the highlighted card. Choosing an assigned player swaps slots. Use 1–9 and 0 for the first ten players. Press ← from Volt to reach Silk.
-- **Tournament** starts the Rooftop Cup. Pick yourself and, in 2v2, your teammate. Choose **View draw** to see four different opponents or four different pairs. Win all four rounds to lift the cup. The AI reacts faster and times shots better each round. The Legend final lasts 30 seconds longer.
+- **Tournament** starts the Rooftop Cup, a three-round knockout. Pick yourself and, in 2v2, your teammate, then choose **View draw** to see the bracket. In 2v2 all twelve players form six teams and the two strongest opposing pairs skip the quarterfinal. In 1v1 eight players enter. Win the quarterfinal, semifinal and final to lift the cup. The other games are played out by the AI, and each result appears on the bracket once you have finished that round. The AI reacts faster and times shots better each round. The Legend final lasts 30 seconds longer.
+- **Heat Check**, **Lockdown** and **Lob City** are scored practice modes for shooting, defense and passing. See [Practice modes](#practice-modes).
 - **Practice court** gives you unlimited time and returns possession after turnovers. Use R to reset a drill.
 - **Courts** can be changed in **Settings → Game** or the host’s **Room settings**. Rooftop Arena, Pacific Pier and Neon Dome have the same basket and court dimensions. Changing courts in a local match pauses play and preserves the score.
 - **Settings → Game** offers 30, 60, 90, 120, 180 and 300 seconds of live play. Set the length before starting a match or the first round of a cup. Later changes apply to the next match or cup. Match settings, lineups and cup progress last until you reload or leave the game. The browser saves key bindings, the switching preference and your medals separately when storage is available.
@@ -52,6 +53,44 @@ Choose **Dribble Rush** and pick a ball handler. **? How to play** shows four le
 - A tap outside the zone shows the direction to move. A steal, backtap, missed shot or block costs one life. After a missed shot you retry the same finish. When you run out of lives, the run ends.
 - Each made three banks **one extra life for the next set**. Making threes on waves 10 and 11 gives you seven lives for the final. Unused lives reset at set boundaries. The browser keeps a separate best score for this shorter course.
 - **R** restarts the run and **Esc** pauses. All movement and shooting controls follow your current bindings.
+
+## Practice modes
+
+Three short modes sit under **Dribble Rush** on the main menu. Each one uses the real match rules, players and AI, keeps its own best score in the browser, and turns supers off. Pick a player in the same picker as Dribble Rush. **R** restarts a run and **Esc** pauses.
+
+### Heat Check · shot timing
+
+You have 45 seconds. Run to the glowing spot, jump with **Space** and release with **L** at the top of the jump.
+
+- Each spot is a rack of five balls. The fifth is the **money ball** and counts double. Spots alternate between midrange and three-point range, and from the fifth rack the spot drifts while you shoot.
+- A made shot adds one second and a **perfect** release adds two, up to 60 on the clock.
+- **Heat** runs from 0 to 8 and sets the score multiplier from ×1 to ×5. A make adds one heat, a perfect release adds two and a miss removes three.
+- From the third rack a defender closes out on you. Pump fake with **S** to get them in the air, then shoot.
+- A release away from the spot shows which way to move and does not count as a miss. Dunks are off.
+
+### Lockdown · one-on-one defense
+
+You guard eight scorers, weakest first. Stop each one three times to bring on the next.
+
+- A **steal** or a **block** is worth 3 points. A **defensive rebound** or a 12-second **shot clock** stop is worth 2. Consecutive stops raise a multiplier up to ×4.
+- You start with three lives. A basket against you costs one, and each scorer you beat returns one.
+- Each new scorer plays one difficulty level higher, up to Legend.
+- Hold **Shift** for a defensive stance, **K** for hands up, **L** to steal while the ball sits still, and **Space** to block or rebound.
+
+### Lob City · passing and team play
+
+A 2v2 drill with your current teammate. Run twelve called plays. Only baskets scored **off a pass** count.
+
+| Play | What to do |
+| --- | --- |
+| Any assist | Pass with **K**, and your teammate scores |
+| Catch-and-shoot three | Pass to your teammate beyond the arc and tap **L** during the pass |
+| Alley-oop | Lob with **W + K** when your teammate cuts, then tap **L** in flight |
+| Pick and roll | Call a screen with **E**, use it, then hit the roller |
+
+- Finishing the called play scores a bonus and moves to the next play. Any other assisted basket still scores, and the same play is called again.
+- A steal or a 14-second shot clock costs one of three lives. A missed shot only replays the play.
+- Every four plays the defenders change to a tougher pair and your lives refill.
 
 ## Tactics
 
@@ -94,7 +133,7 @@ X also shoots and steals. J also passes or calls for a pass. **Playbook → Play
 
 - **Second jumps** — Tap Space again after you land. A higher Jump rating cuts the wait for a quick second takeoff. The card shows each player’s recovery time. Taps during that first landing delay are queued. A second leap within 0.62 seconds of landing triggers a 0.52-second rest. Airborne taps have no effect.
 - **Hesitation** — Press Shift + S with the ball. A nearby CPU defender is more likely to jump than on a regular S pump fake. Drive or shoot after they bite. Disciplined defenders may stay down.
-- **Shooting** — Tap L near the peak of a jump for the best odds. A standing shot can still go in. If you jump with the ball and keep possession until landing, you automatically shoot. Shots from beyond the arc count for three.
+- **Shooting** — Tap L near the peak of a jump for the best odds. A meter beside your shooter rises with the jump, and the gold band at the top marks a perfect release. Each release is called **Early**, **Late**, **Good** or **Perfect**. A standing shot can still go in. If you jump with the ball and keep possession until landing, you automatically shoot. Shots from beyond the arc count for three.
 - **Passing** — K passes to your teammate. Tap L during a pass for a catch-and-shoot. A defender overlapping the receiver at the catch intercepts automatically. Otherwise the defender needs a timed L swipe near the receiver as the ball arrives. Standing in the middle of the lane won't stop a pass.
 - **Alley-oops** — Look for **OOP · W + K** near the rim. Lob with W + K, then tap L while the ball is still in flight so your teammate jumps for the catch and dunk. A defender can jump to intercept or block the finish.
 - **Protect the ball** — Hold Shift to dribble behind your body at about half speed. Close defenders with a strong steal rating can still take it. Double-tap a direction to burst into a sprint. Starting a move while protected or within 0.24 seconds of letting go gives you 12% more speed, a longer combo window and faster recovery. Skill moves work with or without protection.
@@ -131,6 +170,7 @@ Press **Z** when the prompt shows an available move. On offense the ball handler
 | Vex | Tempest | Snatch an ordinary shot or pass in flight. Dunks and opposing supers are immune. |
 | Atlas | Gravity | Secure a loose ball. A close offensive rebound leads to a putback, otherwise you get two seconds of protection. Press Z during a shot to arm the move. A made basket costs no charge. |
 | Silk | Ghost Step | Activate with the ball outside the paint. A triple crossover opens a lane. Chain moves without cooldown and resist swipes for 1.8 seconds. Time your own finish. |
+| Nova | Supernova | Activate inside your shooting range. For five seconds your jumper clears every block and contest. A well-timed release cannot miss and scores one extra point. A mistimed one is an ordinary shot. |
 
 ## Skill moves
 
@@ -145,14 +185,14 @@ The **Dribble** rating sets how long you can wait between taps, how quickly you 
 
 ## Files
 
-- **game.js** contains the roster, controls, match rules, movement, physics and scoring. To add a player, append a new roster entry, add its source and head rectangle to **optimize.cjs**, and choose a power key or define a signature in **powers.js**. Give the player a Dribble rating and register their art in the encoder and **ui.js**, then run `node optimize.cjs`. The original sheets pair an even frame on the left with an odd frame on the right. Silk uses a single card. Players without their own card use the in-game portrait.
+- **game.js** contains the roster, controls, match rules, movement, physics and scoring. An optional `tall` value on a roster entry scales that player's body on court. Nova uses 1.12. To add a player, append a new roster entry, add its source and head rectangle to **optimize.cjs**, and choose a power key or define a signature in **powers.js**. Give the player a Dribble rating and register their art in the encoder and **ui.js**, then run `node optimize.cjs`. The original sheets pair an even frame on the left with an odd frame on the right. Silk uses a single card. Players without their own card use the in-game portrait.
 - **powers.js** handles the team meter, signature conditions, activations and AI timing. **icons.js** defines the inline SVG icons.
 - **ai.js** handles adaptive coverage, defensive assignments, passing lanes, off-ball cuts, shot selection and rebound targets.
 - **art.js** draws the court, player poses, ball, net and scoreboard. [ART.md](ART.md) documents the artwork. The game combines static portrait sheets with animated bodies drawn on the canvas.
 - **assets/** contains the delivery images. Embedded previews appear while the first court, faceoff and roster load. Card sheets follow the carousel, and another full court loads only when selected. A match waits for the active court and portraits before starting its clock.
 - **celebration.js** draws the winning lineup, podium and confetti, ranks highlights and keeps medal counts in browser storage.
 - **controls.js** stores physical key bindings and translates them into match actions.
-- **showcase.js** plays the interactive move guide using the same player and ball renderer as the court. **challenge.js** runs the Dribble Rush waves, guard formations, life pools and court effects.
+- **showcase.js** plays the interactive move guide using the same player and ball renderer as the court. **challenge.js** runs the Dribble Rush waves, guard formations, life pools and court effects. **drills.js** runs Heat Check, Lockdown and Lob City on top of the match simulation. Each mode is one entry in its `drills` table.
 - **wire.js** handles WebSocket signaling, invitation verification and native WebRTC channels. **online.js** coordinates room membership, ready states and pauses. **sync.js** sends snapshots from the host and smooths player and ball positions for the guest.
 - **ui.js**, **index.html** and **style.css** handle the menus, tournament draw, settings and browser interaction.
 
@@ -162,18 +202,18 @@ The game itself needs only a browser. For development, run these optional checks
 
 | Command | Coverage |
 | --- | --- |
-| `node check.cjs` | Controls, move previews, screens, jump recovery, settings, matches, cup progression, medals, Dribble Rush and rendering. Updates preview.png. |
+| `node check.cjs` | Controls, move previews, screens, jump recovery, settings, matches, the cup bracket, medals, Dribble Rush, the three practice modes, release grading and rendering. Updates preview.png. Add a scene name such as `heat`, `lock`, `lob`, `cup`, `cupSemi` or `supernova` to write `review-<scene>.png` for a visual check. |
 | `node speed.cjs` | Measures cold startup, court changes, card loading and frame pacing. Simulates delayed and failed assets on a loopback server. Add `--live` for the public load and menu checks. |
-| `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. |
+| `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. `node optimize.cjs roster` repacks only the head sheet and a new single-player card. |
 | `node rush-guide.cjs` | Captures the four illustrated tutorial steps from the running game. |
 | `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, saved controls, Tab switching, card flips, selection, practice and pause in a clean local browser. |
 | `node online.cjs` | Two separate Chrome profiles using real signaling and WebRTC. Covers both team sizes, guest inputs, pauses, halftime, controlled end scores, rematches and exit. Requires internet access. |
 | `node online.cjs --local --series` | Two local browser profiles exchange invite signals offline and play over WebRTC. Checks host changes after copying a link, usernames, matching jerseys, custom switching, independent lineup changes, series results and room cleanup. Omit `--local` to use public signaling. |
 | `node online.cjs --full` | Plays both online formats through two real 15-second halves using keyboard events. Compares both box scores. Add `--live` to use the published game. Add `--lag` to simulate 65 ms of extra delay each way. |
-| `node powers.cjs` | Both halves and team sizes, eleven signature moves, charge rules, counters and steal recovery. |
+| `node powers.cjs` | Both halves and team sizes, twelve signature moves, charge rules, counters and steal recovery. |
 | `node balance.cjs 2` | Seeded round robins with and without supers. Reports relative performance and how often each player uses a super. |
 | `node spacing.cjs` | Off-ball spacing drills across the roster. |
 | `node scrimmage.cjs 144` | Repeatable mixed 1v1 and 2v2 games with movement, steals, passes, blocks and rebounds. |
 | `node difficulty.cjs 32` | Compares Rookie, Superstar, MVP and Legend on identical rosters and clocks. Each level plays 32 games per team size. |
 
-The browser checks use Chrome or Edge at the standard Windows paths and remove their temporary profile from this folder afterward. The cup progression checks control the end scores to cover wins, elimination and overtime. The difficulty and balance simulations use AI on both sides. The balance comparison counts each draw as half a win and runs a second game from the same starting seed with both teams’ supers disabled.
+The browser checks use Chrome or Edge at the standard Windows paths and remove their temporary profile from this folder afterward. On another system, set the `CHROME_PATH` environment variable to a Chrome, Chromium or Edge binary. The cup progression checks control the end scores to cover wins, elimination and overtime. The difficulty and balance simulations use AI on both sides. The balance comparison counts each draw as half a win and runs a second game from the same starting seed with both teams’ supers disabled.

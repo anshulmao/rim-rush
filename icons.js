@@ -27,6 +27,7 @@ const glyphs={
   wind:'<path d="M2 8h11a3 3 0 1 0-3-3M4 12h15a2.5 2.5 0 1 0-2-4M2 16h10a3 3 0 1 1-3 3"/>',
   gravity:'<path d="M2 4l6 5H3m5 0V4m14 0-6 5h5m-5 0V4M2 15l6 5m14-5-6 5"/><circle cx="12" cy="14" r="3"/>',
   dunk:'<path d="M2 11h20M4 11l3 10h10l3-10M9 11l3 10 3-10"/><circle cx="12" cy="6" r="4"/>',
+  nova:'<path d="M12 1.5 14.4 9.6 22.5 12 14.4 14.4 12 22.5 9.6 14.4 1.5 12 9.6 9.6Z" fill="currentColor"/><path d="M4.5 4.5l2 2m11-2-2 2m-11 13 2-2m11 2-2-2"/>',
   steal:'<path d="M2 8h5m-3 5h5m-6 5h5"/><circle cx="16" cy="12" r="6"/><path d="M12 8l8 8m-8 0 8-8"/>'
 }
 glyphs.shield=glyphs.back

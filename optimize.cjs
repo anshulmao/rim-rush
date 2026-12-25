@@ -5,13 +5,15 @@ const path=require('node:path')
 const {browserSession}=require('./browser.cjs')
 const {open,evaluate,close}=browserSession()
 const out=path.resolve('assets')
-const sources=['heads','rookies','wildcards','contenders','silk']
+const sources=['heads','rookies','wildcards','contenders','silk','nova']
+// `node optimize.cjs roster` repacks only the head atlas, for when one head changes.
+const rosterOnly=process.argv[2]==='roster'
 // [source, left, top, right, bottom] in roster order, relative to the original.
 const portraits=[
   [0,0,0,.5,1],[0,.5,0,1,1],[1,0,0,.53,1],[1,.53,0,1,1],
   [2,0,0,.515,1],[2,.515,0,1,1],
   [3,.042,0,.466,.492],[3,.499,.008,.992,.494],
-  [3,0,.5,.508,1],[3,.536,.5,.971,1],[4,0,0,1,1]
+  [3,0,.5,.508,1],[3,.536,.5,.971,1],[4,0,0,1,1],[5,0,0,1,1]
 ]
 async function source(name){
   const encoded=fs.readFileSync(name+'.png').toString('base64')
@@ -46,20 +48,26 @@ async function resize(name,w,quality,preview=false){
 async function build(){
   await open('about:blank')
   fs.mkdirSync(out,{recursive:true})
-  for(const name of ['stands','pier','dome']){
+  if(!rosterOnly)for(const name of ['stands','pier','dome']){
     await source(name)
     await resize(name,1480,.82)
     await resize(name+'-small',320,.69,true)
   }
-  await source('faceoff')
-  await resize('faceoff',1450,.85)
-  await resize('faceoff-small',330,.63,true)
-  for(const pair of ['storm','rush','orbit','ice','crown']){
-    await source('cards-'+pair)
-    await resize('cards-'+pair,900,.86)
+  if(!rosterOnly){
+    await source('faceoff')
+    await resize('faceoff',1450,.85)
+    await resize('faceoff-small',330,.63,true)
+    for(const pair of ['storm','rush','orbit','ice','crown']){
+      await source('cards-'+pair)
+      await resize('cards-'+pair,900,.86)
+    }
   }
-  await source('cards-silk')
-  await resize('cards-silk',450,.86)
+  // Single-player cards are optional until their art exists.
+  for(const solo of ['silk','nova']){
+    if(rosterOnly&&solo==='silk'||!fs.existsSync('cards-'+solo+'.png'))continue
+    await source('cards-'+solo)
+    await resize('cards-'+solo,450,.86)
+  }
   // Pack transparent head sprites as padded square cells on a single sheet.
   const cell=288,cols=6
   await evaluate(`(()=>{
@@ -87,6 +95,11 @@ async function build(){
   await save('roster',.89)
   await evaluate('window.inputImage=window.outputImage;true')
   await resize('roster-small',420,.68,true)
-  fs.writeFileSync(path.join(out,'previews.css'),':root{'+previews.join(';\n')+'}\n')
+  const sheet=path.join(out,'previews.css')
+  if(rosterOnly){
+    // Keep every other embedded preview byte for byte.
+    const old=fs.readFileSync(sheet,'utf8')
+    fs.writeFileSync(sheet,old.replace(/--roster-small:url\("[^"]*"\)/,previews[0]))
+  }else fs.writeFileSync(sheet,':root{'+previews.join(';\n')+'}\n')
 }
 build().catch(error=>{console.error(error);process.exitCode=1}).finally(close)

@@ -1,8 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process')
 const {pathToFileURL}=require('node:url')
-const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe'
-const edge='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
-const browser=fs.existsSync(chrome)?chrome:edge
+const {browser,sandbox}=require('./browser.cjs')
 const modeName=process.argv[2]||'test'
 const viewports={'small':'900,600','victorySmall':'900,600','wide':'1550,880','cupRoundSmall':'900,600'}
 const layouts={
@@ -18,7 +16,7 @@ const layouts={
   rushTrio:'startChallenge(3);Object.assign(challenge,{wave:10,wavesDone:9,buckets:9,bestChain:3,score:162,bank:1});beginRushWave();down("KeyD");advance(.51)',
   rushEnd:'startChallenge(2);Object.assign(challenge,{wave:6,wavesDone:5,cleared:16,score:41,buckets:5,bestChain:3,lives:0});endChallenge()',
   cupLeaderboard:'$("#tournament").click();$("#tipOff").click();begin();Object.assign(human,{score:9,points:9,fieldGoals:3,fieldGoalAttempts:5,threes:3,threeAttempts:5});finishMatch();$("#cupLeaderboard").click()',
-  cupLost:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();Object.assign(cpu,{score:13,points:13,fieldGoals:5,fieldGoalAttempts:8,threes:3,threeAttempts:5});human.score=9;finishMatch()',
+  cupLost:'$("#tournament").click();$("#tipOff").click();cup.index=2;begin();Object.assign(cpu,{score:13,points:13,fieldGoals:5,fieldGoalAttempts:8,threes:3,threeAttempts:5});human.score=9;finishMatch()',
   cup:'$("#tournament").click();$("#tipOff").click()',
   squad:'$("#tournament").click()',
   victory:'begin();human.score=17;cpu.score=12;Object.assign(human,{points:11,threes:3,threeAttempts:4,fieldGoals:4,fieldGoalAttempts:6});Object.assign(mate(human),{points:6,dunks:2,fieldGoals:3,fieldGoalAttempts:5});Object.assign(cpu,{points:8,threes:2,threeAttempts:5,fieldGoals:3,fieldGoalAttempts:8});Object.assign(mate(cpu),{points:4,rebounds:4,fieldGoals:2,fieldGoalAttempts:6});finishMatch()',
@@ -28,7 +26,7 @@ const layouts={
   soloWin:'setSize(false);lineup=[9,2,3,4];begin();human.score=12;cpu.score=10;human.points=12;human.dunks=3;human.blocks=1;finishMatch()',
   medalCase:'begin();human.score=3;human.points=3;human.threes=1;finishMatch();mainMenu();$("#guide").click();$("#stats").click();$("[aria-controls=medalCase]").click()',
   loss:'begin();human.score=3;cpu.score=6;finishMatch()',
-  trophy:'$("#tournament").click();$("#tipOff").click();cup.index=3;begin();human.score=18;cpu.score=12;human.points=8;mate(human).points=10;human.assists=4;mate(human).steals=3;finishMatch()',
+  trophy:'$("#tournament").click();$("#tipOff").click();cup.index=2;begin();human.score=18;cpu.score=12;human.points=8;mate(human).points=10;human.assists=4;mate(human).steals=3;finishMatch()',
   settings:'$("#settings").click()',
   tactics:'$("#settings").click();$("#tacticTab").click();$("[data-play=cut]").click()',
   courts:'$("#settings").click()',
@@ -69,6 +67,17 @@ const layouts={
   lob:'begin(true);advance(1.6);down("KeyW");tap("KeyK");advance(.23)',
   shot:'begin(true);tap("Space");advance(.40);tap("KeyL");advance(.085)',
   end:'begin();advance(90)',
+  heat:'startDrill("heat",0);human.x=drill.spot;advance(.3);tap("Space");advance(.33)',
+  heatGuard:'startDrill("heat",8);drill.rack=2;drill.ballNo=3;drill.heat=6;drill.score=64;drill.spec.possession(drill);human.x=drill.spot;advance(.75)',
+  heatMenu:'$("[data-drill=heat]").click()',
+  heatEnd:'startDrill("heat",0);Object.assign(drill,{score:87,made:11,shots:14,perfect:6,bestStreak:5,rack:2,time:.05});advance(1.2)',
+  lock:'startDrill("lock",3);advance(1.35);down("ShiftLeft");advance(.4)',
+  lockMenu:'$("[data-drill=lock]").click()',
+  lob:'startDrill("lob",0);drill.wave=2;drill.spec.possession(drill);advance(1.5)',
+  lobMenu:'$("[data-drill=lob]").click()',
+  cupSemi:'$("#tournament").click();$("#tipOff").click();begin();human.score=15;cpu.score=11;finishMatch();$("#resume").click()',
+  cupSolo:'setSize(false);$("#tournament").click();$("#tipOff").click()',
+  novaCard:'chooseTeams();browse(11)',
   test:''
 }
 function spotlight(id,delta,start=545,team=false){
@@ -80,6 +89,7 @@ layouts.solar=spotlight(4,.27)
 layouts.skywalk=spotlight(5,.46)
 layouts.step=spotlight(7,.25,260)
 layouts.freeze=spotlight(6,.38,555,true)
+layouts.supernova=spotlight(11,.5,500)+';tap("Space");advance(.3)'
 layouts.ready='begin();setup(0);human.charge=10;advance(.3)'
 layouts.readyaway='begin();setup(1);human.charge=10;advance(.3)'
 if(!Object.hasOwn(layouts,modeName))throw Error('Unknown scene')
@@ -130,7 +140,7 @@ try{
   fs.writeFileSync(file,page)
   const output=path.resolve(modeName==='test'?'preview.png':'review-'+modeName+'.png')
   const result=cp.spawnSync(browser,[
-    '--headless','--no-first-run','--disable-background-networking','--disable-gpu','--disable-extensions',
+    ...sandbox,'--headless','--no-first-run','--disable-background-networking','--disable-gpu','--disable-extensions',
     '--user-data-dir='+dir,'--virtual-time-budget=750','--window-size='+(viewports[modeName]||'1200,800'),
     '--screenshot='+output,'--dump-dom',pathToFileURL(file).href
   ],{encoding:'utf8',timeout:45000,windowsHide:true})
@@ -581,11 +591,18 @@ function tests(){
     if(two)pick(7)
     click('#tipOff')
     const ids=cup.rounds.flatMap(r=>r.ids)
-    check(mode==='draw'&&new Set(ids).size===(two?8:4)&&ids.every(i=>!cup.team.includes(i)),'unique opponents')
-    for(let j=0;j<4;j++){
+    check(mode==='draw'&&new Set(ids).size===(two?6:3)&&ids.every(i=>!cup.team.includes(i)),'unique opponents')
+    const field=cup.entries.flat()
+    check(cup.entries.length===(two?6:8)&&new Set(field).size===field.length&&cup.games.map(r=>r.length).join()==='4,2,1','bracket field')
+    check(cup.games.every((r,i)=>r[0].a===0&&cup.rounds[i].ids===cup.entries[r[0].b]),'your path through the bracket')
+    check(cup.games[1].concat(cup.games[2]).every(g=>g.a===0||cup.games.flat().some(f=>f.winner===g.a))&&
+      cup.games.flat().every(g=>g.a===0||g.a===null||g.b===null||g.score[g.winner===g.a?0:1]>g.score[g.winner===g.a?1:0]),'simulated games feed the next round')
+    check($('#rounds').querySelectorAll('.tie').length===7&&$('#rounds .tie.current .you')&&
+      $('#rounds').querySelectorAll('.bye').length===(two?2:0)&&!$('#rounds .won'),'bracket draw hides future results')
+    for(let j=0;j<3;j++){
       click('#playRound')
       check(mode==='play'&&roundLevel===cupLevels[j]&&players.length===(two?4:2),'round '+j)
-      check(clock===(j===3?30:15),'round length')
+      check(clock===(j===2?30:15),'round length')
       check(human.uses===2&&cpu.uses===2&&human.score===0,'reset per game')
       for(let s=0;s<100&&half===1;s++){
         advance(.6)
@@ -605,10 +622,12 @@ function tests(){
       check(totals.reduce((sum,p)=>sum+p.games,0)===(j+1)*players.length,'all played players counted')
       const saved=JSON.stringify(totals);storeCupRound()
       check(JSON.stringify(cupTotals())===saved,'record round exactly once')
-      if(j!==3){
+      if(j!==2){
         check($('#ceremony').hidden&&$('#honors').hidden&&JSON.stringify(medalCounts)===medalsBefore,'interim round earns no medals')
         if(matchHighlights().length)check(!$('#roundBadges').hidden&&$('#roundBadges .statBadge'),'interim round highlights')
         click('#resume');check(mode==='draw'&&cup.index===j+1,'advance cup')
+        check($('#rounds').querySelectorAll('.won').length===(two?[2,4]:[4,6])[j]&&$('#rounds .tie.current .you')&&
+          !$('#rounds .stage.current .won'),'bracket reveals finished rounds')
       }
     }
     check($('#medal').getBoundingClientRect().height>0&&$('#break h2').textContent==='Champions!','win cup')
@@ -1021,6 +1040,112 @@ function tests(){
   }
   check(mode==='end'&&challenge.wavesDone===rushWaves,'input playthrough reaches final results')
   mainMenu()
+
+  // Release feedback, the buzzer call and the impact shake use the match rules directly.
+  fresh();setup(0);human.x=human.target-300;Math.random=()=>.01
+  jump(human);while(human.v<0)tick(step)
+  shoot(human)
+  check(human.grade===4&&human.gradeTime>0&&ball.grade===4,'perfect release is graded')
+  setup(0);human.x=human.target-300;jump(human);advance(.04);shoot(human)
+  check(human.grade===1,'early release is graded')
+  setup(0);human.x=human.target-300;jump(human);while(human.v<0)tick(step)
+  shoot(human);clock=.05
+  for(let i=0;i<400&&!human.score;i++)tick(step)
+  check(banner.label.startsWith('BUZZER BEATER')&&human.score>=2,'buzzer beater call')
+  fresh();setup(1);deflect(human,cpu.x,floor-200)
+  check(quake>0,'a block shakes the court');advance(.3);check(!quake,'shake settles')
+  const nova=roster.find(p=>p.name==='Nova')
+  check(roster.length===12&&nova.frame===11&&nova.tall>1&&overall(nova)<overall(silk)&&nova.block>=95&&nova.dribble<75&&nova.speed<370,'twelfth player is a tall shooter and shot blocker')
+  mainMenu()
+
+  // Practice modes share the match rules. Drive each one through its own events.
+  setSize(true);lineup=[...savedLineup]
+  check(document.querySelectorAll('[data-drill]').length===3,'practice mode buttons')
+  click('[data-drill=heat]')
+  check(info.open&&$('#rushRoster').children.length===roster.length&&$('#rushRoster .topStat'),'heat check menu')
+  $('#rushRoster').children[7].click();click('#rushStart')
+  check(mode==='play'&&drill.kind==='heat'&&players.length===1&&!doubles&&human.frame===7&&!human.uses&&
+    $('main').classList.contains('drillMode')&&$('#where').textContent==='Heat Check','heat check starts')
+  const riseAndFire=(early=false)=>{
+    human.x=drill.spot;advance(.02);jump(human)
+    if(early)advance(.04);else while(human.v<0)tick(step)
+    shoot(human)
+  }
+  Math.random=()=>.01
+  human.x=drill.spot-200;jump(human);advance(.3);shoot(human)
+  check(owner===human&&!drill.shots&&!ball,'wrong spot is a cue, not a miss')
+  advance(1.3)
+  const heatClock=drill.time
+  riseAndFire()
+  check(ball?.live&&drill.shots===1&&human.grade===4,'perfect release from the spot')
+  advance(1.3)
+  check(drill.made===1&&drill.perfect===1&&drill.heat===2&&drill.score===3&&drill.time>heatClock&&owner===human&&drill.ballNo===1,'perfect make adds heat and time')
+  Math.random=()=>.99;riseAndFire(true);advance(1.3)
+  check(drill.made===1&&drill.shots===2&&!drill.heat&&!drill.streak&&owner===human&&drill.ballNo===2,'a miss cools the streak and the next ball arrives')
+  Math.random=()=>.01
+  for(let i=0;i<3;i++){riseAndFire();advance(1.3)}
+  check(drill.rack===1&&drill.ballNo===0&&drill.score===30&&heatKind(drill.spot)==='THREE'&&players.length===1,'money ball doubles and the rack moves')
+  drill.ballNo=4;riseAndFire();advance(1.3)
+  check(drill.rack===2&&players.length===2&&cpu===drill.guard&&cpu.team===1&&roundLevel===2,'a defender closes out from the third rack')
+  tap('KeyZ');tap('KeyK');check(owner===human&&!ball,'no supers or passes in heat check')
+  drill.time=.05;advance(1.2)
+  check(mode==='end'&&$('#break h2').textContent==='Time!'&&!$('#challengeSummary').hidden&&
+    $('.rushStats').children.length===5&&drillBest.heat===drill.score&&drill.newBest,'heat check result and personal best')
+  click('#resume');check(mode==='play'&&drill.kind==='heat'&&!drill.score&&drill.time===45&&players.length===1,'play again')
+  advance(.5);tap('KeyR');check(mode==='play'&&drill.time===45&&!drill.shots,'restart key')
+  tap('Escape');check(mode==='pause'&&$('#break h2').textContent==='Paused','pause a practice mode');tap('Escape')
+  mainMenu();check(!drill&&doubles&&lineup.join()===savedLineup.join()&&!$('main').classList.contains('drillMode'),'squad restored after heat check')
+
+  click('[data-drill=lock]');$('#rushRoster').children[0].click();click('#rushStart')
+  Math.random=()=>.5
+  check(mode==='play'&&drill.kind==='lock'&&owner===cpu&&cpu.side===-1&&roundLevel===1&&players.length===2&&
+    drill.pool.length===8&&!drill.pool.some(p=>p.frame===0)&&cpu.frame===drill.pool[0].frame,'lockdown starts on defense')
+  recoverBall(human,true);advance(.01)
+  check(drill.stops===1&&drill.steals===1&&drill.score===3&&drill.pause>0,'a steal is a stop')
+  advance(1.1);check(owner===cpu&&!drill.pause&&drill.shot>11,'next possession')
+  drill.shot=.005;advance(.02)
+  check(drill.stops===2&&drill.score===5,'shot clock stop')
+  advance(1.1);rimOut(cpu);recoverBall(human);advance(.01)
+  check(drill.stops===3&&drill.boards===1&&drill.score===9&&drill.index===1&&drill.swap,'rebound stop with a streak multiplier')
+  advance(1.1)
+  check(cpu.frame===drill.pool[1].frame&&roundLevel===2&&!drill.attackerStops&&owner===cpu,'next scorer raises the difficulty')
+  score(cpu,2)
+  check(drill.lives===2&&!drill.streak&&drill.allowed===2,'a basket costs a life')
+  advance(1.2);deflect(human,cpu.x,floor-200);advance(.01);recoverBall(human);advance(.01)
+  check(drill.blocks===1&&drill.stops===4&&drill.score===12,'block stop')
+  advance(1.1);drill.lives=1;score(cpu,3);advance(1.3)
+  check(mode==='end'&&$('#break h2').textContent==='Run over'&&$('#result').textContent==='12 points','lockdown ends without lives')
+  click('#resume');drill.index=7;drill.attackerStops=2;recoverBall(human,true);advance(1.2)
+  check(mode==='end'&&drill.cleared&&$('#break h2').textContent==='Locked down!','lockdown clears every scorer')
+  mainMenu()
+
+  const savedPlay=offense[0]
+  click('[data-drill=lob]');$('#rushRoster').children[3].click();click('#rushStart')
+  const lobMate=()=>mate(human),assist=(...basket)=>{receive(lobMate(),human);score(lobMate(),...basket);advance(.01)}
+  check(mode==='play'&&drill.kind==='lob'&&players.length===4&&doubles&&human.frame===3&&lobMate().frame===savedLineup[2]&&
+    cpu.frame===drill.pool[0].frame&&roundLevel===1&&owner===human&&drill.goal.key==='any','lob city starts with your teammate')
+  human.from=null;score(human,2);advance(.01)
+  check(!drill.wave&&!drill.score&&drill.lives===3,'an unassisted basket does not count')
+  advance(1.1);assist(2)
+  check(drill.wave===1&&drill.score===7&&drill.assists===1,'any assist completes the first play')
+  advance(1.1);check(drill.goal.key==='three'&&offense[0]==='three'&&playCall[0]==='three','the play call drives the teammate')
+  assist(2);check(drill.wave===1&&drill.score===9,'the wrong finish still pays the assist')
+  advance(1.1);assist(3);check(drill.wave===2&&drill.score===17&&drill.threes===1,'catch and shoot three')
+  advance(1.1);check(playCall[0]==='cut','cut for the lob')
+  assist(2,true,false,true);check(drill.wave===3&&drill.oops===1&&drill.score===31,'alley-oop play')
+  advance(1.1);assist(2);check(drill.wave===3&&drill.score===35,'pick and roll needs a screen')
+  advance(1.1);drill.screen=true;assist(2)
+  check(drill.wave===4&&drill.score===49&&drill.swap,'pick and roll play')
+  advance(1.1)
+  check(roundLevel===3&&cpu.frame===drill.pool[3].frame&&drill.lives===3&&drill.goal.key==='any','tougher defenders for the next set')
+  recoverBall(cpu,true);advance(.01);check(drill.lives===2&&!drill.streak,'a steal costs a life')
+  advance(1.2);rimOut(human);recoverBall(cpu);advance(.01)
+  check(drill.lives===2&&drill.pause>0,'a missed shot is only a retry')
+  advance(1);drill.shot=.005;advance(.02);check(drill.lives===1,'lob city shot clock')
+  advance(1.2);drill.wave=11;drill.goal=lobGoals[3];drill.screen=true;assist(2);advance(1.2)
+  check(mode==='end'&&drill.cleared&&$('#break h2').textContent==='Play of the day!','lob city completes all plays')
+  mainMenu()
+  check(!drill&&offense[0]===savedPlay&&doubles&&lineup.join()===savedLineup.join(),'tactics and squad restored after lob city')
   Math.random=oldRand
   fresh(true);advance(1.3);tap('Space');advance(.39);tap('KeyL');advance(.085)
   document.title=total+' checks'

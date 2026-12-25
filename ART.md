@@ -6,7 +6,7 @@ The built-in GPT Image tool generated the following original local assets. The P
 
 Run `node optimize.cjs` in this folder to regenerate the court and card images, faceoff, padded roster atlas and [previews.css](assets/previews.css). The script uses the local browser’s built-in WebP encoder on the original PNGs. The roster frame index selects a square in the atlas. The victory ceremony reuses those portraits and draws the trophy, medals, platform and confetti in SVG and canvas.
 
-The roster atlas has six columns and two rows. Frame 10 uses [Silk’s head](silk.png). His [individual card](cards-silk.png) uses the full image, while the other sheets contain two players each.
+The roster atlas has six columns and two rows. Frame 10 uses [Silk’s head](silk.png). His [individual card](cards-silk.png) uses the full image, while the other sheets contain two players each. Frame 11 uses [Nova’s head](nova.png). Run `node optimize.cjs roster` to repack only the atlas and its preview after changing a head.
 
 The four Dribble Rush lessons use actual screenshots of the local game. Run `node rush-guide.cjs` to recapture [driving](assets/rush-driving.webp), [combos](assets/rush-combo.webp), [finishing](assets/rush-finish.webp) and [pressure](assets/rush-pressure.webp). The guide renders your current key names alongside the screenshots.
 
@@ -15,6 +15,12 @@ The four Dribble Rush lessons use actual screenshots of the local game. Run `nod
 The built-in GPT Image tool used an existing Rim Rush head sheet as a style reference for the new fictional guard. The final prompt was
 
 Use case: stylized-concept. Create a new original character HEAD SPRITE for the arcade basketball game Rim Rush. The supplied sheet is ONLY a style and three-quarter angle reference. Output exactly ONE head in a square, genuinely transparent background, no neck, jersey or body. This is Silk, a fictional young adult Black point guard. Rich warm deep brown skin, large angular dark expressive brows, playful toothy grin with one small gold tooth, dark hazel eyes glancing to the RIGHT. Distinct silhouette: a high fan of chunky swept black twists with bright white-silver tips, shaved sides with two teal slash-shaped fade accents, thin mint green headband and a single little white diamond ear stud. Clean shaven. Match the reference's dynamic sports manga cel shading, glossy highlights, thick near-black ink contour and expressive proportions. Face at 3/4 toward the viewer's RIGHT with chin and entire hairstyle fully visible, centered filling 94 percent of the square. No other sprites, no backplate, no outside shadow, no text or logo. A purely fictional cartoon design without reference to a real person.
+
+## [nova.png](nova.png)
+
+**Placeholder.** The current file is a simple head drawn by a script so the twelfth player can be played and tested. It is not final art. [ASSET-REQUESTS.md](ASSET-REQUESTS.md) holds the prompt for the final head and for Nova's card, with the steps to drop them in. Nova has no card image yet, so the picker shows the head on the card.
+
+On court, Nova's body is drawn 12 percent taller and slightly slimmer than the other players from the same rig. The head keeps its normal proportions.
 
 ## [cards-silk.png](cards-silk.png)
 

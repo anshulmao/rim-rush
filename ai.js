@@ -308,6 +308,14 @@ function runOffense(p){
     return p.x
   }
   const dist=distance(p),partner=mate(p),level=oppositionLevel(p)
+  // Supernova is live. Step into range and aim for the top of the jump.
+  if(p.clutch&&grounded(p)){
+    if(dist>arc+70&&p.clutch>1.2)return p.target-p.side*(arc+30)
+    if(jump(p)){
+      p.release=(Math.random()-.5)*[530,429,328,227,126,70,36][level]
+      return p.x
+    }
+  }
   const near=rivals(p).sort((a,b)=>gap(a,p)-gap(b,p))[0]
   const guarded=gap(p,near)<188&&!near.evaded
   const contested=paintPressure(p)>.39||guarded&&(near.hands||near.stance)

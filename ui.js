@@ -10,6 +10,7 @@ let activeSlot=0,returnMode='home',savedSetup
 function show(state){
   mode=state
   $('main').classList.toggle('rushMode',!!challenge)
+  $('main').classList.toggle('drillMode',!!drill)
   $('#rushHelp').hidden=!challenge
   updateSwitchHint()
   physicalKeys.clear()
@@ -17,7 +18,7 @@ function show(state){
   for(const screen of ['home','lineup','draw','break']){
     $('#'+screen).hidden=screen==='break'?!['pause','end'].includes(mode):screen!==state
   }
-  $('#where').textContent=challenge?'Dribble Rush':online?'Friend match':mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
+  $('#where').textContent=challenge?'Dribble Rush':drill?drill.spec.name:online?'Friend match':mode==='home'?'Rim Rush':cup&&mode!=='draw'?'Cup  ·  '+cup.rounds[cup.index].name:
     practice&&mode!=='lineup'?'Practice court':'Rim Rush'
   $('#pause').hidden=mode!=='play'
   if(mode==='lineup')renderTeams()
@@ -25,11 +26,12 @@ function show(state){
   if(mode==='pause'||mode==='end'){
     const end=mode==='end'
     if(challenge){renderChallengeBreak(end);return}
+    if(drill){renderDrillBreak(end);return}
     $('#break').classList.remove('rushResult')
     $('#challengeSummary').hidden=true
-    const won=localWon(),champion=end&&cup&&won&&cup.index===3
-    const terminalCup=end&&!!cup&&(!won||cup.index===3)
-    const title=champion?'Champions!':cup&&!won?(cup.index===3?'Runner-up':'Eliminated'):human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
+    const won=localWon(),final=!!cup&&cup.index===cup.rounds.length-1,champion=end&&cup&&won&&final
+    const terminalCup=end&&!!cup&&(!won||final)
+    const title=champion?'Champions!':cup&&!won?(final?'Runner-up':'Eliminated'):human.score===cpu.score?'Draw':won?'You win!':online?'Friend wins':'CPU wins'
     $('#break h2').textContent=end?title:'Paused'
     $('#matchType').textContent=(doubles?'2v2':'1v1')+' · '+(online?'Friend match':practice?'Practice':cup?'Cup · '+cup.rounds[cup.index].name:'Quick Match · '+quickLevels[roundLevel])
     $('#result').textContent=players[localTeam].score+'  –  '+players[1-localTeam].score
@@ -38,7 +40,7 @@ function show(state){
     $('#break').style.setProperty('--local-team',colors[localTeam])
     $('#break').style.setProperty('--rival-team',colors[1-localTeam])
     const ceremony=end&&(terminalCup||won&&!cup)
-    const trophy=ceremony&&(!cup||cup.index===3)
+    const trophy=ceremony&&(!cup||final)
     $('#break').classList.toggle('finished',end)
     $('#break').classList.toggle('victory',ceremony)
     $('#break').classList.toggle('champion',!!champion)
@@ -57,8 +59,10 @@ function show(state){
     $('#editTeams').hidden=!!cup||online&&!end
     $('#editTeams').textContent=online?'Change teams':'Choose teams'
     $('#outcome').hidden=!cup||!end
-    if(cup&&end)$('#outcome').textContent=champion?'Four straight wins · Rooftop Cup winners':won?'Up next · '+stages[cup.index+1]:
-      cup.index===3?'CPU wins the Rooftop Cup':'Round winners · '+players.filter(p=>p.team===1).map(p=>p.name).join(' + ')
+    const rivalNames=players.filter(p=>p.team===1).map(p=>p.name).join(' + ')
+    if(cup&&end)$('#outcome').textContent=champion?'Three straight wins · Rooftop Cup winners':
+      won?'Up next · '+stages[cup.index+1]+' vs '+sideNames(cup.rounds[cup.index+1].ids):
+      final?rivalNames+(doubles?' win':' wins')+' the Rooftop Cup':'Round winners · '+rivalNames
     $('#resume').textContent=!end?'Resume':!cup?'Rematch':won&&!champion?'Continue':'New cup'
   }
   if(online)roomUI()
@@ -106,6 +110,7 @@ function finishMatch(){
 function mainMenu(){
   if(online)leaveRoom()
   exitChallenge()
+  exitDrill()
   cup=null;practice=false;cupDraft=false;show('home')
 }
 function chooseTeams(forCup=false){
@@ -115,48 +120,102 @@ function chooseTeams(forCup=false){
   cupDraft=forCup
   show('lineup')
 }
-const stages=['First round','Quarterfinal','Semifinal','Final']
+const stages=['Quarterfinal','Semifinal','Final']
 const stageLevels=cupLevels.map(i=>quickLevels[i])
+const sideNames=ids=>ids.map(id=>roster[id].name).join(' + ')
+const sideStrength=ids=>ids.reduce((sum,id)=>sum+rating(roster[id]).reduce((a,v)=>a+v,0),0)/ids.length
+// Single elimination over eight seeded slots. Entry 0 is your side and the CPU
+// sides follow from strongest to weakest. With six sides the two best CPU seeds
+// start in the semifinal. Eight sides fill every slot, so a 16-player roster needs no changes.
+const cupSeeds={5:[0,4,2,-1,1,-1,3,5],7:[0,7,4,5,1,6,2,3]}
 function buildCup(){
   const team=doubles?[lineup[0],lineup[2]]:[lineup[0]]
-  // Rank balanced groups, randomizing close seeds. No repeat opponents.
+  // Rank the field with a little luck in close seeds. Nobody appears twice.
   const pool=roster.filter(p=>!team.includes(p.frame)).map(p=>({
     id:p.frame,seed:rating(p).reduce((a,v)=>a+v,0)+Math.random()*24
-  })).sort((a,b)=>a.seed-b.seed)
-  if(doubles)pool.splice(0,Math.max(0,pool.length-8))
-  const rounds=stages.map((name,i)=>{
-    const ids=doubles?pool.slice(i*2,i*2+2).map(p=>p.id):
-      [pool[Math.floor(i*(pool.length-1)/3)].id]
-    return {name,level:stageLevels[i],ids,seconds:gameLength+(i===3?30:0)}
-  })
-  cup={team,rounds,index:0}
+  }))
+  // 1v1 has more players than places. The field is drawn first, then seeded.
+  while(!doubles&&pool.length>7)pool.splice(Math.floor(Math.random()*pool.length),1)
+  pool.sort((a,b)=>b.seed-a.seed)
+  const sides=[]
+  for(let i=0;i+team.length<=pool.length;i+=team.length)sides.push(pool.slice(i,i+team.length).map(p=>p.id))
+  sides.length=sides.length>=7?7:5
+  const entries=[team,...sides]
+  // CPU games are decided up front and revealed as each round finishes.
+  const games=[]
+  let alive=cupSeeds[sides.length].map(i=>i<0?null:i)
+  for(let r=0;r<stages.length;r++){
+    games.push([])
+    const next=[]
+    for(let g=0;g<alive.length;g+=2){
+      const game={a:alive[g],b:alive[g+1]}
+      if(game.a===null||game.b===null)game.winner=game.a??game.b
+      else if(game.a===0)game.winner=0
+      else{
+        const lead=(sideStrength(entries[game.a])-sideStrength(entries[game.b]))/40
+        const first=Math.random()<1/(1+Math.exp(-lead))
+        const high=Math.round(gameLength/5)+Math.floor(Math.random()*6),low=Math.max(0,high-1-Math.floor(Math.random()*6))
+        game.winner=first?game.a:game.b
+        game.score=first?[high,low]:[low,high]
+      }
+      games[r].push(game);next.push(game.winner)
+    }
+    alive=next
+  }
+  const rounds=stages.map((name,i)=>({name,level:stageLevels[i],ids:entries[games[i][0].b],
+    seconds:gameLength+(i===stages.length-1?30:0)}))
+  cup={team,rounds,index:0,entries,games}
   show('draw')
 }
+function cupSide(entry,score,state,label){
+  const row=document.createElement('div')
+  row.className='side'+(entry===0?' you':'')+(state?' '+state:'')
+  const faces=document.createElement('i')
+  if(entry!=null)faces.append(...cup.entries[entry].map(id=>portrait(roster[id],entry!==0)))
+  const names=document.createElement('span')
+  names.textContent=entry!=null?sideNames(cup.entries[entry]):label
+  const points=document.createElement('b')
+  points.textContent=score??''
+  row.append(faces,names,points)
+  return row
+}
 function renderCup(){
+  const last=cup.rounds.length-1,short=['QF','SF']
   $('#drawBack').textContent=cup.index===0?'‹  Back':'Main menu'
   $('#drawSize').textContent=doubles?'2v2':'1v1'
-  $('#cupPlayers').textContent=cup.team.map(id=>roster[id].name).join(' + ')
+  $('#cupPlayers').textContent=sideNames(cup.team)
   $('#cupTeam').replaceChildren(...cup.team.map(id=>portrait(roster[id],false)))
   $('#rounds').replaceChildren()
-  cup.rounds.forEach((round,i)=>{
-    const row=document.createElement('div')
-    row.className='round'+(i===cup.index?' current':round.result?' won':'')
-    row.innerHTML='<strong>0'+(i+1)+'</strong><div class="stageTitle">'+round.name+
-      '<small>'+round.level+' · '+formatClock(round.seconds)+'</small></div>'
-    const portraits=document.createElement('div')
-    portraits.append(...round.ids.map(id=>portrait(roster[id],true)))
-    row.append(portraits)
-    const names=document.createElement('span')
-    names.textContent=round.ids.map(id=>roster[id].name).join(' + ')
-    row.append(names)
-    const state=document.createElement('b')
-    state.textContent=round.result?'✓ '+round.result:(i===cup.index?'Next':'—')
-    row.append(state)
-    $('#rounds').append(row)
+  // A slot is known once the game feeding it was a bye or its round is over.
+  const known=(r,g)=>{
+    const game=cup.games[r][g]
+    return game.a===null||game.b===null||r<cup.index
+  }
+  cup.rounds.forEach((round,r)=>{
+    const column=document.createElement('div')
+    column.className='stage'+(r===cup.index?' current':'')
+    column.innerHTML='<h4>'+round.name+'<small>'+round.level+' · '+formatClock(round.seconds)+'</small></h4><div class="ties"></div>'
+    cup.games[r].forEach((game,g)=>{
+      const tie=document.createElement('div')
+      const bye=game.a===null||game.b===null,mine=game.a===0,done=r<cup.index&&!bye
+      tie.className='tie'+(mine&&r===cup.index?' current':'')+(bye?' bye':'')
+      const score=mine?round.result?.split('–'):game.score
+      ;['a','b'].forEach((key,i)=>{
+        const ready=!r||known(r-1,g*2+i)
+        const entry=ready?game[key]:null
+        if(bye&&entry===null)tie.append(cupSide(null,'','pending','Bye · straight to the semifinal'))
+        else if(entry===null)tie.append(cupSide(null,'','pending','Winner · '+short[r-1]+' '+(g*2+i+1)))
+        else tie.append(cupSide(entry,done?score[i]:'',done?(game.winner===entry?'won':'out'):''))
+      })
+      column.querySelector('.ties').append(tie)
+    })
+    $('#rounds').append(column)
   })
-  $('#upNext').textContent=cup.index===3?'Legend final  ·  30 extra seconds':'Round '+(cup.index+1)+' of 4  ·  Single elimination'
+  const rival=sideNames(cup.rounds[cup.index].ids)
+  $('#upNext').textContent=cup.index===last?'Legend final vs '+rival+'  ·  30 extra seconds':
+    cup.rounds[cup.index].name+' vs '+rival+'  ·  Round '+(cup.index+1)+' of '+cup.rounds.length
   $('#drawLeaderboard').hidden=!cup.rounds.some(r=>r.stats)
-  $('#playRound').textContent=cup.index===3?'Play final  ▶':'Play round  ▶'
+  $('#playRound').textContent=cup.index===last?'Play final  ▶':'Play round  ▶'
 }
 
 function launch(){
@@ -168,9 +227,10 @@ function launch(){
 function resume(){
   if(mode==='pause'){togglePause();return}
   if(challenge){startChallenge(challenge.frame);return}
+  if(drill){startDrill(drill.kind,drill.frame);return}
   if(online){readyForMatch();return}
   if(!cup){begin();return}
-  if(human.score>cpu.score&&cup.index<3){
+  if(human.score>cpu.score&&cup.index<cup.rounds.length-1){
     cup.index++
     show('draw')
   }else{
@@ -380,7 +440,7 @@ function renderTeams(){
   if(cupDraft){
     const details=document.createElement('div')
     details.className='cupDetails'
-    details.innerHTML='<svg viewBox="0 0 24 24"><use href="#goblet"/></svg><div>Rooftop Cup<small>4 rounds · '+formatClock(gameLength)+' games · '+formatClock(gameLength+30)+' final</small></div>'
+    details.innerHTML='<svg viewBox="0 0 24 24"><use href="#goblet"/></svg><div>Rooftop Cup<small>'+(doubles?'6 teams':'8 players')+' · 3 rounds · '+formatClock(gameLength)+' games · '+formatClock(gameLength+30)+' final</small></div>'
     slots.append(details)
   }
   if(!deck.children.length)buildDeck()
@@ -468,6 +528,7 @@ $('#lineupTactics').onclick=()=>{
 $('#tipOff').onclick=launch
 $('#tournament').onclick=()=>chooseTeams(true)
 $('#challenge').onclick=()=>openChallenge()
+for(const b of document.querySelectorAll('[data-drill]'))b.onclick=()=>openDrill(b.dataset.drill)
 $('#rushHelp').onclick=()=>rushTutorial(challenge.frame)
 $('#drawLeaderboard').onclick=$('#cupLeaderboard').onclick=showCupLeaderboard
 $('#teams').onclick=()=>chooseTeams(false)
@@ -696,7 +757,7 @@ $('#settings').onclick=()=>{
     $('#lengthDetail').textContent='Two '+formatClock(seconds/2)+' halves · Switch baskets at halftime · Cup final '+formatClock(seconds+30)
     if(mode==='lineup'&&cupDraft)renderTeams()
     if(mode==='draw'&&cup.index===0){
-      cup.rounds.forEach((r,i)=>r.seconds=seconds+(i===3?30:0))
+      cup.rounds.forEach((r,i)=>r.seconds=seconds+(i===cup.rounds.length-1?30:0))
       renderCup()
     }
   }
@@ -721,7 +782,7 @@ function showStats(collection){
   const ratings=table(['Player','OVR',...metricNames,'Super'],roster.map(p=>[
     '<strong style="color:'+p.color+'">'+p.name+'</strong>','<b>'+overall(p)+'</b>',...rating(p),powers[p.power].name
   ]))
-  const live=!challenge&&['play','pause','end'].includes(mode)
+  const live=!challenge&&!drill&&['play','pause','end'].includes(mode)
   const box=live?matchBoxScore()+'<h3>Ratings</h3>':''
   dialog('Playbook',playbookTabs()+(collection?'<div id="medalCase">'+medalCase()+'</div>':
     '<div id="numbers">'+box+ratings+'<p>OVR averages all seven ratings. Dribble increases combo timing, speeds up recovery and protects the ball on a drive.</p></div>'))
@@ -777,10 +838,12 @@ window.addEventListener('keydown',e=>{
   if(action==='Tab'){requestSwitch();return}
   if(action==='KeyR'){
     if(challenge)startChallenge(challenge.frame)
+    else if(drill)startDrill(drill.kind,drill.frame)
     else if(practice){init();physicalKeys.clear();announce('READY!',colors[0])}
     return
   }
   if(challenge)challengeControl(action)
+  else if(drill)drillControl(action)
   else if(online&&localTeam)sendKey(action,true)
   else control(action)
 })

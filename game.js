@@ -12,7 +12,8 @@ const roster = [
   {name:'Ruby',trait:'Pull-up ace',power:'Flare',color:'#ff7189',kit:'#c61e3a',skin:'#ffae70',number:17,frame:7,dribble:89,three:93,block:69,steal:81,dunk:130,jump:809,speed:398,style:'bolt'},
   {name:'Vex',trait:'Two-way ace',power:'Tempest',color:'#c9a2ff',kit:'#5527c7',skin:'#f6915c',number:9,frame:8,dribble:90,three:87,block:76,steal:83,dunk:138,jump:843,speed:394,style:'bolt'},
   {name:'Atlas',trait:'Paint boss',power:'Thunder',color:'#ffd24e',kit:'#303043',skin:'#8b4124',number:50,frame:9,dribble:58,three:56,block:96,steal:70,dunk:190,jump:903,speed:350,style:'meteor'},
-  {name:'Silk',trait:'Handles',power:'Ghost',color:'#75ffd3',kit:'#10131c',altKit:'#ed782e',card:'silk',skin:'#b95725',number:0,frame:10,dribble:99,three:92,block:69,steal:88,dunk:133,jump:843,speed:435,style:'bolt'}
+  {name:'Silk',trait:'Handles',power:'Ghost',color:'#75ffd3',kit:'#10131c',altKit:'#ed782e',card:'silk',skin:'#b95725',number:0,frame:10,dribble:99,three:92,block:69,steal:88,dunk:133,jump:843,speed:435,style:'bolt'},
+  {name:'Nova',trait:'Unicorn',power:'Nova',color:'#f2f6ff',kit:'#3d4a9a',card:'nova',skin:'#8f4a2a',number:13,frame:11,tall:1.12,dribble:71,three:90,block:95,steal:66,dunk:172,jump:852,speed:362,style:'bolt'}
 ]
 const width=1480, mid=width/2, floor=655, rim=331, hoop=135, edge=105, arc=460
 const step=1/120, gravity=1900
@@ -31,9 +32,9 @@ const captain=p=>players[p.team]
 const recoveryTime=.38
 const formatClock=t=>Math.floor(Math.ceil(t)/60)+':'+String(Math.ceil(t)%60).padStart(2,'0')
 let gameLength=60, halfLength=30, half=1, interval=0, secondBall=0, suddenDeath=false
-let cup=null, challenge=null, roundLevel=0, quickLevel=0
+let cup=null, challenge=null, drill=null, roundLevel=0, quickLevel=0
 const quickLevels=['Classic','Rookie','Pro','All-Star','Superstar','MVP','Legend']
-const cupLevels=[1,2,3,6]
+const cupLevels=[2,4,6]
 const defense=['half','half'], offense=['auto','auto']
 const coveragePlan=[...defense], playCall=[...offense]
 const offensivePlays=['three','cut','screen']
@@ -61,7 +62,7 @@ let lineup=[0,1,2,3], doubles=true, practice=false, mode='home'
 let players=[], human, cpu, owner, ball, clock, elapsed=0, tip=0, banner, resetTime, next
 const controllers=[0,1].map(()=>({held:new Set(),combo:'',lastInput:-1,switchedAt:-10}))
 const keys=controllers[0].held
-let particles=[], drillReset=0
+let particles=[], drillReset=0, quake=0
 let muted=false, audio, onTone=null
 function beep(freq,duration=.12,end=freq,volume=.07){
   if(onTone)onTone(freq,duration,end,volume)
@@ -182,7 +183,7 @@ function setup(side,baseline=false){
     leaps:0,jumpWait:0,followWindow:0,jumpQueued:false,hesi:false,
     guard:0,contestTime:0,reach:0,swipeDir:1,swipeTarget:null,lock:0,fake:0,throwing:0,passPose:0,catchPose:0,slam:null,
     covering:false,coverPose:0,shotZone:null,stance:false,hands:false,plant:0,raised:0,landing:0,fade:0,move:null,rest:0,
-    shield:0,chilled:0,protected:0,burst:null,launch:null,armed:null,
+    shield:0,chilled:0,protected:0,clutch:0,grade:0,gradeTime:0,burst:null,launch:null,armed:null,
     stunned:0,evaded:0,blocked:0,posture:0,moveLabel:'',moveTime:0,recover:0,boxing:false,pinned:false,
     call:0,callWait:0,ordered:false,
     route:null,routeAge:0,mark:null,think:0,aim:spawn[i],intent:0
@@ -403,9 +404,12 @@ function jumpContest(p,x=p.x,y=p.y){
   return rivals(p).some(q=>q.contestTime>0&&!q.evaded&&!grounded(q)&&
     Math.abs(q.x-x)<175&&q.y<=y+175)
 }
+// 1 at the very top of a jump, 0 on the floor or at takeoff speed.
+const releaseTiming=p=>p.y===floor?0:Math.max(0,1-Math.abs(p.v)/p.jump)
+const perfectRelease=.88, clutchRelease=.8
 function accuracy(p){
   const d=distance(p),deep=d>=arc
-  const timing=p.y===floor?0:Math.max(0,1-Math.abs(p.v)/p.jump)
+  const timing=releaseTiming(p)
   let pressure=0
   for(const q of rivals(p)){
     if(q.evaded)continue
@@ -417,6 +421,8 @@ function accuracy(p){
   }
   if(d<260)pressure=Math.max(pressure,.71*paintPressure(p))
   if(jumpContest(p))pressure=Math.max(pressure,.58)
+  // Supernova releases above every hand.
+  if(p.clutch)pressure=0
   const base=deep?.04+p.three*.005:.62
   return clamp(base+timing*.38+(p.protected?.25:0)-Math.max(0,d-680)*.00145-pressure,.035,.98)
 }
@@ -427,6 +433,7 @@ function dunkChance(p,pressure,special){
 function shoot(p,special=false,oop=false){
   if(p!==owner||p.slam||p.launch||resetTime)return
   if(challenge&&!rushRelease(p))return
+  if(drill&&!drillRelease(p))return
   if(doubles)clearScreen(mate(p))
   const d=distance(p),points=d>=arc?3:2
   const fade=!special&&p.y<floor-25&&
@@ -439,21 +446,32 @@ function shoot(p,special=false,oop=false){
   p.covering=false
   const forceDunk=special==='Meteor'||special==='Thunder'||special==='Solar'&&!doubles
   p.fieldGoalAttempts++
-  if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade&&challenge?.goal?.shot!=='layup')){
+  if(oop||forceDunk||(d<=p.dunk&&p.y<floor-28&&!special&&!fade&&!p.clutch&&!drill?.spec.jumpers&&challenge?.goal?.shot!=='layup')){
     p.slam={x:p.x,y:p.y,t:0,duration:special?.68:.39,special,oop,tried:new Set(),pressure:paintPressure(p)}
     return
   }
   if(points===3)p.threeAttempts++
+  const odds=accuracy(p),timing=releaseTiming(p)
+  // Grade every release for the shooter: 1 early, 2 late, 3 good, 4 perfect.
+  if(!special){
+    p.grade=p.y===floor?(p.landing?2:0):timing>=perfectRelease?4:timing>=.6?3:p.v<0?1:2
+    p.gradeTime=.9
+  }
+  let high=false,bonus=0
+  if(!special&&p.clutch){
+    // A perfect Supernova release cannot miss. A mistimed one is a clean, open look.
+    p.clutch=0;high=true
+    if(timing>=clutchRelease){special='Nova';bonus=1;p.grade=4}
+  }
   const roll=special?0:Math.random()
-  const odds=accuracy(p)
   const made=special||roll<odds
   const miss=made?0:(Math.random()<.5?-1:1)*(37+Math.random()*29)
   const x=p.x+p.side*(fade?40:60),y=p.y-148,T=special==='Lightning'?.5:special==='Eclipse'?.69:special?.64:.61+d*.00034
   const rise=Math.sqrt(Math.max(0,2*(y-175)))+Math.sqrt(2*(rim-175))
   const g=Math.min(special?5450:gravity,(rise/T)**2)
-  ball={x,y,vx:(p.target+p.side*miss-x)/T,vy:(rim-y)/T-g*T/2,g,p,points,special,fade,created,
-    layup:d<260&&!special,age:0,live:true,trail:[],duration:T,
-    releaseX:p.x,releaseY:p.y,lateContest:made&&!special&&!jumpContest(p)&&roll>odds-.32}
+  ball={x,y,vx:(p.target+p.side*miss-x)/T,vy:(rim-y)/T-g*T/2,g,p,points,bonus,high,special,fade,created,
+    layup:d<260&&!special,age:0,live:true,trail:[],duration:T,grade:p.grade,
+    releaseX:p.x,releaseY:p.y,lateContest:made&&!special&&!high&&!jumpContest(p)&&roll>odds-.32}
   owner=null;p.throwing=.3;p.fade=fade?.39:0
   beep(245,.1,490)
 }
@@ -587,7 +605,7 @@ function deflect(q,x,y,powered=false){
   const dir=Math.random()<.5?-1:1
   ball={x:clamp(x,85,width-85),y,vx:dir*(220+Math.random()*176),vy:-190,
     g:gravity,live:false,age:0,catchAfter:.24,trail:[],blocked:true,lastTeam:1-q.team}
-  owner=null
+  owner=null;quake=.2
   announce('BLOCK!',teamColor(q),.48)
   beep(120,.2,45)
 }
@@ -613,9 +631,9 @@ function contest(p,a){
   }
   return false
 }
-function score(p,n,dunk=false,fade=false,oop=false,powered=false,created=false){
+function score(p,n,dunk=false,fade=false,oop=false,powered=false,created=false,bonus=0){
   rememberShot(p,true)
-  captain(p).score+=n;p.points+=n
+  captain(p).score+=n+bonus;p.points+=n+bonus
   p.fieldGoals++
   if(n===3)p.threes++
   if(dunk)p.dunks++
@@ -623,10 +641,13 @@ function score(p,n,dunk=false,fade=false,oop=false,powered=false,created=false){
   if(assisted)p.from.assists++
   if(!powered)rewardBasket(p,n,dunk,assisted,created)
   next=p.team===0&&!practice?1:0;resetTime=1.05
-  const call=oop?'ALLEY-OOP!':dunk?'SLAM!':fade?'FADEAWAY!':n===3?'SPLASH!':'BUCKET!'
-  announce(call+'  +'+n,p.color,1)
+  const buzzer=clock<=0&&!practice&&!suddenDeath&&!challenge&&!drill
+  const call=buzzer?'BUZZER BEATER!':powered==='Nova'?'SUPERNOVA!':oop?'ALLEY-OOP!':dunk?'SLAM!':fade?'FADEAWAY!':n===3?'SPLASH!':'BUCKET!'
+  if(dunk)quake=.24
+  announce(call+'  +'+(n+bonus),p.color,buzzer?1.3:1)
   beep(510,.28,1040)
   for(let i=0;i<46;i++)particles.push({x:p.target,y:rim,vx:Math.random()*620-310,vy:-Math.random()*450,c:i%2?p.color:'#fff494'})
+  if(drill)drillBasket(p,n+bonus,{dunk,oop,assisted})
 }
 function flight(dt){
   const b=ball,old=b.y
@@ -640,14 +661,14 @@ function flight(dt){
       b.vx-=b.p.side*50/(b.duration-b.age)
       announce('CONTESTED!',teamColor(rivals(b.p)[0]),.4)
     }
-    const q=rivals(b.p).find(q=>q.guard&&gap(q,b)<84&&b.y>q.y-174&&b.y<q.y-40)
+    const q=!b.high&&rivals(b.p).find(q=>q.guard&&gap(q,b)<84&&b.y>q.y-174&&b.y<q.y-40)
     if((!b.special||b.special==='Flare'||b.special==='Solar')&&q){
       deflect(q,b.x,b.y)
       return
     }else if(old<rim&&b.y>=rim){
       if(sealed(b.p))return
       if(Math.abs(b.x-b.p.target)<29){
-        score(b.p,b.points,false,b.fade,false,b.special,b.created)
+        score(b.p,b.points,false,b.fade,false,b.special,b.created,b.bonus)
         throughHoop(b.p)
       }else rimOut(b.p)
       return
@@ -753,7 +774,7 @@ function drive(p,dir,dt){
 }
 
 function animatePlayer(p,dir,dt){
-  for(const k of ['shield','protected','chilled','loadTime','slipTime','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
+  for(const k of ['shield','protected','chilled','clutch','gradeTime','loadTime','slipTime','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
     p[k]=Math.max(0,p[k]-dt)
   }
   if(p.leaps===1&&grounded(p)&&!p.followWindow)p.leaps=0
@@ -794,7 +815,9 @@ function animatePlayer(p,dir,dt){
 }
 function tick(dt){
   if(mode!=='play')return
+  quake=Math.max(0,quake-dt)
   if(challenge){tickChallenge(dt);return}
+  if(drill){tickDrill(dt);return}
   if(interval){
     interval=Math.max(0,interval-dt)
     if(!interval){

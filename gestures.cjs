@@ -61,9 +61,14 @@ async function test(){
   const fits=async sel=>assert.equal(await evaluate('(()=>{const el=$("'+sel+'");return el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1})()'),true,sel+' fits a compact screen')
   await click('#teams');await click('#pips button:last-child')
   await pause(320)
-  assert.equal(await evaluate('$("#assign").textContent.includes("Silk")'),true)
+  assert.equal(await evaluate('$("#assign").textContent.includes("Nova")'),true)
   await fits('#profile')
   await click('#back')
+  for(const kind of ['heat','lock','lob']){
+    await click('[data-drill='+kind+']')
+    await fits('#info')
+    await evaluate('info.close()')
+  }
   await click('#challenge');await click('#rushRoster .topDribble')
   await fits('#info')
   await click('#rushHow')
@@ -82,6 +87,6 @@ async function test(){
   assert.equal(await evaluate('!!$("#rushGuide")&&mode==="pause"'),true,'guide pauses active run')
   assert.deepEqual(errors,[])
   console.log('PASS · saved bindings after reload, remapped shot, Tab switching, local file, native mouse drag, touch swipe, keyboard swap, card flip and pick, practice and pause')
-  console.log('PASS · 900 × 510 Silk card, four Rush screenshots, arrow navigation, custom tutorial keys and in-run pause')
+  console.log('PASS · 900 × 510 Nova card, practice mode menus, four Rush screenshots, arrow navigation, custom tutorial keys and in-run pause')
 }
 test().catch(error=>{console.error(error);process.exitCode=1}).finally(close)
