@@ -677,10 +677,6 @@ function indicator(p,labels){
   labels.push({x,y,w})
   rect(x-w/2,y-14,w,26,ink)
   word(label,x,y,18,color)
-  if(p===me&&p.stealWait&&attackSide()===-p.side){
-    rect(x-w/2,y+8,w,4,'#484566')
-    rect(x-w/2,y+8,w*(1-p.stealWait/stealCooldown),4,'#ffce54')
-  }
   path(color,0,x-8,y+13,x+8,y+13,x,y+21)
   if(p.stance||p.settingPick){
     const bottom=floor+laneY(p)
@@ -866,7 +862,6 @@ function drawMatch(plain=false){
     if(teammate.popping&&teammate.pickWait>0)hint='K   PASS TO THE POP   •   L   CALL FOR THREE'
   }
   if(ball?.to&&ball.to.team!==me.team&&!ball.solar&&gap(me,ball.to)<170)hint='L   SWIPE JUST BEFORE THE CATCH'
-  if(me.stealWait&&attackSide()===-me.side)hint='STEAL READY IN '+(Math.ceil(me.stealWait*10)/10).toFixed(1)+'s'
   if(superReady(me)&&!tip&&!resetTime&&!interval){
     const cast=availablePower(localTeam)
     if(cast)hint='Z   '+cast.name.toUpperCase()+'  /  '+powers[cast.power].name.toUpperCase()
