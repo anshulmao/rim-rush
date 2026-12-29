@@ -203,6 +203,8 @@ The **Dribble** rating sets how long you can wait between taps, how quickly you 
 
 ## Local checks
 
+For online performance troubleshooting, play for at least two seconds and run `await rimRushNetworkStats()` in each player's browser console. FPS and max frame gap measure local rendering; snapshot rate and packet gap measure guest update arrival, skipped sends indicate host channel backpressure, and RTT/candidate types show the connection (a `relay` candidate means TURN). Samples cover the last two seconds of play and contain no addresses or player inputs. Low FPS even with steady snapshots suggests a local rendering/device issue; healthy FPS with large packet gaps or RTT suggests network jitter or latency. Read these together, not as definitive packet-loss measurements.
+
 The game itself needs only a browser. For development, run these optional checks from this folder with Node available.
 
 | Command | Coverage |
@@ -214,9 +216,10 @@ The game itself needs only a browser. For development, run these optional checks
 | `node optimize.cjs` | Rebuilds local delivery images and previews from the original PNG files using Chrome or Edge. No install needed. `node optimize.cjs roster` repacks only the head sheet and a new single-player card. |
 | `node rush-guide.cjs` | Captures the four illustrated tutorial steps from the running game. |
 | `node gestures.cjs` | Native mouse drag, emulated touchscreen swipe, keyboard swap, saved controls, Tab switching, card flips, selection, practice and pause in a clean local browser. |
+| `node network.cjs` | Deterministic snapshot burst, out-of-order, interpolation, phase-reset and backpressure checks. |
 | `node online.cjs` | Two separate Chrome profiles using real signaling and WebRTC. Covers both team sizes, guest inputs, pauses, halftime, controlled end scores, rematches and exit. Requires internet access. |
 | `node online.cjs --local --series` | Two local browser profiles exchange invite signals offline and play over WebRTC. Checks host changes after copying a link, usernames, matching jerseys, custom switching, independent lineup changes, series results and room cleanup. Omit `--local` to use public signaling. |
-| `node online.cjs --full` | Plays both online formats through two real 15-second halves using keyboard events. Compares both box scores. Add `--live` to use the published game. Add `--lag` to simulate 65 ms of extra delay each way. |
+| `node online.cjs --full` | Plays both online formats through two real 15-second halves using keyboard events. Compares both box scores. Add `--live` to use the published game. Add `--lag` to simulate 65 ms of extra delay each way, or `--jitter` to simulate reordered, delayed and dropped court snapshots (usable with `--local`). |
 | `node powers.cjs` | Both halves and team sizes, twelve signature moves, charge rules, counters and steal recovery. |
 | `node balance.cjs 2` | Seeded round robins with and without supers. Reports relative performance and how often each player uses a super. |
 | `node spacing.cjs` | Off-ball spacing drills across the roster. |
