@@ -897,6 +897,7 @@ window.addEventListener('blur',()=>{
 let last=0,lag=0
 function loop(now){
   if(mode==='play'){
+    if(online&&room)recordCourtFrame(now)
     if(online&&localTeam)renderRemote(now)
     else{
       lag+=Math.min(.1,(now-last)/1000)
