@@ -375,6 +375,7 @@ function syncPhase(start=false){
   roomUI()
   if(localTeam)return
   room.epoch++
+  if(mode==='play')room.perf=null
   // Send the host's locked picks with the opening state, even if a guest
   // backed out just as the two Ready messages crossed in transit.
   room.link.send({type:'phase',mode,start,pausedBy:room.pausedBy,
@@ -396,7 +397,7 @@ function releaseOnlineKeys(){
 }
 function receivePacket(msg,fast){
   if(fast){
-    if(localTeam&&mode==='play'&&room.epoch===msg.epoch)readSnapshot(msg,false)
+    if(localTeam&&mode==='play'&&room.epoch===msg.epoch)queueSnapshot(msg)
     return
   }
   if(msg.type==='hello'&&localTeam&&!room.linked&&validRoomRules(msg)){
@@ -463,6 +464,7 @@ function acceptPhase(msg){
   room.pausedBy=msg.pausedBy
   if(info.open&&msg.mode!=='pause')info.close()
   $('#closeInfo').hidden=msg.mode==='halftime'
+  if(msg.mode==='play')room.perf=null
   if(!readSnapshot(msg,true))return roomLost('The two game versions do not match. Reload and retry.')
   if(msg.mode==='halftime')onHalftime()
   else if(msg.mode==='end')finishMatch()

@@ -32,10 +32,11 @@ function connectCourt({id,secret,guest,onStatus,onPeer,onMessage,onClose}){
     clearTimeout(deadline)
     deadline=setTimeout(()=>fail(message),ms)
   }
+  const canSendFrame=()=>!closed&&connected&&frames?.readyState==='open'&&frames.bufferedAmount===0
   function send(data,fast=false){
     const channel=fast?frames:reliable
     if(closed||!connected||channel.readyState!=='open')return false
-    if(fast&&channel.bufferedAmount>48000)return false
+    if(fast&&!canSendFrame())return false
     if(channel.bufferedAmount>262144){fail('Connection too slow. Please reconnect.');return false}
     try{channel.send(JSON.stringify(data));return true}
     catch{fail('The court connection closed.');return false}
@@ -144,5 +145,16 @@ function connectCourt({id,secret,guest,onStatus,onPeer,onMessage,onClose}){
     if(!connected)fail('Could not reach the invite service. Check your connection.')
   }
   timeout(12000,'Invite service unavailable. Try again in a moment.')
-  return {send,close}
+  async function getNetworkStats(){
+    const stats=await pc.getStats()
+    const transport=[...stats.values()].find(s=>s.type==='transport'&&s.selectedCandidatePairId)
+    const pair=transport?stats.get(transport.selectedCandidatePairId):
+      [...stats.values()].find(s=>s.type==='candidate-pair'&&s.nominated&&s.state==='succeeded')
+    return {rttMs:Number.isFinite(pair?.currentRoundTripTime)?Math.round(pair.currentRoundTripTime*1000):null,
+      localCandidate:stats.get(pair?.localCandidateId)?.candidateType??null,
+      remoteCandidate:stats.get(pair?.remoteCandidateId)?.candidateType??null,
+      bufferedFrameBytes:frames?.bufferedAmount??null,
+      bufferedActionBytes:reliable?.bufferedAmount??null}
+  }
+  return {send,close,canSendFrame,getNetworkStats}
 }
