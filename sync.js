@@ -29,10 +29,14 @@ function snapshot(){
 onTone=(...tone)=>{
   if(mode==='play'&&onlineHost()&&room?.linked&&room.tones.length<8)room.tones.push(tone)
 }
+// One latest-only state update per send opportunity. Never add another frame
+// to a congested channel; actions and phase changes use the reliable channel.
 function sendFrame(now){
   if(now-room.lastSent<1000/30-1)return
   room.lastSent=now
-  room.link.send(snapshot(),true)
+  const perf=roomPerf()
+  if(!room.link.canSendFrame()){perf.skipped++;return}
+  if(room.link.send(snapshot(),true))perf.sent++
 }
 const finite=n=>Number.isFinite(n)&&Math.abs(n)<10000000
 const point=a=>Array.isArray(a)&&finite(a[0])&&finite(a[1])
@@ -57,15 +61,56 @@ function validSnapshot(m){
   }
   return true
 }
-function readSnapshot(msg,snap){
-  if(!validSnapshot(msg))return false
+// The network callback only validates and retains the newest state; rendering
+// consumes it once per animation frame, including when packets arrive in bursts.
+function queueSnapshot(msg){
+  const perf=roomPerf()
+  if(msg.seq<=Math.max(room.seq,room.pendingFrame?.seq??-1))return
+  if(!validSnapshot(msg)){perf.invalid++;return}
+  const now=performance.now()
+  if(perf.lastPacketAt!==null){
+    const gap=now-perf.lastPacketAt
+    perf.maxPacketGap=Math.max(perf.maxPacketGap,gap)
+    // Ignore burst spacing and very long outages when estimating the cadence.
+    if(gap>=16&&gap<=100)room.frameCadence=.85*(room.frameCadence??1000/30)+.15*gap
+  }
+  perf.lastPacketAt=now
+  perf.received++
+  if(room.pendingFrame){
+    perf.coalesced++
+    // Tones are transient; preserve a bounded set from frames we coalesce.
+    msg.u=[...room.pendingFrame.u,...msg.u].slice(-8)
+  }
+  room.pendingFrame=msg
+}
+function readSnapshot(msg,snap,now=performance.now(),validated=false){
+  if(!validated&&!validSnapshot(msg))return false
   room.seq=msg.seq
-  const oldBall=ball,now=performance.now()
-  const blend={at:now,duration:clamp(now-(room.lastRead??now),16,48),targets:[]}
-  room.lastRead=now
+  const oldBall=ball
+  // Begin from the last displayed position, not the last packet's raw target.
+  // Count the current render interval (up to one 60 Hz frame) toward the blend
+  // so fresh packets do not hold motion still for an extra animation frame.
+  const lead=Math.min(1000/60,Math.max(0,now-(room.lastRender??now)))
+  const blend={at:now-lead,duration:clamp(room.frameCadence??1000/30,30,50),targets:[]}
+  if(snap){
+    room.pendingFrame=null
+    room.frameCadence=1000/30
+    room.lastRender=null
+    roomPerf().lastPacketAt=null
+  }
   function smooth(obj,previous){
-    if(!snap&&previous&&Math.hypot(previous.x-obj.x,previous.y-obj.y)<105)
-      blend.targets.push({obj,x:previous.x,y:previous.y,toX:obj.x,toY:obj.y})
+    if(!snap&&previous&&Math.hypot(previous.x-obj.x,previous.y-obj.y)<105){
+      const target={obj,x:previous.x,y:previous.y,toX:obj.x,toY:obj.y,pose:[]}
+      // The walk/dribble cycles otherwise still jump at the network rate.
+      for(const k of ['stride','bounce']){
+        if(finite(previous[k])&&finite(obj[k])&&Math.abs(previous[k]-obj[k])<Math.PI){
+          target.pose.push([k,previous[k],obj[k]])
+          obj[k]=previous[k]
+        }
+      }
+      blend.targets.push(target)
+      obj.x=previous.x;obj.y=previous.y
+    }
   }
   half=msg.h;elapsed=msg.t;clock=msg.c;interval=msg.i
   tip=msg.z;resetTime=msg.r;secondBall=msg.s
@@ -76,7 +121,7 @@ function readSnapshot(msg,snap){
   }
   playCall[0]=msg.f[0];playCall[1]=msg.f[1]
   for(const p of players){
-    const data=msg.a[p.slot],previous={x:p.x,y:p.y}
+    const data=msg.a[p.slot],previous={x:p.x,y:p.y,stride:p.stride,bounce:p.bounce}
     actorFields.forEach((k,i)=>p[k]=data[i])
     actorDetails.forEach((k,i)=>p[k]=data[i+actorFields.length])
     p.armed=players[data.at(-1)]||null
@@ -95,16 +140,64 @@ function readSnapshot(msg,snap){
   for(const a of msg.u){
     if(Array.isArray(a)&&a.length===4&&a.every(finite)&&a[0]>0&&a[0]<3000&&a[1]>0&&a[1]<1&&a[2]>0&&a[2]<3000&&a[3]>0&&a[3]<=.15)beep(...a)
   }
-  room.blend=blend
+  room.blend=blend.targets.length?blend:null
   return true
 }
 function renderRemote(now){
+  if(room.pendingFrame){
+    const msg=room.pendingFrame
+    room.pendingFrame=null
+    if(msg.epoch===room.epoch&&msg.seq>room.seq){
+      readSnapshot(msg,false,now,true)
+      roomPerf().applied++
+    }
+  }
+  room.lastRender=now
   const blend=room.blend
   if(!blend)return
   const t=clamp((now-blend.at)/blend.duration,0,1)
-  for(const {obj,x,y,toX,toY} of blend.targets){
+  for(const {obj,x,y,toX,toY,pose} of blend.targets){
     obj.x=mix(x,toX,t)
     obj.y=mix(y,toY,t)
+    for(const [k,from,to] of pose)obj[k]=mix(from,to,t)
   }
   if(t===1)room.blend=null
+}
+
+// Lightweight, local-only diagnostics: distinguish render stalls from late
+// snapshots and transport congestion without recording IPs or player inputs.
+function roomPerf(){
+  return room.perf??={started:performance.now(),lastPaint:null,frames:0,longFrames:0,
+    maxFrameGap:0,received:0,applied:0,coalesced:0,invalid:0,sent:0,skipped:0,
+    lastPacketAt:null,maxPacketGap:0,sample:null}
+}
+function recordCourtFrame(now){
+  const p=roomPerf()
+  if(p.lastPaint!==null){
+    const gap=now-p.lastPaint
+    p.maxFrameGap=Math.max(p.maxFrameGap,gap)
+    if(gap>50)p.longFrames++
+  }
+  p.lastPaint=now
+  p.frames++
+  const seconds=(now-p.started)/1000
+  if(seconds<2)return
+  p.sample={
+    fps:Math.round(p.frames/seconds),longFrames:p.longFrames,
+    maxFrameGapMs:Math.round(p.maxFrameGap),
+    receivedPerSecond:Math.round(p.received/seconds),appliedPerSecond:Math.round(p.applied/seconds),
+    sentPerSecond:Math.round(p.sent/seconds),coalesced:p.coalesced,
+    invalid:p.invalid,skippedSends:p.skipped,maxPacketGapMs:Math.round(p.maxPacketGap)
+  }
+  p.started=now
+  p.frames=p.longFrames=p.maxFrameGap=p.received=p.applied=p.coalesced=p.invalid=p.sent=p.skipped=p.maxPacketGap=0
+}
+window.rimRushNetworkStats=async()=>{
+  if(!online||!room?.linked)return {status:'No connected friend match'}
+  const current=room,p=roomPerf()
+  const result={role:localTeam?'guest':'host',phase:mode,
+    sample:p.sample??'Play for at least two seconds',
+    lastPacketAgeMs:p.lastPacketAt===null?null:Math.round(performance.now()-p.lastPacketAt)}
+  try{result.transport=await current.link.getNetworkStats()}catch{result.transport=null}
+  return result
 }
