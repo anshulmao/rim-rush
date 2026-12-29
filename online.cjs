@@ -8,6 +8,7 @@ const base=live?'https://anshulmao.github.io/rim-rush/':page
 const host=browserSession(),friend=browserSession()
 const full=process.argv.includes('--full')
 const lag=process.argv.includes('--lag')
+const jitter=process.argv.includes('--jitter')
 const local=process.argv.includes('--local')
 const series=process.argv.includes('--series')
 async function capture(b,name){
@@ -102,12 +103,16 @@ async function play(size){
   if(series)return playSeries()
   if(two){await pause(350);await capture(friend,'linked')}
   console.log('Linked '+size+'v'+size)
-  if(lag){
+  if(lag||jitter){
     for(const b of [host,friend])await b.evaluate(`(()=>{
       const link=room.link,send=link.send
       link.send=(packet,fast)=>{
         const copy=structuredClone(packet)
-        setTimeout(()=>send(copy,fast),65)
+        // Delay/loss only on the unreliable court channel. Keep actions
+        // and phase messages reliable and in order.
+        if(fast&&${jitter}&&packet.seq%11===0)return true
+        const delay=fast&&${jitter}?[0,75,10,120,35,0,60][packet.seq%7]:${lag?65:0}
+        setTimeout(()=>send(copy,fast),delay)
         return true
       }
     })()`)
