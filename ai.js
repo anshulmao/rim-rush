@@ -349,7 +349,7 @@ function guardTarget(p,q){
         p.contestTime=.65;p.hands=true
       }else p.guard=.46
       p.lock=.85
-    }else if(!p.stealWait&&q.hold>.8-.47*intensity&&canStrip(p,q)){
+    }else if(q.hold>.8-.47*intensity&&canStrip(p,q)){
       const chance=(.088+.24*intensity)*(q.covering?(p.steal>80?.3:.07):q.blocked>.1?1.4:1)
       if(Math.random()<chance&&steal(p))return p.x
     }

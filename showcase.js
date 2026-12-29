@@ -16,7 +16,7 @@ function showcaseLessons(p,skills){
   return [
     ['shoot','Jump shot','Jump first. Release near the top for better odds. Landing with the ball shoots automatically.',['Space',.25],['L',peak]],
     ['move','Move','Run left or right. Double-tap either direction to sprint.',['A',.2],['D',.94]],
-    ['steal','Steal','Time a swipe on an exposed dribble. Every attempt starts a 0.84-second cooldown.',['L',.62]],
+    ['steal','Steal','Swipe at an exposed dribble. Tap again after the reach ends.',['L',.62]],
     ['protect','Protect','Hold while dribbling to shield the ball at half speed. Skilled defenders can still reach it.',['Shift+D',.28]],
     ['pass','Pass','In 2v2, pass or call for the ball. Tap shoot during a pass to order a shot.',['K',.35]],
     ['dunk','Dunk','Jump close to the rim and shoot in the air. Get past the rim defender first.',['Space',.25],['L',.49]],
@@ -35,7 +35,7 @@ function showcaseLessons(p,skills){
 const demoTips={
   shoot:'Tap L for a quick shot. Release outside the arc for three. A shot can hit the rim and still fall in.',
   move:'Hold a direction to keep moving. The highlighted keys show one direction at a time.',
-  steal:'Wait for the ball to bounce in front. A missed swipe leaves you free to move. Watch the gold cooldown bar refill.',
+  steal:'Wait for the ball to bounce in front. A missed swipe leaves you free to move. Tap again after the reach ends.',
   protect:'Try this when a defender reaches in. Release Shift to pick up speed again.',
   pass:'Hold W to lob over a defender. To intercept, get close to the receiver and tap L just before the catch.',
   dunk:'Drive into the paint first. Players with a higher Dunk rating can take off farther away.',

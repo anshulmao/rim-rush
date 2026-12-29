@@ -184,7 +184,7 @@ function setup(side,baseline=false){
     Object.assign(p,{
     x:spawn[i],y:floor,v:0,vx:0,dir:p.side,run:0,stride:i*.91,bounce:0,
     leaps:0,jumpWait:0,followWindow:0,jumpQueued:false,jumpX:null,hesi:false,
-    guard:0,contestTime:0,reach:0,swipeDir:1,swipeTarget:null,stealWait:0,
+    guard:0,contestTime:0,reach:0,swipeDir:1,swipeTarget:null,
     lock:0,fake:0,throwing:0,passPose:0,catchPose:0,slam:null,
     covering:false,coverPose:0,shotZone:null,stance:false,hands:false,plant:0,raised:0,landing:0,fade:0,move:null,rest:0,
     shield:0,chilled:0,protected:0,clutch:0,grade:0,gradeTime:0,burst:null,launch:null,armed:null,
@@ -289,7 +289,7 @@ function pass(p,lob=false){
   endCombo()
   beep(lob?340:225,.12,lob?650:445)
 }
-const swipeTime=.34, swipeEnd=swipeTime-.21, stealCooldown=.84
+const swipeTime=.34, swipeEnd=swipeTime-.21
 const swiping=p=>p.reach<=swipeTime-.055&&p.reach>=swipeEnd
 const reaching=p=>!!p.swipeTarget
 const inOopRange=p=>distance(p)<=p.dunk+55
@@ -365,8 +365,7 @@ function steal(p){
     p.guard=.37;p.lock=.44
     return false
   }
-  if(p.stealWait||(!owner&&!ball?.to))return false
-  p.stealWait=stealCooldown
+  if(!owner&&!ball?.to)return false
   p.move=null;p.hands=p.stance=p.jumpQueued=false
   p.guard=p.contestTime=0
   // Lead a moving pass into the reach window, including on a closeout.
@@ -882,7 +881,7 @@ function drive(p,dir,dt){
 }
 
 function animatePlayer(p,dir,dt){
-  for(const k of ['shield','protected','chilled','clutch','gradeTime','loadTime','slipTime','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','stealWait','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
+  for(const k of ['shield','protected','chilled','clutch','gradeTime','loadTime','slipTime','rest','stunned','screened','switchTime','pickWait','jumpWait','followWindow','contestTime','guard','lock','reach','fake','throwing','passPose','catchPose','evaded','posture','landing','fade','moveTime','call','callWait','recover']){
     p[k]=p[k]>dt+1e-9?p[k]-dt:0
   }
   if(p.leaps===1&&grounded(p)&&!p.followWindow)p.leaps=0
